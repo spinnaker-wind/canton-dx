@@ -1,0 +1,91 @@
+# Manual GitHub Pages workflow for the Starlight docs site.
+# Revision 2, with the local draft notes removed because they named a private path.
+#
+# Trigger is workflow_dispatch only, so adding the file later cannot deploy by itself.
+# Both jobs also require github.ref == refs/heads/main, so a dispatch from another
+# branch or tag does not build or deploy.
+# The site is built with base /canton-dx, matching website/astro.config.mjs.
+name: pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Refuse a manual run that was started from any ref other than main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, already used in this repository
+        with:
+          persist-credentials: false
+
+      # Pinned GitHub Action used by this Pages workflow.
+      # package-manager-cache is explicitly false so setup-node does not restore
+      # or save the npm cache. cache and cache-dependency-path are omitted.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Install and build the Starlight site
+        working-directory: website
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+          npm run build
+          test -f dist/index.html
+
+      # upload-pages-artifact archives with tar --dereference, so a symlink in
+      # website/dist would publish the target. Fail before upload if any symlink
+      # is present, and print the file list for the one-time output review.
+      - name: Refuse symlinks in the built site and list the output
+        run: |
+          set -euo pipefail
+          test -d website/dist
+          symlinks="$(find website/dist -type l -print)"
+          if [ -n "$symlinks" ]; then
+            echo "website/dist contains a symlink; refusing to upload" >&2
+            printf '%s\n' "$symlinks" >&2
+            exit 1
+          fi
+          echo "website/dist file list:"
+          find website/dist -print | LC_ALL=C sort
+
+      # Pinned GitHub Action used by this Pages workflow.
+      # enablement is left unset, which defaults to false, so this step does not
+      # turn GitHub Pages on. No token other than the default GITHUB_TOKEN is passed.
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      # Pinned GitHub Action used by this Pages workflow.
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: website/dist
+          include-hidden-files: false
+
+  deploy:
+    needs: build
+    # Same ref guard as the build job.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Pinned GitHub Action used by this Pages workflow.
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
