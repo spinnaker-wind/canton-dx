@@ -1,6 +1,6 @@
 # Tutorials
 
-**Who this is for / You will need.** Developers learning `cdx` by working through a complete, end-to-end example. Before starting a tutorial, install `cdx`, for example [from the v0.1.0 release](../installation.md#install-from-the-v010-release), and the pinned toolchain for running scenarios, using the [installation guide](../installation.md). Tutorials 2 and 3 use the vault example from the repository, so they start with a checkout; the repository is public and the clone needs no GitHub account.
+**Who this is for / You will need.** Developers learning `cdx` by working through a complete, end-to-end example. Before starting a tutorial, install `cdx`, for example [from the v0.1.1 release](../installation.md#install-from-the-v011-release), and the pinned toolchain for running scenarios, using the [installation guide](../installation.md). Tutorials 2 and 3 use the vault example from the repository, so they start with a checkout; the repository is public and the clone needs no GitHub account.
 
 ## Start here
 

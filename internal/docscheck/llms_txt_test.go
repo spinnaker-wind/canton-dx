@@ -98,7 +98,7 @@ var llmsRootNotes = map[string]string{
 	"README.md":       "Project status, the build, the commands that exist, and the documentation list.",
 	"CONTRIBUTING.md": "How to contribute, including the Developer Certificate of Origin sign-off.",
 	"SECURITY.md":     "How to report a security vulnerability privately.",
-	"CHANGELOG.md":    "Notable changes; the v0.1.0 release was published on 2026-12-23.",
+	"CHANGELOG.md":    "Notable changes; the first release, v0.1.0, was published on 2026-12-23. Install from the v0.1.1 release.",
 }
 
 // llmsSection is one section of llms.txt: its heading and the pages in it,
@@ -229,7 +229,7 @@ func generateLLMSTxt(root string) (string, error) {
 	b.WriteString("# canton-dx\n\n")
 	b.WriteString("<!-- Generated file. Do not edit by hand. See the note below. -->\n\n")
 	b.WriteString("> cdx is a developer toolkit command-line interface for Daml and Canton projects.\n")
-	b.WriteString("> It is pre-alpha: nothing is stable or supported yet. The current release is v0.1.0.\n\n")
+	b.WriteString("> It is pre-alpha: nothing is stable or supported yet. The current release is v0.1.1.\n\n")
 	b.WriteString("This file is **generated** by `TestLLMSTxtNoDrift` in `internal/docscheck/llms_txt_test.go`\n")
 	b.WriteString("from the Markdown pages of this tree and the descriptions in the `docs/README.md` index.\n")
 	b.WriteString("It is generated, so edits made here are overwritten. The test regenerates it in memory and fails when\n")

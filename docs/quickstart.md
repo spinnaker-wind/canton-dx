@@ -10,7 +10,7 @@ fences are ordinary documentation. The script stops if the set of fences changes
 but it does not stop a fence from changing what it runs. -->
 
 **Who this is for / You will need.** A developer who has installed `cdx`,
-for example from the [v0.1.0 release](installation.md#install-from-the-v010-release),
+for example from the [v0.1.1 release](installation.md#install-from-the-v011-release),
 together with the pinned JDK 21, dpm 1.1.3 and Daml SDK 3.7.4 on Linux x86-64
 ([installation guide](installation.md)), and wants to run a scenario with
 `cdx test`, compare the result with the committed golden file, and print the

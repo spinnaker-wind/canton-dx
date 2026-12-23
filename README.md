@@ -33,9 +33,9 @@ No install is needed to see this for yourself: the [two-minute read-only tour](d
 
 ## Where to go next
 
-- **New here?** Take the [two-minute tour](docs/tour.md), then [install `cdx` from the v0.1.0 release](docs/installation.md#install-from-the-v010-release) and [run your first scenario](docs/quickstart.md).
+- **New here?** Take the [two-minute tour](docs/tour.md), then [install `cdx` from the v0.1.1 release](docs/installation.md#install-from-the-v011-release) and [run your first scenario](docs/quickstart.md).
 - **Want to catch a leak yourself?** Follow [Tutorial 2: catch a privacy leak](docs/tutorials/02-catch-a-privacy-leak.md).
 - **Setting up CI?** Read [installation](docs/installation.md) and [how to run `cdx` in CI](docs/how-to/run-in-ci.md).
-- **Prefer a website?** The same documentation is on the [documentation site](https://spinnaker-wind.github.io/canton-dx/). The [v0.1.0 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0) has the prebuilt binaries.
+- **Prefer a website?** The same documentation is on the [documentation site](https://spinnaker-wind.github.io/canton-dx/). The [v0.1.1 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.1) has the prebuilt binaries.
 - **Using AI coding agents?** [Connect an MCP client](docs/how-to/mcp-client.md) to the read-only server.
 - **Curious about the name and the story?** Read [About canton-dx](docs/about.md).

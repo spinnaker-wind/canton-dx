@@ -22,7 +22,7 @@ On Linux x86-64, the server also limits itself with an operating-system filter (
 
 ## 2. Build `cdx` and find its absolute path
 
-If you installed `cdx` from the [v0.1.0 release](../installation.md#install-from-the-v010-release), skip the build and use the absolute path of the release binary below.
+If you installed `cdx` from the [v0.1.1 release](../installation.md#install-from-the-v011-release), skip the build and use the absolute path of the release binary below.
 
 From the repository root, build the binary:
 

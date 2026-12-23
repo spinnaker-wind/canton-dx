@@ -7,15 +7,41 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Changes made after the contents listed for `v0.1.0` below go here. There
+Changes made after the contents listed for `v0.1.1` below go here. There
 are none yet.
+
+## [0.1.1] - 2026-12-23
+
+Patch release of `cdx`. It fixes text that the `v0.1.0` binary and
+schema printed or showed, and points the documentation at `v0.1.1`. To
+install it, see
+[Install from the v0.1.1 release](docs/installation.md#install-from-the-v011-release).
+
+### Changed
+
+- `cdx test` and `cdx dry-run`: when `dpm --version` fails because the
+  Daml SDK is not installed, the message now says that the Daml SDK is not
+  installed and how to install it, instead of "dpm version is not
+  usable". The exit code stays `2`.
+- `cdx help test`: lists exit `5` (policy denied), which `cdx test`
+  returns for `OBSERVER-RIGHTS`.
+- `cdx explain`: the remote lookup message and the help text no longer
+  name the internal issue `#72`. The message now reads "remote lookup is
+  not supported".
+- The scenario schema (`schemas/scenario.v1.json` and the copy embedded in
+  `cdx`): the descriptions of `expect` and `invariants` no longer say
+  "not evaluated yet"; they say that `cdx test` evaluates them.
+- Corpus goldens of cases c03, c04 and c10: the sandbox-without-
+  authentication notes no longer say "(#151 open item)".
+- Documentation: the installation guide, README, documentation index,
+  quickstart, cookbook, distribution page, how-to guides, tutorials,
+  homepage and `llms.txt` point readers to the `v0.1.1` release.
 
 ## [0.1.0] - 2026-12-23
 
 [`v0.1.0`](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0) is
 the first release of `cdx`. It was published on 2026-12-23 with prebuilt
-binaries for Linux x86-64 and macOS Apple Silicon. To install it, see
-[Install from the v0.1.0 release](docs/installation.md#install-from-the-v010-release).
+binaries for Linux x86-64 and macOS Apple Silicon.
 This section lists what `v0.1.0` contains; the full history is in the git log.
 
 ### Added

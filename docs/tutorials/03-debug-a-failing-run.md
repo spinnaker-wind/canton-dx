@@ -1,6 +1,6 @@
 # Tutorial 3: Debug a failing scenario
 
-**Who this is for / You will need.** You have a `cdx test` run that exited `1` or `6`, and you want to find out why. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), `cdx` on Linux x86-64 (for example the [v0.1.0 release binary](../installation.md#install-from-the-v010-release), on your `PATH`), and the mutated copy of the vault example from [Tutorial 2](02-catch-a-privacy-leak.md). If you no longer have that copy, make it again from `examples/vault-starter-privacy` with `./mutate.sh`, as Tutorial 2 describes, and work inside it.
+**Who this is for / You will need.** You have a `cdx test` run that exited `1` or `6`, and you want to find out why. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), `cdx` on Linux x86-64 (for example the [v0.1.1 release binary](../installation.md#install-from-the-v011-release), on your `PATH`), and the mutated copy of the vault example from [Tutorial 2](02-catch-a-privacy-leak.md). If you no longer have that copy, make it again from `examples/vault-starter-privacy` with `./mutate.sh`, as Tutorial 2 describes, and work inside it.
 
 By the end of this tutorial you will have read the exit code, found the failing assertion in the report, compared the observed and derived visibility views, previewed the step that created the leaked contract, and learned when `cdx explain` helps and when it does not.
 

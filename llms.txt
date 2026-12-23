@@ -3,7 +3,7 @@
 <!-- Generated file. Do not edit by hand. See the note below. -->
 
 > cdx is a developer toolkit command-line interface for Daml and Canton projects.
-> It is pre-alpha: nothing is stable or supported yet. The current release is v0.1.0.
+> It is pre-alpha: nothing is stable or supported yet. The current release is v0.1.1.
 
 This file is **generated** by `TestLLMSTxtNoDrift` in `internal/docscheck/llms_txt_test.go`
 from the Markdown pages of this tree and the descriptions in the `docs/README.md` index.
@@ -19,7 +19,7 @@ See https://spinnaker-wind.github.io/canton-dx/docs/what-cdx-does-not-claim/ for
 ## Start here
 
 - [canton-dx](https://spinnaker-wind.github.io/canton-dx/): Project status, the build, the commands that exist, and the documentation list.
-- [Installation](https://spinnaker-wind.github.io/canton-dx/docs/installation/): Install `cdx` from the v0.1.0 release (download, checksum check, unpack, `cdx version`), or install the pinned Go, JDK, dpm and Daml SDK toolchain on Linux x86-64 (with a platform compatibility table) and build `cdx` from source.
+- [Installation](https://spinnaker-wind.github.io/canton-dx/docs/installation/): Install `cdx` from the v0.1.1 release (download, checksum check, unpack, `cdx version`), or install the pinned Go, JDK, dpm and Daml SDK toolchain on Linux x86-64 (with a platform compatibility table) and build `cdx` from source.
 - [Quickstart: run cdx test and cdx matrix](https://spinnaker-wind.github.io/canton-dx/docs/quickstart/): Run `cdx test` from a clean checkout: the pinned Go, JDK, dpm and Daml SDK, the `cdx` build, a first scenario, and `--golden`, which compares the normalized report with the committed golden and exits 1 on any difference.
 - [Documentation](https://spinnaker-wind.github.io/canton-dx/docs/): Index of every file under docs/.
 - [What cdx does not claim](https://spinnaker-wind.github.io/canton-dx/docs/what-cdx-does-not-claim/): What a `cdx` result does and does not prove: the claims-scope sentence, what a passing run shows (a regression test for the Daml model, for this scenario, party set, API query and read interval) and does not show (not an audit; no evidence about validators, synchronizer metadata, off-ledger leaks or production privacy), the limits of `cdx matrix`, `cdx dry-run`, `cdx explain`, `cdx mcp` and `cdx new`, the platforms, and releases.
@@ -35,7 +35,7 @@ See https://spinnaker-wind.github.io/canton-dx/docs/what-cdx-does-not-claim/ for
 - [Concepts](https://spinnaker-wind.github.io/canton-dx/docs/concepts/): Index of concept pages that explain how `cdx` works.
 - [How cdx decides visibility](https://spinnaker-wind.github.io/canton-dx/docs/concepts/how-cdx-decides-visibility/): How `cdx` decides visibility: the observed view (what each party read) and the derived view (what the ledger model says the party should see), stakeholders, informees and witnesses, divulgence and explicit disclosure, the consuming versus non-consuming `Market.Borrow` comparison, and how `visible`, `not_visible`, `never`, `authorizers` and `fails` use the two views.
 - [Cookbook](https://spinnaker-wind.github.io/canton-dx/docs/cookbook/): The cookbook: 24 short recipes in four groups (starting and running scenarios; checking visibility and invariants; debugging, dry-runs and error lookup; CI, reports, goldens and MCP), each with the command or YAML, the result to expect and the caveat that matters.
-- [Distribution and the module path](https://spinnaker-wind.github.io/canton-dx/docs/distribution/): How to get `cdx` (from the v0.1.0 release, or by building from source), the offline reproducible release dry-run archive layout (linux/amd64 and darwin/arm64, third-party licence texts, CycloneDX SBOMs, `SHA256SUMS`), how to verify release archives and SBOMs (`SHA256SUMS`, `*.cdx.json`; signing deferred), and the Go module path, which matches the repository path.
+- [Distribution and the module path](https://spinnaker-wind.github.io/canton-dx/docs/distribution/): How to get `cdx` (from the v0.1.1 release, or by building from source), the offline reproducible release dry-run archive layout (linux/amd64 and darwin/arm64, third-party licence texts, CycloneDX SBOMs, `SHA256SUMS`), how to verify release archives and SBOMs (`SHA256SUMS`, `*.cdx.json`; signing deferred), and the Go module path, which matches the repository path.
 - [Using dpm trace next to cdx: interop notes](https://spinnaker-wind.github.io/canton-dx/docs/dpm-trace-interop/): How `dpm trace` (dpm-trace v0.1.5) fits next to `cdx`: the renamed flags `--ledger-url` and `--token-file` and the names they replace, and where to look (its witness explanation) when a `cdx test` visibility assertion fails. `dpm trace` is not a dependency and is not run by CI.
 - [The error catalog](https://spinnaker-wind.github.io/canton-dx/docs/error-catalog/): The curated catalog of 10 Canton and Daml error codes behind `cdx explain`: the catalog file and its keys, the strict loader and its limits, the read-only lookup and match library, and how to add an entry.
 - [FAQ](https://spinnaker-wind.github.io/canton-dx/docs/faq/): Short answers to common questions about `canton-dx` and `cdx`: installing and platforms, what a passing run proves, exit `6`, invariants, unmapped ledger codes, ledger time, `cdx explain`, `cdx matrix`, `cdx mcp`, release archives and security reports.
@@ -74,6 +74,6 @@ See https://spinnaker-wind.github.io/canton-dx/docs/what-cdx-does-not-claim/ for
 
 ## Project
 
-- [Changelog](https://spinnaker-wind.github.io/canton-dx/changelog/): Notable changes; the v0.1.0 release was published on 2026-12-23.
+- [Changelog](https://spinnaker-wind.github.io/canton-dx/changelog/): Notable changes; the first release, v0.1.0, was published on 2026-12-23. Install from the v0.1.1 release.
 - [Contributing to canton-dx](https://spinnaker-wind.github.io/canton-dx/contributing/): How to contribute, including the Developer Certificate of Origin sign-off.
 - [Security policy](https://spinnaker-wind.github.io/canton-dx/security/): How to report a security vulnerability privately.

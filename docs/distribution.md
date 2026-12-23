@@ -3,7 +3,7 @@
 **Who this is for / You will need.** Anyone who wants to get a `cdx`
 binary, and maintainers who publish releases. To install the published
 release, start with
-[Install from the v0.1.0 release](installation.md#install-from-the-v010-release). It also explains how
+[Install from the v0.1.1 release](installation.md#install-from-the-v011-release). It also explains how
 to check the release archives that the release dry-run builds. Reading
 this page does not contact a network. To follow the source build you
 need Go (see [`tooling/versions.env`](../tooling/versions.env)) and a
@@ -15,13 +15,13 @@ checkout of this repository. To check archives you need `sha256sum` (or
 - The repository is at <https://github.com/spinnaker-wind/canton-dx>. It is
   public, so a checkout needs no GitHub account.
 - The current release is
-  [v0.1.0](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0),
-  published on 2026-12-23. It has prebuilt binaries for linux/amd64 and
+  [v0.1.1](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.1).
+  It has prebuilt binaries for linux/amd64 and
   darwin/arm64, a CycloneDX SBOM for each, and `SHA256SUMS`. The release
   files are not signed. There are no published packages or container
   images.
 - You can get `cdx` from the release, as described in
-  [Install from the v0.1.0 release](installation.md#install-from-the-v010-release),
+  [Install from the v0.1.1 release](installation.md#install-from-the-v011-release),
   or **build it from a checkout of the source**, as described next.
 - The Go module path in [`go.mod`](../go.mod) is
   `github.com/spinnaker-wind/canton-dx`. It matches the repository
@@ -267,7 +267,7 @@ which Go modules the binary contains. You need the two archives, the two
 SBOMs and `SHA256SUMS` in one directory, plus `sha256sum` (from GNU
 coreutils, on most Linux systems) or `shasum` (on macOS), and `tar`.
 You can download these files from the
-[v0.1.0 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0)
+[v0.1.1 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.1)
 without a GitHub account, or build them yourself from a checkout with the
 release dry-run (see
 [Release dry-run: archive layout](#release-dry-run-archive-layout)).
@@ -362,7 +362,7 @@ module path was aligned to match the repository path, before any tag.**
 | `module` line in `go.mod` | `github.com/spinnaker-wind/canton-dx` |
 | Git remote `origin` | `https://github.com/spinnaker-wind/canton-dx.git` |
 | Repository visibility | public |
-| Releases | [v0.1.0](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0) |
+| Releases | [v0.1.0](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0), [v0.1.1](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.1) |
 
 The facts that follow from this:
 

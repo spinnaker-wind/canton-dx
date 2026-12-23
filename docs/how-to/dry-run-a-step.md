@@ -2,7 +2,7 @@
 
 **Who this is for / You will need.** A Daml developer who wants to see
 what one step of a scenario would do on the ledger before it is
-committed. You need `cdx` (for example from the [v0.1.0 release](../installation.md#install-from-the-v010-release)), a Daml project with a scenario file,
+committed. You need `cdx` (for example from the [v0.1.1 release](../installation.md#install-from-the-v011-release)), a Daml project with a scenario file,
 and the pinned dpm 1.1.3, Daml SDK 3.7.4 and JDK 21, the same
 prerequisites as `cdx test` (see the [quickstart](../quickstart.md)).
 
