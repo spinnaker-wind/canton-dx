@@ -468,6 +468,36 @@ html {
   font-weight: 700;
 }
 
+/* Tour intro pills (first-client UI fix).
+   The tour page emits <div class="cdx-tour-meta"> holding three
+   <span class="cdx-tour-meta-pill"> items (see website/scripts/sync-content.mjs).
+   Only .cdx-tour-meta-bar used to be styled, so the three spans rendered inline and
+   ran together ("No install needed~2 minutesCaptured cdx output"). The container is now
+   a wrapping flex row with a gap, and each pill gets its own padding, border and
+   rounded shape. */
+.cdx-tour-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cdx-space-2);
+  margin: 0 0 var(--cdx-space-6);
+}
+
+.cdx-tour-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.7rem;
+  border-radius: var(--cdx-radius-pill);
+  background: var(--cdx-surface);
+  border: 1px solid var(--cdx-border);
+  font-size: var(--cdx-text-sm);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--cdx-ink-secondary);
+  white-space: nowrap;
+}
+
+/* Kept for any page that still uses the older bar class name. */
 .cdx-tour-meta-bar {
   display: flex;
   flex-wrap: wrap;
@@ -643,4 +673,52 @@ a.cdx-btn-secondary p {
   font-size: var(--cdx-text-sm);
   line-height: 1.6;
   color: var(--cdx-ink-secondary);
+}
+
+/* ---------------------------------------------------------------------------
+   First-client UI fixes: homepage empty band and homepage mobile menu.
+   --------------------------------------------------------------------------- */
+
+/* Empty band under the homepage header.
+   Starlight's Page renders a docs page as two .content-panel blocks: the first holds
+   the page title (PageTitle), the second holds the Markdown content. The homepage
+   (and 404) override PageTitle to render nothing, because the homepage draws its own
+   <h1> inside .cdx-home. The first panel was therefore left empty but still kept its
+   1.5rem top and bottom padding, and the second panel drew a top border, which showed
+   as an empty band with a hairline under the header.
+   Hide that empty first panel on the homepage only. The panel still contains its empty
+   .sl-container wrapper, so "empty" is tested as "contains no element other than that
+   wrapper" (:not(:has(*:not(.sl-container)))). If the panel ever gains real content,
+   the rule does nothing. The 404 page is not matched because it has no .cdx-home. */
+main:has(.cdx-home) > .content-panel:first-child:not(:has(*:not(.sl-container))) {
+  display: none;
+}
+
+/* The second panel normally has a top border because it follows the title panel.
+   With the title panel hidden, that border would sit directly under the header. */
+main:has(.cdx-home) > .content-panel:first-child:not(:has(*:not(.sl-container))) + .content-panel {
+  border-top: 0;
+}
+
+/* Homepage mobile menu (see src/components/PageFrame.astro).
+   The homepage-only sidebar exists so narrow viewports get the menu flyout. On wide
+   viewports (Starlight's desktop breakpoint is 50rem) Starlight shows any sidebar pane
+   as a static left column, which would change the desktop homepage. Hide the whole
+   homepage-only sidebar there so the desktop homepage stays as it was. */
+@media (min-width: 50rem) {
+  nav.sidebar.cdx-home-sidebar {
+    display: none;
+  }
+}
+
+/* On narrow viewports the menu button is fixed at the top-right corner. Pages with a
+   sidebar reserve room for it through [data-has-sidebar] on <html>; the homepage does
+   not set that attribute, so reserve the same room here to keep the search button
+   from sitting under the menu button. */
+@media (max-width: 49.99rem) {
+  html:not([data-has-sidebar]):has(.cdx-home) header.header {
+    padding-inline-end: calc(
+      var(--sl-nav-gap) + var(--sl-nav-pad-x) + var(--sl-menu-button-size)
+    );
+  }
 }

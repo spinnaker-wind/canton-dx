@@ -13,7 +13,16 @@ export default defineConfig({
         './src/styles/tokens.css',
         './src/styles/custom.css',
       ],
+      // Header GitHub link (first-client UI fix): Starlight renders `social` links as
+      // icons in the header's right-hand group on wide viewports, and in the mobile
+      // menu footer (inside the menu flyout) on narrow viewports.
+      social: [
+        { icon: 'github', label: 'GitHub', href: 'https://github.com/spinnaker-wind/canton-dx' },
+      ],
       components: {
+        // PageFrame override: adds the mobile menu button and docs navigation flyout
+        // to the splash homepage on narrow viewports (see src/components/PageFrame.astro).
+        PageFrame: './src/components/PageFrame.astro',
         Footer: './src/components/Footer.astro',
         PageTitle: './src/components/PageTitle.astro',
       },

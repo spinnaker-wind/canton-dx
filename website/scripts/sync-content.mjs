@@ -159,6 +159,33 @@ function enhanceTourMdx(body) {
   const scopeIdx = out.indexOf(scopeHeading);
   if (scopeIdx !== -1) {
     out = out.slice(0, scopeIdx) + '<LeakCatchDiagram />\n\n' + out.slice(scopeIdx);
+    // Duplicated C-11 figure (first-client UI fix). Section 5 of the tour ends with a
+    // `text` code block that prints the C11:Guarded before-and-after matrix, and the
+    // LeakCatchDiagram inserted just above shows exactly the same matrix as a diagram.
+    // Keep the diagram and drop the code block from the site copy only, and only when
+    // the diagram was inserted, so the reader never loses the information. The source
+    // docs/tour.md keeps the code block for readers of the repository Markdown.
+    // The sentence that introduces the block ends with a colon; it now introduces the
+    // diagram, so the colon becomes a full stop.
+    const c11CodeBlock =
+      '```text\n' +
+      '# Before\n' +
+      '  template     Alice    Bob      Carol\n' +
+      '  C11:Guarded  visible  visible  not visible\n' +
+      '\n' +
+      '# After\n' +
+      '  template     Alice    Bob      Carol\n' +
+      '  C11:Guarded  visible  visible  visible\n' +
+      '```\n';
+    const blockIdx = out.indexOf(c11CodeBlock);
+    if (blockIdx !== -1 && blockIdx < out.indexOf('<LeakCatchDiagram />')) {
+      out = out.slice(0, blockIdx) + out.slice(blockIdx + c11CodeBlock.length);
+      const intro = "shows Carol's column change:";
+      const introIdx = out.lastIndexOf(intro, blockIdx);
+      if (introIdx !== -1) {
+        out = out.slice(0, introIdx) + "shows Carol's column change." + out.slice(introIdx + intro.length);
+      }
+    }
   }
   return imports + metaBar + out;
 }
