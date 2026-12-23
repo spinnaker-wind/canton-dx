@@ -595,7 +595,7 @@ func renderSchemas(files []schemaFile) string {
 	b.WriteString("its type and its constraints. You need nothing but a text editor.\n")
 	b.WriteString("Reading this page does not contact a ledger or a network.\n\n")
 	b.WriteString("This page is **generated** from the files `schemas/*.json` of this tree.\n")
-	b.WriteString("Do not edit it by hand or with a model. The test\n")
+	b.WriteString("It is generated, so edits made here are overwritten. The test\n")
 	b.WriteString("`TestSchemasReferenceNoDrift` in `internal/docscheck/schemas_ref_test.go`\n")
 	b.WriteString("regenerates it in memory and fails when the committed page differs. After\n")
 	b.WriteString("a deliberate change to a schema, regenerate it with\n")

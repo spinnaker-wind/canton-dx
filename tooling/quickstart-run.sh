@@ -48,8 +48,8 @@
 #   Any failure stops the run at once with a non-zero exit (fail closed).
 #
 # STEP 1 OF THE DOC IS NOT RUN. Step 1 is `git clone https://github.com/spinnaker-wind/canton-dx.git`
-# then `cd canton-dx`. If the repository is private, a bare `git clone` needs
-# credentials. The workflow replaces step 1 with actions/checkout (pinned by SHA,
+# then `cd canton-dx`. The repository is public, so a bare `git clone` needs
+# no credentials. The workflow replaces step 1 with actions/checkout (pinned by SHA,
 # persist-credentials: false) at the requested commit, and this script starts in
 # the root of that checkout, which is where `cd canton-dx` would have left a reader.
 # The block is still extracted, and checked to contain `git clone`, so a rewritten
@@ -567,7 +567,31 @@ AWK_PROGRAM='
   infence { print > file }
   END { exit bad }
 '
-awk -v out="$BLOCKS" "$AWK_PROGRAM" "$INSTALL_DOC" "$DOC" || fail "a doc has a code fence that is not sh or text; update this script and the docs together"
+# Each doc is extracted on its own, so the step numbers of the two pages never
+# share a block name. docs/installation.md keeps its numbers (steps 1 to 6, prefix
+# "s"). docs/quickstart.md numbers its own steps from 1; its blocks are renamed
+# to the historical names s7 (quickstart step 1) and s8 (quickstart step 2), so the
+# checks below keep the names they were written with. Any other quickstart step
+# number keeps a "q" prefix and then fails the block-set check below.
+QS_BLOCKS="$WORK/blocks-quickstart"
+mkdir -p "$QS_BLOCKS"
+awk -v out="$BLOCKS" "$AWK_PROGRAM" "$INSTALL_DOC" || fail "docs/installation.md has a code fence that is not sh or text; update this script and the docs together"
+awk -v out="$QS_BLOCKS" "$AWK_PROGRAM" "$DOC" || fail "docs/quickstart.md has a code fence that is not sh or text; update this script and the docs together"
+for f in "$QS_BLOCKS"/*; do
+  [[ -e "$f" ]] || continue
+  b="$(basename "$f")"
+  case "$b" in
+    s1-*) nb="s7-${b#s1-}" ;;
+    s2-*) nb="s8-${b#s2-}" ;;
+    # Before the renumbering the quickstart headings were 7 and 8; accept those
+    # names unchanged so the check reads the same blocks either way.
+    s7-*) nb="$b" ;;
+    s8-*) nb="$b" ;;
+    *)    nb="q-$b" ;;
+  esac
+  [[ ! -e "$BLOCKS/$nb" ]] || fail "block name collision: $nb"
+  mv -- "$f" "$BLOCKS/$nb"
+done
 
 # The exact set of blocks this script was written for. Anything else: stop.
 EXPECTED_BLOCKS="s1-sh1.sh

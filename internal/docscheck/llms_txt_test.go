@@ -52,6 +52,33 @@ import (
 // llmsRel is the generated file, relative to the repository root.
 const llmsRel = "llms.txt"
 
+// llmsSiteBase is the root URL of the published documentation site.
+const llmsSiteBase = "https://spinnaker-wind.github.io/canton-dx/"
+
+// llmsSiteURL maps a repository Markdown path to its page on the
+// documentation site, using the same routes as website/scripts/sync-content.mjs:
+// README.md is the site root, CONTRIBUTING.md, SECURITY.md and CHANGELOG.md
+// become contributing/, security/ and changelog/, a README.md inside a
+// directory becomes that directory, and any other page drops ".md".
+func llmsSiteURL(rel string) string {
+	switch rel {
+	case "README.md":
+		return llmsSiteBase
+	case "CONTRIBUTING.md":
+		return llmsSiteBase + "contributing/"
+	case "SECURITY.md":
+		return llmsSiteBase + "security/"
+	case "CHANGELOG.md":
+		return llmsSiteBase + "changelog/"
+	}
+	r := strings.TrimSuffix(rel, ".md")
+	r = strings.TrimSuffix(r, "/README")
+	if r == "README" {
+		return llmsSiteBase
+	}
+	return llmsSiteBase + strings.ToLower(r) + "/"
+}
+
 // llmsSkip are path prefixes of Markdown files that llms.txt does not
 // list, with the reason.
 var llmsSkip = []struct{ prefix, why string }{
@@ -71,7 +98,7 @@ var llmsRootNotes = map[string]string{
 	"README.md":       "Project status, the build, the commands that exist, and the documentation list.",
 	"CONTRIBUTING.md": "How to contribute, including the Developer Certificate of Origin sign-off.",
 	"SECURITY.md":     "How to report a security vulnerability privately.",
-	"CHANGELOG.md":    "Notable changes; pre-release, no released versions yet.",
+	"CHANGELOG.md":    "Notable changes; the v0.1.0 release was published on 2026-12-23.",
 }
 
 // llmsSection is one section of llms.txt: its heading and the pages in it,
@@ -202,14 +229,16 @@ func generateLLMSTxt(root string) (string, error) {
 	b.WriteString("# canton-dx\n\n")
 	b.WriteString("<!-- Generated file. Do not edit by hand. See the note below. -->\n\n")
 	b.WriteString("> cdx is a developer toolkit command-line interface for Daml and Canton projects.\n")
-	b.WriteString("> It is pre-alpha: nothing is stable or supported yet, and there are no releases.\n\n")
+	b.WriteString("> It is pre-alpha: nothing is stable or supported yet. The current release is v0.1.0.\n\n")
 	b.WriteString("This file is **generated** by `TestLLMSTxtNoDrift` in `internal/docscheck/llms_txt_test.go`\n")
 	b.WriteString("from the Markdown pages of this tree and the descriptions in the `docs/README.md` index.\n")
-	b.WriteString("Do not edit it by hand or with a model. The test regenerates it in memory and fails when\n")
+	b.WriteString("It is generated, so edits made here are overwritten. The test regenerates it in memory and fails when\n")
 	b.WriteString("the committed file differs. After adding, removing or retitling a page, regenerate it with\n")
 	b.WriteString("`CDX_UPDATE_LLMS_TXT=1 go test ./internal/docscheck -run TestLLMSTxtNoDrift` and commit the result.\n\n")
-	b.WriteString("Links are paths relative to the repository root. See `docs/what-cdx-does-not-claim.md`\n")
-	b.WriteString("for what a cdx result does not prove.\n")
+	b.WriteString("Links are absolute URLs of the documentation site, " + llmsSiteBase + ",\n")
+	b.WriteString("so they work from this file in the repository and from the copy published at\n")
+	b.WriteString(llmsSiteBase + "llms.txt. To install cdx, see " + llmsSiteURL("docs/installation.md") + ".\n")
+	b.WriteString("See " + llmsSiteURL("docs/what-cdx-does-not-claim.md") + " for what a cdx result does not prove.\n")
 	for _, s := range secs {
 		if len(s.pages) == 0 {
 			continue
@@ -234,7 +263,7 @@ func generateLLMSTxt(root string) (string, error) {
 			if !ok {
 				return "", fmt.Errorf("llms.txt generator: %s has no row in the docs/README.md index", rel)
 			}
-			fmt.Fprintf(&b, "- [%s](%s): %s\n", title, rel, desc)
+			fmt.Fprintf(&b, "- [%s](%s): %s\n", title, llmsSiteURL(rel), desc)
 		}
 	}
 	return b.String(), nil
@@ -368,7 +397,7 @@ func TestLLMSTxtPlantedTwins(t *testing.T) {
 			llmsEditFile(t, dir, llmsRel, func(s string) string {
 				var keep []string
 				for _, l := range strings.Split(s, "\n") {
-					if !strings.Contains(l, "](docs/what-cdx-does-not-claim.md)") {
+					if !strings.Contains(l, "]("+llmsSiteURL("docs/what-cdx-does-not-claim.md")+")") {
 						keep = append(keep, l)
 					}
 				}

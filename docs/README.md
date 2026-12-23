@@ -1,10 +1,13 @@
 # Documentation
 
 **Who this is for / You will need.** Anyone reading the files under
-`docs/` in this repository. These pages are Markdown in the tree; no
-docs site is published.
+`docs/` in this repository, and anyone reading the same pages on the
+[documentation site](https://spinnaker-wind.github.io/canton-dx/).
 
 Reading these pages does not contact a ledger or a network.
+
+For language models and other tools, [`llms.txt`](https://spinnaker-wind.github.io/canton-dx/llms.txt) lists
+the user-facing pages with a short description of each.
 
 This index lists every page under `docs/` that is written for users and
 maintainers of `cdx`, other than this page. It does not list the
@@ -17,7 +20,7 @@ their own index, `docs/internal/README.md`, so that every file under
 
 | File | Description |
 |---|---|
-| [installation.md](installation.md) | Install the pinned Go, JDK, dpm and Daml SDK toolchain on Linux x86-64 (with a platform compatibility table) and build `cdx` from source. |
+| [installation.md](installation.md) | Install `cdx` from the v0.1.0 release (download, checksum check, unpack, `cdx version`), or install the pinned Go, JDK, dpm and Daml SDK toolchain on Linux x86-64 (with a platform compatibility table) and build `cdx` from source. |
 | [quickstart.md](quickstart.md) | Run `cdx test` from a clean checkout: the pinned Go, JDK, dpm and Daml SDK, the `cdx` build, a first scenario, and `--golden`, which compares the normalized report with the committed golden and exits 1 on any difference. |
 | [tour.md](tour.md) | Two-minute read-only tour: how `cdx` catches a planted privacy leak in the `vault-starter-privacy` example, from the scenario invariants through the failing run, the JUnit report and the visibility matrix, using captured output and without installing anything. |
 | [about.md](about.md) | About `canton-dx`: what "DX" stands for, how the `cdx` command is run, naming trivia, and the design ideas behind the tool. |
@@ -26,7 +29,7 @@ their own index, `docs/internal/README.md`, so that every file under
 | [cookbook.md](cookbook.md) | The cookbook: 24 short recipes in four groups (starting and running scenarios; checking visibility and invariants; debugging, dry-runs and error lookup; CI, reports, goldens and MCP), each with the command or YAML, the result to expect and the caveat that matters. |
 | [faq.md](faq.md) | Short answers to common questions about `canton-dx` and `cdx`: installing and platforms, what a passing run proves, exit `6`, invariants, unmapped ledger codes, ledger time, `cdx explain`, `cdx matrix`, `cdx mcp`, release archives and security reports. |
 | [troubleshooting.md](troubleshooting.md) | Troubleshooting: what to do for each exit code, the reason codes in reports and matrices, the ledger error codes and the `expect.fails` category table, behaviors that surprise first-time users, and installation messages. |
-| [cdx-new.md](cdx-new.md) | Reference for `cdx new [--template basic|multi-party] [--no-git] NAME`: the name rules, the two templates and the files they write, the create-only write (nothing existing is ever changed; a failed run removes what it created), the SDK pin, and the exit codes. |
+| [cdx-new.md](cdx-new.md) | Reference for `cdx new [--template basic\|multi-party] [--no-git] NAME`: the name rules, the two templates and the files they write, the create-only write (nothing existing is ever changed; a failed run removes what it created), the SDK pin, and the exit codes. |
 | [cdx-dry-run.md](cdx-dry-run.md) | Reference for `cdx dry-run`: prepare one command on a throw-away local sandbox without committing it; the scenario `--step` and ad-hoc `--create`/`--exercise` forms, the input grammar checked before boot, the ledger-end check around every prepare, the text and JSON output with its normalized view, the exit codes (exit 5 unused), and what it never does (execute, remote endpoints). |
 | [cdx-explain.md](cdx-explain.md) | Reference for `cdx explain <code\|file\|->`: the three input forms, how a file or standard input is read (256 KiB cap, confined to the current directory), the output for a known and an unknown code, why server message text is never repeated, the refused remote flags `--endpoint` and `--command-id`, and the exit codes. |
 | [error-catalog.md](error-catalog.md) | The curated catalog of 10 Canton and Daml error codes behind `cdx explain`: the catalog file and its keys, the strict loader and its limits, the read-only lookup and match library, and how to add an entry. |
@@ -49,7 +52,7 @@ their own index, `docs/internal/README.md`, so that every file under
 | [dpm-trace-interop.md](dpm-trace-interop.md) | How `dpm trace` (dpm-trace v0.1.5) fits next to `cdx`: the renamed flags `--ledger-url` and `--token-file` and the names they replace, and where to look (its witness explanation) when a `cdx test` visibility assertion fails. `dpm trace` is not a dependency and is not run by CI. |
 | [output-paths.md](output-paths.md) | How JUnit XML and report JSON are written (same-directory temporary file, mode 0600, fsync, rename) and why the output directory must be trusted. |
 | [ci-process-hardening.md](ci-process-hardening.md) | Operator guide to the CI and process hardening tools: the reap check (`./ci.sh reap-selftest`), the job triage hint for `runner_id 0`, the govulncheck staleness check, the `ci-handoff` completion signal, the credential scope and expiry preflight, and the scaffold check that builds and tests every project `cdx new` can generate, the dry-run check and the example check (`./ci.sh example-check`, the live run of `examples/vault-starter-privacy` with its mutation twin), each with its command and exit codes. |
-| [distribution.md](distribution.md) | How to get `cdx` today (build from source; no releases yet), the offline reproducible release dry-run archive layout (linux/amd64 and darwin/arm64, third-party licence texts, CycloneDX SBOMs, `SHA256SUMS`; built, not published), how to verify release archives and SBOMs (`SHA256SUMS`, `*.cdx.json`; signing deferred until the repository is public), and the Go module path, which matches the repository path. |
+| [distribution.md](distribution.md) | How to get `cdx` (from the v0.1.0 release, or by building from source), the offline reproducible release dry-run archive layout (linux/amd64 and darwin/arm64, third-party licence texts, CycloneDX SBOMs, `SHA256SUMS`), how to verify release archives and SBOMs (`SHA256SUMS`, `*.cdx.json`; signing deferred), and the Go module path, which matches the repository path. |
 | [upstream-watch.md](upstream-watch.md) | A watch list of this repository's toolchain pins versus upstream releases, for maintainers preparing a pin review or milestone; it does not change any pin. |
 | [how-to/README.md](how-to/README.md) | Index of task-oriented how-to guides for `cdx`. |
 | [how-to/corpus-cases.md](how-to/corpus-cases.md) | How to add a case to the conformance corpus: the directory layout, `daml.yaml`, the model, the Daml Script test, the case README, the scenario file and its `dars` entry, and the golden. |

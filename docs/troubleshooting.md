@@ -19,9 +19,9 @@ echo "exit $?"
 |---|---|---|
 | `0` | ok | every command |
 | `1` | assertion failed | `cdx test`: an assertion failed, or the normalized report differs from the `--golden` file. `cdx matrix`: an unexplained disagreement between the observed and derived views is flagged. |
-| `2` | environment or prerequisite | dpm, the JDK, the build, the sandbox, a report write, a missing output directory, a `cdx mcp` workspace that is not an existing directory, or a `cdx mcp` process that could not be confined |
+| `2` | environment or prerequisite | dpm, the JDK, the sandbox, a `dpm build` that could not start, a report write, a missing output directory, a `cdx mcp` workspace that is not an existing directory, or a `cdx mcp` process that could not be confined |
 | `3` | ledger rejected when success was expected | only `cdx dry-run --expect-success`. `cdx test` does not produce `3`: an unexpected ledger rejection there is a failed assertion, exit `1`. |
-| `4` | invalid input | the command line, the scenario file, the Daml project, an output or golden path, a `cdx new` name, or a `cdx mcp` policy file |
+| `4` | invalid input | the command line, the scenario file, the Daml project, a failed `dpm build` (the Daml does not compile, or the SDK is not installed), an output or golden path, a `cdx new` name, or a `cdx mcp` policy file |
 | `5` | policy denied | `cdx test` and `cdx matrix`, in one case: `OBSERVER-RIGHTS`, a reader user whose rights are not exactly `CanReadAs` for its own party. No report is written and no read is made. |
 | `6` | inconclusive | nothing failed, but a result could not be trusted, or no assertion was evaluated. Inconclusive is a failure, not a warning or a skip, and there is no option to downgrade it. |
 | `10` | internal error | a bug in `cdx` itself |
@@ -57,9 +57,13 @@ Check the tools that the [installation guide](installation.md) installs: Go, JDK
 
 If `cdx test` reports that `dpm build` failed and the build output says `SDK_NOT_INSTALLED`, dpm cannot find the installed Daml SDK. When the SDK lives outside the default `~/.dpm` directory, set `DPM_HOME` to the directory that holds it, and run again. This failure exits `4`, not `2`.
 
+The same missing SDK can look different when you run `cdx test` from inside a Daml project directory, that is, a directory with a `daml.yaml`. There, `dpm --version` itself fails with `SDK_NOT_INSTALLED`, and `cdx` reports it as `cdx: test: dpm version is not usable: running "..." --version failed: exit status 1. Check that it is dpm 1.1.3, or set CDX_DPM to one that is.` and exits `2`. Despite that wording, dpm can be exactly 1.1.3: the real cause is the missing SDK. Check it by running `dpm --version` in that directory, and install the SDK with `dpm install 3.7.4` if it says `SDK_NOT_INSTALLED`. From the repository root, which has no `daml.yaml`, the same problem appears as the `dpm build failed` message and exit `4` above.
+
+`CDX_DPM` names the `dpm` program that `cdx test`, `cdx matrix` and `cdx dry-run` use. When `CDX_DPM` is set, `cdx` runs that program; when it is unset, `cdx` uses the first `dpm` on `PATH`. Set it to the absolute path of dpm 1.1.3 when dpm is not on `PATH` or when you have more than one dpm. `cdx` prints the dpm it uses, for example `using dpm "/path/to/dpm" (version 1.1.3)`.
+
 ### Exit 3: ledger rejected when success was expected
 
-Only `cdx dry-run --expect-success` produces exit `3`, when the participant rejects the prepared command. Without `--expect-success`, a rejection is an answer and the dry-run exits `0`. Use `cdx explain` on the rejection code to read what it means.
+Only `cdx dry-run --expect-success` produces exit `3`, when the participant rejects the prepared command. Without `--expect-success`, a rejection is an answer and the dry-run exits `0`. To read what a rejection code means, look it up in the [error catalog reference](reference/error-catalog.md). `cdx explain` knows only the 10 codes listed there; for any other code it prints `Unknown error code`.
 
 ### Exit 4: invalid input
 

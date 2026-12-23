@@ -9,13 +9,25 @@ review of the exact head commit, as for a protected path). Prose and tables outs
 fences are ordinary documentation. The script stops if the set of fences changes shape,
 but it does not stop a fence from changing what it runs. -->
 
-**Who this is for / You will need.** A developer who has already installed the
-pinned toolchain and built `./cdx` on Linux x86-64 following the
-[installation guide](installation.md) (steps 1–6), and wants to run a scenario
-with `cdx test`, compare the result with the committed golden file, and print
-the visibility matrix with `cdx matrix`.
+**Who this is for / You will need.** A developer who has installed `cdx`,
+for example from the [v0.1.0 release](installation.md#install-from-the-v010-release),
+together with the pinned JDK 21, dpm 1.1.3 and Daml SDK 3.7.4 on Linux x86-64
+([installation guide](installation.md)), and wants to run a scenario with
+`cdx test`, compare the result with the committed golden file, and print the
+visibility matrix with `cdx matrix`.
 
-## 7. Run a scenario and compare it with the golden
+This quickstart uses the corpus cases, which are in the repository and not in
+the release archive. Get a checkout first. The repository is public, so the
+clone needs no GitHub account:
+
+    git clone https://github.com/spinnaker-wind/canton-dx.git
+    cd canton-dx
+
+The commands below are run from the root of that checkout. They call
+`./cdx`, the binary built from source in the installation guide. If you
+installed the release binary, put it on your `PATH` and read `./cdx` as `cdx`.
+
+## 1. Run a scenario and compare it with the golden
 
 Each directory under `corpus/` holds a small Daml package, a scenario file and
 a normalized golden. Run C-01:
@@ -56,7 +68,7 @@ by one test case per assertion, named by its assertion id, add
 `--junit out/c01.xml`. It follows the same path rules as `--report` and changes
 neither the exit code nor the report.
 
-## 8. Print the visibility matrix
+## 2. Print the visibility matrix
 
 `cdx matrix` runs the same scenario the same way, but instead of checking the
 assertions it prints who saw what: one table per step, one row per template, one
@@ -90,20 +102,21 @@ disagree (`CDX-W-DERIVED-MISMATCH`); an unexplained one makes the command exit 1
 Add `--derived` to see the derived view (`witness`, `non-witness`,
 `unavailable`, `ambiguous`). The full reference is [cdx-matrix.md](cdx-matrix.md).
 
-## 8b. Optional: dry-run one step without committing it
+## 3. Optional: dry-run one step without committing it
 
-Once section 7 works, you can ask the ledger what one step would do without committing it. Run `./cdx dry-run` with the same scenario file and the id of one of its steps after `--step`. cdx boots its own throw-away sandbox, runs the steps before that one, and prepares that step only: it prints the interpreted transaction tree, the parties whose authority the step needs, and the cost estimation, then stops the sandbox. Nothing is executed or submitted, and the ledger end is checked before and after. Exit 0 means the ledger answered, even if it rejected the step. See [cdx-dry-run.md](cdx-dry-run.md) for every option and exit code.
+Once step 1 works, you can ask the ledger what one step would do without committing it. Run `./cdx dry-run` with the same scenario file and the id of one of its steps after `--step`. cdx boots its own throw-away sandbox, runs the steps before that one, and prepares that step only: it prints the interpreted transaction tree, the parties whose authority the step needs, and the cost estimation, then stops the sandbox. Nothing is executed or submitted, and the ledger end is checked before and after. Exit 0 means the ledger answered, even if it rejected the step. See [cdx-dry-run.md](cdx-dry-run.md) for every option and exit code.
 
-## 9. What the exit code means
+## 4. What the exit code means
 
 | Exit code | Meaning |
 |---|---|
 | 0 | every assertion passed and, if `--golden` was given, the report matched |
 | 1 | an assertion failed, or the report differs from the golden (`cdx matrix`: an unexplained observed/derived disagreement) |
-| 2 | an environment problem, such as dpm or Java missing, or a sandbox that did not stop cleanly |
-| 4 | invalid input: the command line, the scenario file or a path |
+| 2 | an environment problem, such as dpm or Java missing, a `dpm build` that could not start, or a sandbox that did not stop cleanly |
+| 4 | invalid input: the command line, the scenario file or a path, or a `dpm build` that failed, for example because your Daml does not compile or the pinned SDK is not installed (`SDK_NOT_INSTALLED`) |
 | 5 | policy denied: a reader user holds more than `CanReadAs` for its own party (corpus C-12) |
 | 6 | inconclusive: the ledger answer could not be trusted (`cdx matrix`: a cell is inconclusive) |
+| 10 | internal error: a bug in `cdx` itself |
 
 The full table, the precedence and the order of the checks are in
 [cdx-test-exit-codes.md](cdx-test-exit-codes.md).

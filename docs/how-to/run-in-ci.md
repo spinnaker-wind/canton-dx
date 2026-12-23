@@ -1,6 +1,6 @@
 # How to run `cdx` in CI
 
-**Who this is for / You will need.** You want your CI to run `cdx` scenarios and fail the build when a privacy assertion fails, a result is inconclusive, or the normalized report changes. You need a Linux x86-64 runner, the pinned toolchain from the [installation guide](../installation.md) (Go 1.27.5, dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), and a `cdx` build.
+**Who this is for / You will need.** You want your CI to run `cdx` scenarios and fail the build when a privacy assertion fails, a result is inconclusive, or the normalized report changes. You need a Linux x86-64 runner, the pinned toolchain from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), and `cdx`, for example from the [v0.1.0 release](../installation.md#install-from-the-v010-release). Go is only needed to build `cdx` from source.
 
 **Use this when:** you want the JSON report, the JUnit XML, and an optional golden comparison in one CI run, with the report kept as a build artifact even when the run fails.
 
@@ -39,7 +39,7 @@ echo "exit $?"
 
 On the vault example as it ships, the run exits `0`, and both files are written.
 
-To also compare the run with a golden, add `--golden`. From the repository root, corpus case C-01 runs like this:
+To also compare the run with a golden, add `--golden`. Corpus case C-01, in a checkout of this repository (the repository is public, so the clone needs no GitHub account), runs like this from the repository root:
 
 ```sh illustrative
 ./cdx test --golden corpus/c01-create-observers/c01-create-observers.normalized.golden.json corpus/c01-create-observers/c01-create-observers.scenario.yaml
@@ -75,8 +75,8 @@ Notice that the step lines of that run all still read `pass`. An invariant belon
 |---|---|---|
 | `0` | Every assertion passed and, if given, the golden matched. | pass |
 | `1` | An assertion failed, or the golden differs. | fail |
-| `2` | Environment: dpm, the JDK, the build, the sandbox, or a report write. | fail |
-| `4` | Invalid input, including a bad output or golden path. | fail |
+| `2` | Environment: dpm, the JDK, the sandbox, or a report write, or a `dpm build` that could not start. | fail |
+| `4` | Invalid input, including a bad output or golden path; or a `dpm build` that failed, for example because the Daml does not compile or the SDK is not installed. | fail |
 | `5` | Policy denied: a reader user holds more than `CanReadAs` for its own party. | fail |
 | `6` | Inconclusive: a result could not be trusted, or no assertion ran. | fail |
 
@@ -84,7 +84,7 @@ Exit `3` is not returned by `cdx test`. An unexpected ledger rejection is a fail
 
 ## 5. A GitHub Actions workflow
 
-This workflow runs on `ubuntu-24.04`, the runner this repository's own workflows use, and pins `actions/checkout` and `actions/upload-artifact` by commit. Install the pinned toolchain with the steps in the [installation guide](../installation.md) before the test step.
+This workflow runs on `ubuntu-24.04`, the runner this repository's own workflows use, and pins `actions/checkout` and `actions/upload-artifact` by commit. It installs `cdx` from the v0.1.0 release, so it needs no Go and no checkout of `canton-dx`. It installs the pinned JDK 21 and dpm 1.1.3 with the checksums from `tooling/versions.env`, and the Daml SDK 3.7.4. Replace `path/to/your-daml-project` and the scenario path with your own project.
 
 ```yaml
 name: cdx scenarios
@@ -96,24 +96,60 @@ on:
 jobs:
   scenarios:
     runs-on: ubuntu-24.04
+    env:
+      DPM_AUTO_INSTALL: "false"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Install Go, the JDK, dpm and the Daml SDK, then build cdx,
-      # following the installation guide.
+      - name: Install cdx 0.1.0 from the release
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          base=https://github.com/spinnaker-wind/canton-dx/releases/download/v0.1.0
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO "$base/cdx_0.1.0_linux_amd64.tar.gz"
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO "$base/SHA256SUMS"
+          sha256sum --check --ignore-missing SHA256SUMS
+          tar -xzf cdx_0.1.0_linux_amd64.tar.gz
+          mkdir -p "$HOME/.local/bin"
+          cp cdx_0.1.0_linux_amd64/cdx "$HOME/.local/bin/cdx"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          ./cdx_0.1.0_linux_amd64/cdx version
+
+      - name: Install JDK 21 (Eclipse Temurin 21.0.13.1+2)
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL -o jdk.tgz "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz"
+          echo "bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e  jdk.tgz" | sha256sum -c -
+          tar -xzf jdk.tgz
+          echo "JAVA_HOME=$RUNNER_TEMP/jdk-21.0.13.1+2" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/jdk-21.0.13.1+2/bin" >> "$GITHUB_PATH"
+
+      - name: Install dpm 1.1.3 and the Daml SDK 3.7.4
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO https://github.com/digital-asset/dpm/releases/download/1.1.3/dpm-1.1.3-linux-amd64.tar.gz
+          echo "a0fee4ca05ad239d30fba2636b8857554f8046e0840a7d9369f547d9eb1a937c  dpm-1.1.3-linux-amd64.tar.gz" | sha256sum -c -
+          mkdir -p dpm-1.1.3
+          tar -xzf dpm-1.1.3-linux-amd64.tar.gz -C dpm-1.1.3
+          echo "$RUNNER_TEMP/dpm-1.1.3" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/dpm-1.1.3:$PATH"
+          dpm --version
+          dpm install 3.7.4
 
       - name: Run the scenario
-        working-directory: examples/vault-starter-privacy
+        working-directory: path/to/your-daml-project
         run: |
           mkdir -p out
-          ../../cdx test --report out/main.json --junit out/main.xml scenarios/main.scenario.yaml
+          cdx test --report out/main.json --junit out/main.xml scenarios/main.scenario.yaml
 
       - name: Upload the report and JUnit XML
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cdx-report
-          path: examples/vault-starter-privacy/out/
+          path: path/to/your-daml-project/out/
 ```
 
 The `if: always()` keeps the files when the run fails, so you can read the report of a failing build. Keep `out/` out of version control.

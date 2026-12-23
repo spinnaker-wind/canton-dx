@@ -320,7 +320,7 @@ func renderMCPTools(tools []mcpTool) string {
 	b.WriteString("is in place. A Go test runs that server inside the test process on a\n")
 	b.WriteString("temporary workspace with the built-in default policy, and the page is\n")
 	b.WriteString("rendered from its answer to `tools/list`.\n")
-	b.WriteString("Do not edit it by hand or with a model. The test\n")
+	b.WriteString("It is generated, so edits made here are overwritten. The test\n")
 	b.WriteString("`TestMCPToolsReferenceNoDrift` in `internal/docscheck/mcp_ref_test.go`\n")
 	b.WriteString("regenerates it in memory and fails when the committed page differs. After\n")
 	b.WriteString("a deliberate change to the MCP tools, regenerate it with\n")

@@ -9,7 +9,7 @@ its type and its constraints. You need nothing but a text editor.
 Reading this page does not contact a ledger or a network.
 
 This page is **generated** from the files `schemas/*.json` of this tree.
-Do not edit it by hand or with a model. The test
+It is generated, so edits made here are overwritten. The test
 `TestSchemasReferenceNoDrift` in `internal/docscheck/schemas_ref_test.go`
 regenerates it in memory and fails when the committed page differs. After
 a deliberate change to a schema, regenerate it with

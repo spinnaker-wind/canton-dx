@@ -17,10 +17,12 @@ On GitHub, the same form opens from the repository's **Security** tab with
 you and the repository maintainers.
 
 If that form is not available to you, for example because private
-vulnerability reporting is not enabled for the repository or because you
-cannot see the repository, report the problem privately to the repository
-maintainer through a private channel you already use to reach the
-maintainer.
+vulnerability reporting is not enabled for the repository, do not post the
+details publicly. If you have a GitHub account, you can open an issue that
+only says you have a security report and asks the maintainer for a private
+channel, without any details of the problem. If you have no GitHub account,
+wait until the private reporting form is available, and do not share the
+details in a public place in the meantime.
 
 Please **do not** open an issue, pull request, discussion or other
 shared thread for a security vulnerability: such threads are visible to
@@ -59,15 +61,14 @@ details with anyone else.
 
 ## Supported versions
 
-`cdx` is pre-release software. There are no released versions and no
-release tags yet, so there are no maintained release branches. Security
-fixes are made on the `main` branch only. Please check a report against
-the current `main` before sending it, if you can.
+The current release is [`v0.1.0`](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0),
+published on 2026-12-23. Security fixes are made on the `main` branch and go
+into the next release. There are no maintained older release branches.
 
 | Version | Supported |
 |---|---|
-| `main` (pre-release) | yes |
-| any released version | none exists yet |
+| `v0.1.0` (latest release) | yes |
+| `main` | yes |
 
 ## Scope
 

@@ -343,7 +343,7 @@ func renderCLI(m *cliModel) string {
 	b.WriteString("This page is **generated** from the `cdx` binary built from this tree:\n")
 	b.WriteString("from the output of `cdx help` (the command list and the exit-code table)\n")
 	b.WriteString("and of `cdx help <command>` for every command (the same text as\n")
-	b.WriteString("`cdx <command> --help`). Do not edit it by hand or with a model. The test\n")
+	b.WriteString("`cdx <command> --help`). It is generated, so edits made here are overwritten. The test\n")
 	b.WriteString("`TestCLIReferenceNoDrift` in `internal/docscheck/cli_ref_test.go`\n")
 	b.WriteString("regenerates it in memory and fails when the committed page differs. After\n")
 	b.WriteString("a deliberate change to the CLI help, regenerate it with\n")

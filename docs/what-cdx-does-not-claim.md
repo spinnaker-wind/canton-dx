@@ -6,8 +6,8 @@ MCP tool result) and wants to know what it does and does not prove.
 Reading this page needs nothing installed and contacts no ledger or
 network.
 
-`cdx` is pre-alpha. Nothing here is stable or supported yet,
-and there are no releases. This page collects the limits that the other
+`cdx` is pre-alpha. The current release is `v0.1.0`, and nothing
+here is stable or supported yet. This page collects the limits that the other
 pages state one by one, so that a result is not read as more than it is.
 
 ## The claims-scope sentence
@@ -49,7 +49,7 @@ Daml SDK. It is a regression test for the Daml model.
 | `cdx matrix` | An inconclusive cell is never shown as `not visible`. The scenario's `expect` blocks are not evaluated; use `cdx test` for them. See [cdx-matrix.md](cdx-matrix.md). |
 | `cdx dry-run` | It prepares one command and never executes, submits or signs it. The prepared-transaction hash is reported, not verified ("decoded, hash not verified"). It talks only to its own local sandbox. See [cdx-dry-run.md](cdx-dry-run.md). |
 | `cdx explain` | It prints catalog text for the codes in its built-in catalog. An unknown code is reported as unknown, and remote lookup is not supported. See [cdx-explain.md](cdx-explain.md). |
-| `cdx mcp` | It is read-only: no tool writes a file, runs a program or connects to a network. The kernel confinement applies on Linux/amd64; other Linux architectures refuse to start, and macOS and Windows run without that filter. See [mcp.md](mcp.md#confinement) and ADR 0010, the maintainer decision record on the read-only MCP server. |
+| `cdx mcp` | It is read-only: no tool writes a file, runs a program or connects to a network. The kernel confinement applies on Linux/amd64; other Linux architectures refuse to start, and macOS and Windows run without that filter. See [mcp.md](mcp.md#confinement). |
 | `cdx new` | It writes files only and never runs `git` or any other program. It does not build or test the project it writes. See [cdx-new.md](cdx-new.md). |
 
 ## Platforms
@@ -63,10 +63,9 @@ built and checked, not run, in CI. See [distribution.md](distribution.md).
 ## Releases and stability
 
 Nothing is published, tagged or uploaded by this repository's release
-dry-run, which writes local archives only. There are no releases, and
-interfaces will change without notice. Publication is a later milestone
-and needs a separate decision for each channel. See
-[distribution.md](distribution.md) and ADR 0011, the maintainer decision record on the documentation set and the release dry-run.
+dry-run, which writes local archives only. The `v0.1.0` release is
+published on GitHub, and interfaces may still change without notice. See
+[distribution.md](distribution.md).
 
 ## Related
 

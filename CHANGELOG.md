@@ -3,21 +3,20 @@
 All notable changes to this project are recorded in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project intends to use [Semantic Versioning](https://semver.org/)
-once versions are released.
+and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
 Changes made after the contents listed for `v0.1.0` below go here. There
 are none yet.
 
-## [0.1.0] - not released yet
+## [0.1.0] - 2026-12-23
 
-`v0.1.0` is the first planned release of `cdx`. It has **not** been
-tagged or released, and there are no release tags yet. This section lists
-what the `main` branch contains for `v0.1.0` today; the full history is
-in the git log. The version gets its release date here only when it is
-actually released.
+[`v0.1.0`](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0) is
+the first release of `cdx`. It was published on 2026-12-23 with prebuilt
+binaries for Linux x86-64 and macOS Apple Silicon. To install it, see
+[Install from the v0.1.0 release](docs/installation.md#install-from-the-v010-release).
+This section lists what `v0.1.0` contains; the full history is in the git log.
 
 ### Added
 
@@ -53,7 +52,7 @@ actually released.
 - A pre-publish audit command for maintainers (`go run ./cmd/prepublish-audit`)
   that checks content, secrets, licences, git metadata and refs, and writes
   its report outside the repository.
-- This security policy ([SECURITY.md](SECURITY.md)) and this changelog.
+- The security policy ([SECURITY.md](SECURITY.md)) and this changelog.
 
 ### Changed
 

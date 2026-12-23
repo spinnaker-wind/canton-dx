@@ -1,6 +1,6 @@
 # Tutorial 3: Debug a failing scenario
 
-**Who this is for / You will need.** You have a `cdx test` run that exited `1` or `6`, and you want to find out why. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), a `cdx` build on Linux x86-64, and the mutated copy of the vault example from [Tutorial 2](02-catch-a-privacy-leak.md). If you no longer have that copy, make it again from `examples/vault-starter-privacy` with `./mutate.sh`, as Tutorial 2 describes, and work inside it.
+**Who this is for / You will need.** You have a `cdx test` run that exited `1` or `6`, and you want to find out why. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), `cdx` on Linux x86-64 (for example the [v0.1.0 release binary](../installation.md#install-from-the-v010-release), on your `PATH`), and the mutated copy of the vault example from [Tutorial 2](02-catch-a-privacy-leak.md). If you no longer have that copy, make it again from `examples/vault-starter-privacy` with `./mutate.sh`, as Tutorial 2 describes, and work inside it.
 
 By the end of this tutorial you will have read the exit code, found the failing assertion in the report, compared the observed and derived visibility views, previewed the step that created the leaked contract, and learned when `cdx explain` helps and when it does not.
 
@@ -12,8 +12,8 @@ The exit code tells you where to look first:
 |---|---|---|
 | `1` | An assertion failed, or the normalized report differs from the `--golden` file. | The report's `assertions` list (step 2). |
 | `6` | Nothing failed, but a result was inconclusive, or no assertion ran. | The `reason` of the inconclusive assertion. |
-| `4` | Invalid input: the command line, the scenario file, or a path. | The message on standard error names the key and line. |
-| `2` | Environment: dpm, the JDK, the build, or the sandbox. | The [installation guide](../installation.md). |
+| `4` | Invalid input: the command line, the scenario file, or a path; or a `dpm build` that failed, for example because the Daml does not compile or the SDK is not installed. | The message on standard error names the key and line, or shows the build output. |
+| `2` | Environment: dpm, the JDK, or the sandbox, or a `dpm build` that could not start. | The [installation guide](../installation.md). |
 
 Precedence is `10 > 2 > 4 > 5 > 1 > 3 > 6 > 0`, so a failed assertion (`1`) is reported ahead of an inconclusive result (`6`). See [`cdx test` exit codes and precedence](../cdx-test-exit-codes.md).
 

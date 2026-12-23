@@ -1,6 +1,6 @@
 # Cookbook
 
-The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives the command or YAML to use, the result to expect, and the one caveat that matters, so you can find an answer without reading a whole guide. Recipes that run a scenario need a `cdx` build on Linux x86-64 and the pinned tools from the [installation guide](installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21). The commands assume you are in the repository root and that `cdx` is `./cdx`, unless a recipe says otherwise.
+The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives the command or YAML to use, the result to expect, and the one caveat that matters, so you can find an answer without reading a whole guide. Recipes that run a scenario need `cdx` on Linux x86-64 (for example the [v0.1.0 release binary](installation.md#install-from-the-v010-release)) and the pinned tools from the [installation guide](installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21). Several recipes use the `corpus/` and `examples/` directories, which are in the repository and not in the release archive. Unless a recipe says otherwise, the commands assume you are in the root of a checkout of the repository, and that `cdx` is on your `PATH` (a release install) or is `./cdx` (a source build). The repository is public, so the clone needs no GitHub account: `git clone https://github.com/spinnaker-wind/canton-dx.git`.
 
 ## Contents
 
@@ -15,7 +15,7 @@ The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives
 
 ### Build `cdx` and print the version
 
-From the repository root, build the standalone `cdx` binary with the pinned Go:
+If you installed `cdx` from the [v0.1.0 release](installation.md#install-from-the-v010-release), skip the build: `cdx version` prints `cdx 0.1.0 (sdk pin 3.7.4, dpm pin 1.1.3)`, and the JSON output shows `"0.1.0"`. To build from source, go to the repository root and run:
 
 ```sh illustrative
 GOTOOLCHAIN=local go build -o cdx ./cmd/cdx

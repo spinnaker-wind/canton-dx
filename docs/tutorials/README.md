@@ -1,11 +1,11 @@
 # Tutorials
 
-**Who this is for / You will need.** Developers learning `cdx` by working through a complete, end-to-end example. Before starting a tutorial, set up the pinned toolchain and build `cdx` using the [installation guide](../installation.md).
+**Who this is for / You will need.** Developers learning `cdx` by working through a complete, end-to-end example. Before starting a tutorial, install `cdx`, for example [from the v0.1.0 release](../installation.md#install-from-the-v010-release), and the pinned toolchain for running scenarios, using the [installation guide](../installation.md). Tutorials 2 and 3 use the vault example from the repository, so they start with a checkout; the repository is public and the clone needs no GitHub account.
 
 ## Start here
 
 - [Quickstart](../quickstart.md) — run your first `cdx test` and `cdx matrix` check against a conformance corpus scenario.
-- [Vault starter privacy example](../../examples/vault-starter-privacy/README.md) — a multi-party Daml lending vault with two privacy invariants, a one-line leak mutation, and a divulgence scenario.
+- [Vault starter privacy example](../../examples/vault-starter-privacy/README.md) — a multi-party Daml vault model (not a lending protocol) with two privacy invariants, a one-line leak mutation, and a divulgence scenario.
 
 ## Tutorials
 

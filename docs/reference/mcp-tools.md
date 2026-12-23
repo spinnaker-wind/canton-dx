@@ -12,7 +12,7 @@ This page is **generated** from the production MCP server in
 is in place. A Go test runs that server inside the test process on a
 temporary workspace with the built-in default policy, and the page is
 rendered from its answer to `tools/list`.
-Do not edit it by hand or with a model. The test
+It is generated, so edits made here are overwritten. The test
 `TestMCPToolsReferenceNoDrift` in `internal/docscheck/mcp_ref_test.go`
 regenerates it in memory and fails when the committed page differs. After
 a deliberate change to the MCP tools, regenerate it with

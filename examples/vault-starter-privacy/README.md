@@ -133,8 +133,7 @@ invariant, and that `mutate.sh` makes a byte-identical copy.
 
 ## The divulged nested-node case
 
-This is the divulgence regression case (INFO-7) assigned to this
-slice (finding N-1): no committed case asserted that a party can see a contract
+This is the divulgence regression case (INFO-7): before it, no committed case asserted that a party can see a contract
 that is nested under an exercise it is informed of, without being a stakeholder.
 Divulgence here means exactly that: the contract is sent to the party in the
 transaction, but it is not in the party's active contract set.

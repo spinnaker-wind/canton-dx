@@ -181,6 +181,39 @@ function enhanceTutorial2Mdx(body) {
   return imports + out;
 }
 
+// GitHub base for repository files that the site does not publish as pages.
+export const GITHUB_REPO = 'https://github.com/spinnaker-wind/canton-dx';
+export const GITHUB_REF = 'v0.1.0';
+
+let trackedCache = null;
+let trackedRoot = null;
+function trackedSet(repo) {
+  if (trackedCache && trackedRoot === repo) return trackedCache;
+  trackedCache = new Set(listTrackedFiles(repo));
+  trackedRoot = repo;
+  return trackedCache;
+}
+
+// Returns a GitHub URL for targetRel when it is a tracked file, or a directory
+// that holds tracked files; otherwise null. targetRel may end in ":N" or ":N-M".
+export function githubTargetFor(repo, targetRel) {
+  const tracked = trackedSet(repo);
+  let rel = targetRel;
+  let anchor = '';
+  const m = /^(.*?):([0-9]+)(?:-([0-9]+))?$/.exec(rel);
+  if (m && !tracked.has(rel)) {
+    rel = m[1];
+    anchor = '#L' + m[2] + (m[3] ? '-L' + m[3] : '');
+  }
+  if (!isSafeRel(rel)) return null;
+  if (tracked.has(rel)) return GITHUB_REPO + '/blob/' + GITHUB_REF + '/' + rel + anchor;
+  const prefix = rel + '/';
+  for (const t of tracked) {
+    if (t.startsWith(prefix)) return GITHUB_REPO + '/tree/' + GITHUB_REF + '/' + rel;
+  }
+  return null;
+}
+
 export function routeForDest(destRel) {
   let r = destRel.replace(/\.(md|mdx)$/i, '');
   if (r === 'index') return BASE + '/';
@@ -240,7 +273,7 @@ export function syncContent({ repoDir, siteRoot }) {
     rmSync(join(outDocs, entry.name), { recursive: true, force: true });
   }
 
-  const stats = { rewritten: 0, internalToText: 0, plainText: 0, llms: 0 };
+  const stats = { rewritten: 0, internalToText: 0, plainText: 0, llms: 0, github: 0 };
 
   function resolveLinkTarget(sourceRel, href) {
     if (!href || /^(https?:|mailto:|tel:|#)/i.test(href)) return null;
@@ -263,6 +296,15 @@ export function syncContent({ repoDir, siteRoot }) {
     const folderReadme = posix.join(targetRel, 'README.md');
     if (sources.has(folderReadme)) { stats.rewritten++; return { type: 'link', href: sources.get(folderReadme).route + hash }; }
     if (targetRel === 'corpus') { stats.rewritten++; return { type: 'link', href: BASE + '/corpus/' + hash }; }
+    // A link to a tracked repository file or directory that has no page on
+    // the site (for example schemas/scenario.v1.json or go.mod) becomes a
+    // link to that file on GitHub at the v0.1.0 tag, so readers can open it.
+    // Internal design notes stay plain text. A trailing ":line" or
+    // ":start-end" becomes a GitHub line anchor.
+    if (!(targetRel === 'docs/internal' || targetRel.startsWith('docs/internal/'))) {
+      const gh = githubTargetFor(repo, targetRel);
+      if (gh) { stats.github = (stats.github || 0) + 1; return { type: 'link', href: gh + hash }; }
+    }
     stats.plainText++;
     return { type: 'text' };
   }
@@ -363,7 +405,7 @@ function main() {
     console.log(
       'Synced ' + pageCount + ' pages (+ corpus/index.md). Links: ' +
       stats.rewritten + ' rewritten, ' + stats.internalToText + ' internal->text, ' +
-      stats.plainText + ' non-doc->text, ' + stats.llms + ' llms.txt.'
+      stats.plainText + ' non-doc->text, ' + (stats.github || 0) + ' non-doc->github, ' + stats.llms + ' llms.txt.'
     );
   } catch (err) {
     console.error('sync-content error:', err instanceof Error ? err.message : String(err));

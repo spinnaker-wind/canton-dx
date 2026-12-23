@@ -9,7 +9,7 @@ editor. Reading this page does not contact a ledger or a network.
 
 This page is **generated** from the error catalog built into the `cdx`
 binary (`internal/errcatalog/catalog.yaml`, read through
-`errcatalog.Embedded()`). Do not edit it by hand or with a model. The
+`errcatalog.Embedded()`). It is generated, so edits made here are overwritten. The
 test `TestErrorCatalogReferenceNoDrift` in
 `internal/docscheck/error_catalog_test.go` regenerates it in memory and
 fails when the committed page differs. After a deliberate change to the

@@ -18,6 +18,8 @@ every catalog entry is listed in
 
 ## 1. Build `cdx`
 
+If you installed `cdx` from the [v0.1.0 release](../installation.md#install-from-the-v010-release), skip this step and use `cdx` in place of `./cdx` below.
+
 From the repository root:
 
 ```sh

@@ -91,7 +91,7 @@ The sandbox is the same one `cdx test` uses (`internal/lifecycle`, `internal/bac
 
 ## Limits of this version
 
-- One command per run; `minimalActAs` is not supported (plan Q-this version-6).
+- One command per run; `minimalActAs` is not supported.
 - The prepare user is the default local user `cdx`, the same user the scenario runner submits as.
 - Scenario steps that name a `user` are refused, as in `cdx test`.
 - In the scenario form, the step to prepare is recognised by its position and by its command id (the run id, a hyphen, then exactly the step id). If a submit *before* that position already carries the target's own command id, the run fails closed instead of committing what may be the target. An earlier step whose id merely ends with the target id after a hyphen (for example `pre-arch` before `arch`) is a different step and runs normally.

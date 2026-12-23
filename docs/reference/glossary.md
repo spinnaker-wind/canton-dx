@@ -6,6 +6,10 @@ This glossary explains, in plain English, the Canton, Daml, and `cdx` terms that
 
 A choice that archives the contract it is exercised on. This is the default in Daml. A consuming exercise informs the stakeholders of the exercised contract, so its contract observers can witness contracts created inside it. See [How `cdx` decides visibility](../concepts/how-cdx-decides-visibility.md).
 
+## DAR
+
+A Daml archive: the compiled form of a Daml package, written by `dpm build` under `.daml/dist/`. A scenario lists the DARs it needs in its `dars` key. See [Scenario file format](../scenario-format.md).
+
 ## Derived view
 
 What the ledger model says each party should see at a step, worked out from the prepared transaction and declared fields only. `cdx matrix --derived` prints it, with cells such as `witness` and `non-witness`. See [`cdx matrix` reference](../cdx-matrix.md).
@@ -13,6 +17,10 @@ What the ledger model says each party should see at a step, worked out from the 
 ## Divulgence
 
 When a party sees a contract without being one of its stakeholders, because the party is informed of an ancestor exercise that created the contract. The contract is sent to the party in the transaction but is not in its active contract set. The vault example's `scenarios/divulgence.scenario.yaml` shows this case.
+
+## dpm
+
+The Daml Package Manager, the command-line tool that builds Daml packages and starts the local sandbox with `dpm sandbox`. `cdx` uses dpm 1.1.x, tested with 1.1.3. `CDX_DPM` can name the dpm program to use. See [Installation](../installation.md).
 
 ## Dry-run
 
@@ -25,6 +33,10 @@ A committed copy of a normalized `cdx test` report that a later run is compared 
 ## Inconclusive
 
 An outcome in which the evidence cannot decide whether an assertion passed or failed, for example because a read did not complete or the two views disagree. An inconclusive result fails the run with exit `6`, and there is no option to downgrade it.
+
+## Informee
+
+A party that the ledger informs of a transaction node, such as a create or an exercise. The informees of a node, together with those of its ancestors, are its witnesses. See [How `cdx` decides visibility](../concepts/how-cdx-decides-visibility.md).
 
 ## Invariant
 
@@ -46,6 +58,18 @@ A contract observer: a party named in a template's `observer` clause, which sees
 
 What each party's own read of the ledger held at a step. `cdx matrix` prints it by default, with cells `visible`, `not visible`, or `inconclusive (<reason>)`.
 
+## Party
+
+An identity on the ledger that can sign, observe or act on contracts. A scenario declares its parties in the `parties` key, and refers to one as `$Alice`. See [Scenario file format](../scenario-format.md).
+
+## Reason code
+
+A short code that `cdx` puts in a report or matrix to say why an assertion or cell has its outcome, for example `OBSERVED-PRESENT` when a party that must not see a template does see it. Reason codes come from `cdx`, unlike ledger error codes, which come from Canton or Daml. See [Troubleshooting](../troubleshooting.md).
+
+## Sandbox
+
+A local Canton ledger started by `dpm sandbox` for one run. `cdx test`, `cdx matrix` and `cdx dry-run` start a throw-away sandbox, use it, and stop it. It runs on Linux x86-64 only. See [Installation](../installation.md#platform-compatibility).
+
 ## Scenario
 
 A YAML file that tells `cdx` which parties exist, which creates and exercises to run in order, and what each party should and should not see. See [Scenario file format](../scenario-format.md).
@@ -57,6 +81,10 @@ A party that authorizes the creation of a contract and is needed to archive it. 
 ## Stakeholder
 
 A signatory or a contract observer of a contract.
+
+## Template
+
+A Daml definition of a kind of contract, with its fields, signatories, observers and choices. Scenarios name a template as `Module:Template`, for example `C01:ObservedNote`. See [Scenario file format](../scenario-format.md).
 
 ## Witness
 

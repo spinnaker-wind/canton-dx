@@ -13,7 +13,7 @@ which checks every statement in the case table below, is
 (`TestE3Harness` and its companions). The two must change together: a
 change to a code or to the order of checks needs a matching change to
 the harness row and to this page, and a code change needs the maintainers'
-approval on #201 first.
+approval first.
 
 ## The table
 
@@ -27,13 +27,12 @@ approval on #201 first.
 | 2 | environment / prerequisite | yes: dpm, the project walk, `dpm build` that could not run, the sandbox, the report write |
 | 3 | ledger rejected when success was expected | **no**. Returned only by `cdx dry-run --expect-success`, when the participant rejects the command. |
 | 4 | invalid input | yes: the command line, the scenario file, the Daml project, the `--report` path, the `--golden` file |
-| 5 | policy denied | **yes**, one case: `OBSERVER-RIGHTS`, a reader user whose rights are not exactly `CanReadAs` for its own party (corpus C-12). No report is written and no read is made. Otherwise reserved for the policy engine (future policy engine). |
+| 5 | policy denied | **yes**, one case: `OBSERVER-RIGHTS`, a reader user whose rights are not exactly `CanReadAs` for its own party (corpus C-12). No report is written and no read is made. Otherwise reserved for future policy checks. |
 | 6 | inconclusive | yes: nothing failed, but at least one result could not be trusted, or no assertion was evaluated at all |
 | 10 | internal error | yes: a bug in cdx itself (for example a build with no scenario loader) |
 
 An unexpected ledger rejection on a step that is not marked as expected
-to fail is a **failed assertion, exit 1**, not exit 3 (#73, restated on
-#201).
+to fail is a **failed assertion, exit 1**, not exit 3.
 
 ## Precedence
 
@@ -73,8 +72,7 @@ assertion result.
 failure (see the `runTest` comment in `cmd/cdx/testrun.go` for every
 detail):
 
-1. Check the `--report` path, if one was given (the preflight from
-   #235). A path that cannot be used: **exit 4** when the value, or
+1. Check the `--report` path, if one was given (the path preflight). A path that cannot be used: **exit 4** when the value, or
    what it resolves to, is the problem; **exit 2** when the filesystem
    cannot satisfy a valid path. The same check that the report path is
    not the scenario file runs again just before the write.
@@ -227,7 +225,7 @@ like any other value on a stderr line. A run that stops before it has a report
 
 ## The E3 case matrix
 
-These are the cases #201 approved. Each has at least one row in
+These are the cases the maintainers approved. Each has at least one row in
 `TestE3Harness` (the row names start with the case id), except X08,
 which is `TestE3X08StdoutUnwritable` plus the existing
 `TestStdoutWriteFailureExitsTwo`.
@@ -244,7 +242,7 @@ which is `TestE3X08StdoutUnwritable` plus the existing
 | E3-X08 | stdout unwritable on `help` / `version` | 2, one stderr line | `TestE3X08StdoutUnwritable` |
 | E3-X09 | no `daml.yaml` found | 4 | `E3-X09 no daml.yaml found` |
 
-**E3-X09 pin.** #201 held X09 until the maintainers pinned it against the landed
+**E3-X09 pin.** X09 was held back until it was pinned against the
 project walk. This page and the harness row are that pin: a walk
 that completes without finding `daml.yaml` is invalid input, exit 4, and
 nothing is built or booted. A walk that cannot complete stays exit 2

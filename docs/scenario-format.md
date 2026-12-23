@@ -51,7 +51,22 @@ steps:
         owner: $Alice
         reader: $Bob
         label: "c01-note"
+    expect:
+      visible:
+        Alice:
+          - "C01:ObservedNote"
+        Bob:
+          - "C01:ObservedNote"
+      not_visible:
+        Carol:
+          - "C01:ObservedNote"
 ```
+
+The `expect` block holds the assertions of the step: Alice and Bob must see
+`C01:ObservedNote`, and Carol must not. A scenario with no `expect` and no
+`invariants` evaluates no assertion, so `cdx test` exits 6 (inconclusive)
+unless `--golden` decides the run. See [`expect`](#expect) and
+[`invariants`](#invariants).
 
 ## Top-level keys
 
@@ -158,7 +173,7 @@ Rules the loader enforces:
   words are the ledger-rejection categories of the error model; the cdx-only
   categories (`input`, `environment`, `policy`, `internal`) are refused.
 - `authorizers.minimalActAs: true` is refused as "not supported yet" (it
-  needs a dry-run, which is a later milestone). `minimalActAs: false` is
+  needs a dry-run). `minimalActAs: false` is
   accepted and does nothing.
 - An empty `expect`, an empty list, or an empty mapping is refused: it would
   check nothing.

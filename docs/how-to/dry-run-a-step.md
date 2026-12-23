@@ -2,7 +2,7 @@
 
 **Who this is for / You will need.** A Daml developer who wants to see
 what one step of a scenario would do on the ledger before it is
-committed. You need a `cdx` build, a Daml project with a scenario file,
+committed. You need `cdx` (for example from the [v0.1.0 release](../installation.md#install-from-the-v010-release)), a Daml project with a scenario file,
 and the pinned dpm 1.1.3, Daml SDK 3.7.4 and JDK 21, the same
 prerequisites as `cdx test` (see the [quickstart](../quickstart.md)).
 
@@ -27,7 +27,7 @@ grep -n 'id:' corpus/c02-choice-observers/c02-choice-observers.scenario.yaml
 
 ## 2. Prepare the step
 
-From the repository root:
+The example uses corpus case C-02, which is in the repository and not in the release archive. Get a checkout first (the repository is public, so the clone needs no GitHub account): `git clone https://github.com/spinnaker-wind/canton-dx.git`. Then, from the repository root, using `cdx` on your `PATH` (a release install) or `./cdx` (a source build):
 
 ```sh
 # illustrative: needs dpm, the Daml SDK and JDK 21
@@ -88,7 +88,7 @@ created, use the scenario form.
 |---|---|
 | exit 4 | Invalid input, found before the sandbox boots: a bad flag or value, an unknown `--step`, or a refused `--args` file. Also a Daml build failure or a setup step that failed. Check the input rules in [cdx-dry-run.md](../cdx-dry-run.md). |
 | exit 2 | An environment problem: dpm missing or the wrong version, the sandbox failed or did not stop cleanly, or the ledger end changed across the prepare call. |
-| exit 3 | The participant rejected the command and `--expect-success` was given. The output names the rejection code; run `cdx explain CODE` for it. |
+| exit 3 | The participant rejected the command and `--expect-success` was given. The output names the rejection code. Look it up in the [error catalog reference](../reference/error-catalog.md); `cdx explain` knows only the 10 codes listed there, and reports any other code, such as `COMMAND_PREPROCESSING_FAILED`, as unknown. |
 
 ## Related
 

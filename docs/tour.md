@@ -2,7 +2,7 @@
 
 **Catch Daml privacy bugs before your contracts ship.**
 
-This tour shows how `canton-dx` (the `cdx` command) catches a privacy leak, from start to finish, without installing anything. Every output below was captured from the `vault-starter-privacy` example that ships with `cdx`, apart from the last before-and-after table, so you can read along in about two minutes. If you would rather run it yourself later, [Tutorial 2: catch a privacy leak](tutorials/02-catch-a-privacy-leak.md) walks through the same steps hands-on.
+This tour shows how `canton-dx` (the `cdx` command) catches a privacy leak, from start to finish, without installing anything. Every output below was captured from the `vault-starter-privacy` example in the `canton-dx` repository (the release archive holds only the `cdx` binary and its licences), apart from the last before-and-after table, so you can read along in about two minutes. If you would rather run it yourself later, [Tutorial 2: catch a privacy leak](tutorials/02-catch-a-privacy-leak.md) walks through the same steps hands-on.
 
 ## 1. A scenario says who should see what
 

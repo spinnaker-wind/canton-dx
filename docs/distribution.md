@@ -1,7 +1,9 @@
 # Distribution and the module path
 
 **Who this is for / You will need.** Anyone who wants to get a `cdx`
-binary, and maintainers who will later publish one. It also explains how
+binary, and maintainers who publish releases. To install the published
+release, start with
+[Install from the v0.1.0 release](installation.md#install-from-the-v010-release). It also explains how
 to check the release archives that the release dry-run builds. Reading
 this page does not contact a network. To follow the source build you
 need Go (see [`tooling/versions.env`](../tooling/versions.env)) and a
@@ -10,20 +12,25 @@ checkout of this repository. To check archives you need `sha256sum` (or
 
 ## Status
 
-- The repository is at `https://github.com/spinnaker-wind/canton-dx`. If it is
-  private, getting a checkout needs an account with read access.
-- There are **no releases** and no published binaries, packages or
-  container images. Nothing in this repository promises any.
-- The only supported way to get `cdx` today is to **build it from a
-  checkout of the source**, as described next.
+- The repository is at <https://github.com/spinnaker-wind/canton-dx>. It is
+  public, so a checkout needs no GitHub account.
+- The current release is
+  [v0.1.0](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0),
+  published on 2026-12-23. It has prebuilt binaries for linux/amd64 and
+  darwin/arm64, a CycloneDX SBOM for each, and `SHA256SUMS`. The release
+  files are not signed. There are no published packages or container
+  images.
+- You can get `cdx` from the release, as described in
+  [Install from the v0.1.0 release](installation.md#install-from-the-v010-release),
+  or **build it from a checkout of the source**, as described next.
 - The Go module path in [`go.mod`](../go.mod) is
   `github.com/spinnaker-wind/canton-dx`. It matches the repository
   path `spinnaker-wind/canton-dx`. See [The module path](#the-module-path).
 
-## Supported: build from source
+## Build from source
 
-1. Get a checkout of the repository. If it is private, that needs
-   an account with read access.
+1. Get a checkout of the repository. It is public, so this needs no
+   GitHub account.
 2. Use Go as pinned: `GO_VERSION` in `tooling/versions.env` (1.27.5).
    `go.mod` declares `go 1.27` and `toolchain go1.27.5`. Set
    `GOTOOLCHAIN=local` so Go does not download another toolchain.
@@ -68,9 +75,8 @@ CGO_ENABLED=0 go build -trimpath \
 ```
 
 `go install github.com/spinnaker-wind/canton-dx/cmd/cdx@<version>` is
-**not supported**. There is no tag or release to name, and if the
-repository is private it also needs credentials for it; see the next
-section. It was not run for this page.
+**not supported**. Use the release binary or build from source. It was
+not run for this page.
 
 ### What the build gives you, by operating system
 
@@ -87,7 +93,7 @@ linux/arm64, darwin/amd64, darwin/arm64 and windows/amd64 (checked
 with `go build` on 2026-12-10 UTC; the resulting binaries were not run).
 Only the Linux builds can run `cdx test`.
 
-## Release dry-run: archive layout (built, not published)
+## Release dry-run: archive layout
 
 [`tooling/release-dry-run.sh`](../tooling/release-dry-run.sh)
 builds release archives of `cdx` and checks them. It is a **dry-run**:
@@ -246,19 +252,11 @@ or contacts a network.
 
 The dry-run archives are **unsigned**. The release dry-run includes CycloneDX
 SBOM (see [Files next to the archives](#files-next-to-the-archives)).
-These items stay deferred, each needing its own approval
-(ADR 0012, the maintainer decision record on public release readiness):
+These items stay deferred, each needing its own approval:
 
-- signing the archives and `SHA256SUMS`: keyless signing with cosign and
-  an OIDC identity is deferred until the repository is public, because
-  keyless signing writes the signing identity to a public transparency
-  log (ADR 0012, decision B1);
-- OpenSSF Scorecard results, deferred until the repository is public
-  (ADR 0012, decision B3);
-- publishing: tags, GitHub releases, and any other release channel.
-
-See also ADR 0011, the maintainer decision record on the documentation set and the release dry-run, which first
-deferred signing and the SBOM.
+- signing the archives and `SHA256SUMS` with keyless cosign signing;
+- OpenSSF Scorecard results;
+- other release channels, such as packages or container images.
 
 ## Verifying release archives
 
@@ -268,12 +266,12 @@ and wants to check that the files are the ones that were built and to see
 which Go modules the binary contains. You need the two archives, the two
 SBOMs and `SHA256SUMS` in one directory, plus `sha256sum` (from GNU
 coreutils, on most Linux systems) or `shasum` (on macOS), and `tar`.
-There are **no published releases yet**; until there are, the only way to
-get these files is to build them yourself from a checkout with the
+You can download these files from the
+[v0.1.0 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0)
+without a GitHub account, or build them yourself from a checkout with the
 release dry-run (see
-[Release dry-run: archive layout](#release-dry-run-archive-layout-built-not-published)).
-The steps below are written so that they also apply to files of a later
-release.
+[Release dry-run: archive layout](#release-dry-run-archive-layout)).
+The steps below also apply to files of a later release.
 
 ### 1. Check the checksums
 
@@ -330,7 +328,7 @@ format, `metadata.component` names the module
 `metadata.tools` names the `cyclonedx-gomod` version that generated the
 SBOM. The modules listed are the same ones that `go version -m` reports
 for the binary in the matching archive, and the same eleven modules as
-in the table under [Supported: build from source](#supported-build-from-source).
+in the table under [Build from source](#build-from-source).
 
 ### 4. Maintainers: re-run the dry-run checks on a directory
 
@@ -350,24 +348,21 @@ it; step 1 is enough for that.
 ### Signatures and Scorecard
 
 The release files are **not signed**, and there is no signature to check.
-Keyless `cosign` signing and OpenSSF Scorecard are deferred until the
-repository is public (ADR 0012, decisions B1 and B3; see
+Keyless `cosign` signing and OpenSSF Scorecard are deferred (see
 [Still deferred](#still-deferred)). If signing is approved
 later, this page will describe how to verify a signature.
 
 ## The module path
 
-**Current module path
-(ADR 0012, the maintainer decision record on public release readiness, decision A1): the Go
-module path matches the repository. The module path was aligned to match the repository path,
-before any tag.**
+**Current module path: the Go module path matches the repository. The
+module path was aligned to match the repository path, before any tag.**
 
 | Where | Value |
 |---|---|
 | `module` line in `go.mod` | `github.com/spinnaker-wind/canton-dx` |
 | Git remote `origin` | `https://github.com/spinnaker-wind/canton-dx.git` |
-| Repository visibility | private or public; if private, a fetch needs `GOPRIVATE` and credentials |
-| Releases | none |
+| Repository visibility | public |
+| Releases | [v0.1.0](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0) |
 
 The facts that follow from this:
 
@@ -375,14 +370,9 @@ The facts that follow from this:
   `github.com/spinnaker-wind/canton-dx` is meant to be served from that
   address, which is the address of this repository. No fetch by module
   path was run for this page.
-- If the repository is private, any fetch by module path would also
-  need `GOPRIVATE` and credentials for it.
 - Building from a checkout is not affected: the path is only a name
   inside the module, and all the imports match it.
 - `go install github.com/spinnaker-wind/canton-dx/cmd/cdx@<version>`
-  stays unsupported while there is no tag or release to install, whether
-  the repository is private or public.
+  is not supported. Use the release binary or build from source.
 
-The supported route is the source build above. Nothing publishes a
-release before a separate maintainer approval; see the note on publishing
-in the maintainer record of architecture and spike design decisions, kept under `docs/internal/`.
+The supported routes are the release install and the source build above.

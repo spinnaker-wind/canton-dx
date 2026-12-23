@@ -12,8 +12,7 @@ Daml SDK and a JDK at the versions pinned in the same file.
 **Status of the build this page describes.** An item marked **Planned** depends
 on work that has not landed. It is not true of the current build. Read it as a
 plan, not as an instruction. No item on this page is marked Planned at the
-moment. Numbers such as #89 are issue or pull request numbers in this
-repository.
+moment.
 
 ## Terms
 
@@ -187,12 +186,11 @@ evaluated assertion is one more entry in the golden's `assertions` list, after
 the `<step>.fails` entries, written by hand from that table before any live run:
 
 - at the top: `version` (the string `"1"` or the number 1), `name`, `dars`
-  (a list, required), `parties`, `steps`, and `invariants` (not for a corpus
-  scenario, see above);
+  (a list, required), `parties`, `steps`, and `invariants`;
 - in a step: `id`, `actAs`, exactly one of `create` (`template`, `args`) or
   `exercise` (`contract`, `choice`, `args`), and, on an exercise step only, an
   optional `disclose` list (see "The C-04 `disclose` step key" below), and
-  `expect` (not for a corpus scenario, see above).
+  `expect`.
 
 How to name things in a step:
 
@@ -202,9 +200,8 @@ How to name things in a step:
 - `$<step id>.created[<Module>:<Template>]` names the contract an earlier step
   created.
 
-Because `cdx test` refuses `expect`, and with it `fails`, a case keeps its
-negative checks in the Daml Script test. The scenario file runs the happy path
-only.
+`cdx test` evaluates `expect`, including `fails`. A case can also keep
+negative checks in its Daml Script test.
 
 ### 6. Scenario file and the `dars` entry
 
@@ -289,7 +286,7 @@ files, add the case directory name to `corpusCases`.
 
    Expected: both commands exit 0. CI runs `dpm build` and `dpm test` on each
    of the nine existing corpus packages in the `corpus-test` step
-   (`./ci.sh corpus-test`, #89; see "How cases are run today"). That step runs
+   (`./ci.sh corpus-test`; see "How cases are run today"). That step runs
    only the nine cases named in `CORPUS_CASES` in `ci.sh`, so a new case is
    checked there only after it is added to that list. The exact output and the
    exit code of a failing Daml Script are not recorded on this page. Report
@@ -329,11 +326,11 @@ prints a blank line and the claims-scope footer, a paragraph that begins
 
 | Way to run a case | Today |
 |---|---|
-| `dpm build` and `dpm test` in the case directory | You can run them by hand. CI runs them on every `corpus/*/` package in the `corpus-test` step (`./ci.sh corpus-test`, #89) and fails if a package does not build or has no passing test. |
+| `dpm build` and `dpm test` in the case directory | You can run them by hand. CI runs them on every `corpus/*/` package in the `corpus-test` step (`./ci.sh corpus-test`) and fails if a package does not build or has no passing test. |
 | `cdx test <scenario file>` | The command exists and runs a scenario against a fresh local sandbox. CI runs it in two steps. The `scenario1-golden-twice` step runs C-01 twice, each time in a fresh sandbox, and checks that the two normalized reports are byte-identical; it runs only when its preconditions hold (`cdx test` is a command, `cdx test --help` lists `--report`, and the C-01 scenario file and golden exist), and otherwise it is skipped. That step compares its first report with the committed C-01 golden and prints the result, but it fails on a mismatch only when `CDX_E2_CMP_GOLDEN=1` is set, and CI does not set it. The `corpus-golden` step (`./ci.sh corpus-golden`) runs `cdx test --golden` twice for each of the nine cases, each run in a fresh sandbox, and fails if a run exits non-zero (exit 1 is a golden mismatch), if the two normalized reports differ, or if the report is not byte-equal to the case's golden. It then checks that no `dpm`, `canton` or `java` process was left running. |
 | `go test ./...` | Runs the corpus tests in `internal/scenario/corpus_test.go`. They load the scenario files of all five cases (C-01, C-02, C-03, C-04 and C-10) and check their goldens. |
 | A scenario file for C-04 | Built: `corpus/c04-fetch-visibility` and the `disclose` step key it uses. See "The C-04 `disclose` step key". |
-| Per-party visibility in a `cdx test` report | `cdx test` observes every declared party and fills the report's `observed` and `diff` data. All nine corpus goldens are byte-matched by a live run with `cdx test --golden`, locally and in the `corpus-golden` CI step (the sandbox starts without authentication, see #151). |
+| Per-party visibility in a `cdx test` report | `cdx test` observes every declared party and fills the report's `observed` and `diff` data. All nine corpus goldens are byte-matched by a live run with `cdx test --golden`, locally and in the `corpus-golden` CI step (the sandbox starts without authentication). |
 
 The Daml Script test checks only the ACS part of the "Expected Observed
 Visibility" tables in the case READMEs. The per-party events of a live run are
@@ -372,12 +369,12 @@ decoded, printed, or written to the report. A disclosed contract with no
 captured blob stops the step before it is submitted. The caps below apply. The
 rules below summarize the report schema contract.
 
-- **The key** (comment 7532030133): "`disclose`, a step-level key next to `id`,
+- **The key**: "`disclose`, a step-level key next to `id`,
   `actAs` and `exercise`."
-- **Which references it accepts** (comment 7533397761): "`disclose` accepts
+- **Which references it accepts**: "`disclose` accepts
   only `$step.created[...]`. `$step.result` is an exercise result string, not a
   contract id, so the loader refuses it with exit 4."
-- **The caps** (comment 7533397761): "The caps (16 contracts per step, 256 KiB
+- **The caps**: "The caps (16 contracts per step, 256 KiB
   per blob, 512 KiB per step, 4 MiB per run) are acceptable. Over a cap is a
   hard failure, never truncation."
 
@@ -385,9 +382,9 @@ rules below summarize the report schema contract.
 
 | Case | Directory | Runs in `corpus-golden` (expected exit) |
 |---|---|---|
-| C-05 divulgence | `corpus/c05-divulgence` | `c05-divulgence` (0) |
-| C-09 multi-actAs | `corpus/c09-multi-actas` | `c09-multi-actas` (0) |
-| C-11 mutation | `corpus/c11-mutation` | `c11-mutation` (0) and the failing twin `c11-mutation-mutant` (1) |
-| C-12 any-party reader | `corpus/c12-any-party-reader` | `c12-any-party-reader` (0) and the same scenario with `--plant-any-party-reader Carol` (5, `OBSERVER-RIGHTS`, no report) |
+| C-05 divulgence | [`corpus/c05-divulgence`](../../corpus/c05-divulgence/README.md) | `c05-divulgence` (0) |
+| C-09 multi-actAs | [`corpus/c09-multi-actas`](../../corpus/c09-multi-actas/README.md) | `c09-multi-actas` (0) |
+| C-11 mutation | [`corpus/c11-mutation`](../../corpus/c11-mutation/README.md) | `c11-mutation` (0) and the failing twin `c11-mutation-mutant` (1) |
+| C-12 any-party reader | [`corpus/c12-any-party-reader`](../../corpus/c12-any-party-reader/README.md) | `c12-any-party-reader` (0) and the same scenario with `--plant-any-party-reader Carol` (5, `OBSERVER-RIGHTS`, no report) |
 
 A new run is added to `CORPUS_RUNS` in `ci.sh` as `<case dir>|<scenario name>|<expected exit>|<plant party>`. Every report of an exit 0 or 1 run is also checked by `go run ./internal/evaluate/checkreport <report>` (zero unexplained `CDX-W-DERIVED-MISMATCH`). `--plant-any-party-reader` is corpus fault injection only; see section 9 of the maintainer design note on the `cdx test` runner and the corpus, kept under `docs/internal/`.

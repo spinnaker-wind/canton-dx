@@ -9,17 +9,75 @@ review of the exact head commit, as for a protected path). Prose and tables outs
 fences are ordinary documentation. The script stops if the set of fences changes shape,
 but it does not stop a fence from changing what it runs. -->
 
-**Who this is for / You will need.** Developers setting up a clean checkout of
-`canton-dx` with the pinned Go, JDK, `dpm`, and Daml SDK toolchain, and
-building the `cdx` binary from source. You need network access to GitHub and
-to the Daml SDK registry.
+**Who this is for / You will need.** Anyone who wants `cdx` on their machine.
+The first section installs the published v0.1.0 release binary. The rest of the
+page is for developers who build `cdx` from source, or who need the pinned JDK,
+`dpm` and Daml SDK toolchain for `cdx test`, `cdx matrix` and `cdx dry-run`.
+You need network access to GitHub and, for the SDK, to the Daml SDK registry.
+
+## Install from the v0.1.0 release
+
+This is the quickest way to get `cdx`. The [v0.1.0 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0)
+(published 2026-12-23) has prebuilt binaries for Linux x86-64 and macOS Apple
+Silicon. You do not need Go, and you do not need a GitHub account: the release
+files download anonymously. The release archive holds the `cdx` binary, the
+licence files and `versions.env`. It does not hold the examples or the corpus,
+so pages that use `examples/` or `corpus/` say how to get a checkout.
+
+You need `curl` and `tar`, plus `sha256sum` (Linux) or `shasum` (macOS).
+
+**1. Download the archive for your platform and `SHA256SUMS`.** On Linux x86-64:
+
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO https://github.com/spinnaker-wind/canton-dx/releases/download/v0.1.0/cdx_0.1.0_linux_amd64.tar.gz
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO https://github.com/spinnaker-wind/canton-dx/releases/download/v0.1.0/SHA256SUMS
+
+On macOS Apple Silicon, download `cdx_0.1.0_darwin_arm64.tar.gz` instead of the
+linux_amd64 archive, together with `SHA256SUMS`.
+
+**2. Check the download against `SHA256SUMS`.**
+
+    sha256sum --check --ignore-missing SHA256SUMS
+
+On macOS, use `shasum -a 256 --check --ignore-missing SHA256SUMS`. Every line
+must end in `OK`. `--ignore-missing` skips the files you did not download. A
+line that says `FAILED` means the file is not the released one: do not use it.
+The release is not signed, so the checksum shows that the file matches
+`SHA256SUMS`, not who built it.
+
+**3. Unpack the archive and check the version.**
+
+    tar -xzf cdx_0.1.0_linux_amd64.tar.gz
+    ./cdx_0.1.0_linux_amd64/cdx version
+
+The last command must print:
+
+    cdx 0.1.0 (sdk pin 3.7.4, dpm pin 1.1.3)
+
+To run `cdx` by name, put the unpacked directory on your `PATH`, or copy `cdx`
+into a directory that is already on it, such as `$HOME/.local/bin`.
+
+**4. For `cdx test`, `cdx matrix` and `cdx dry-run`, also install the pinned
+tools.** These commands build your Daml project and start a local
+`dpm sandbox`, so they need the JDK, dpm and the Daml SDK. `cdx new`,
+`cdx explain`, `cdx mcp` and `cdx version` need none of them. The pinned
+versions are JDK 21 (Eclipse Temurin 21.0.13.1+2), dpm 1.1.3 and Daml SDK 3.7.4.
+Steps 3 to 5 of [Build from source](#build-from-source) below install
+exactly these pins, with checksum checks; they need a checkout of the
+repository for `./ci.sh`. The source build in step 6 is not needed when you
+use the release binary. Then continue with the [quickstart](quickstart.md).
+
+**macOS Apple Silicon.** The `darwin_arm64` binary runs `cdx new`,
+`cdx explain`, `cdx mcp` and `cdx version`. It cannot run `cdx test`,
+`cdx matrix` or `cdx dry-run`, because the sandbox lifecycle is implemented
+for Linux only and refuses to start a sandbox on other systems. For those
+commands use Linux x86-64, for example in a Linux virtual machine or container.
 
 ## Platform compatibility
 
 | Platform | `cdx new`, `cdx explain`, `cdx mcp`, `cdx version` | `cdx test`, `cdx matrix`, `cdx dry-run` | Notes |
 |---|---|---|---|
 | Linux x86-64 (`linux/amd64`) | Supported | Supported | Primary development and CI platform; full local Canton sandbox support. |
-| macOS Apple Silicon (`darwin/arm64`) | Supported (build from source) | Not supported | Sandbox-backed commands require Linux x86-64 (use a Linux x86-64 VM or container). |
+| macOS Apple Silicon (`darwin/arm64`) | Supported (release binary or build from source) | Not supported | Sandbox-backed commands require Linux x86-64 (use a Linux x86-64 VM or container). |
 | Windows | Not supported | Not supported | Use WSL 2 with a Linux x86-64 distribution. |
 
 ## System prerequisites
@@ -54,6 +112,12 @@ Go. `GOTOOLCHAIN=local` stops Go from downloading a different version. CI pins
 the same 1.27.5. The earlier run note at the end of this page predates the
 1.27.5 pin; it is a historical record, not a statement of the current pin.
 
+## Build from source
+
+The steps below build `cdx` from a checkout of the repository. You need
+them only if you want to build `cdx` yourself or work on it. If you installed
+the release binary, you only need steps 3 to 5, for the JDK, dpm and the SDK.
+
 ## 1. Get the code
 
 ```sh
@@ -61,7 +125,7 @@ git clone https://github.com/spinnaker-wind/canton-dx.git
 cd canton-dx
 ```
 
-If the repository is private, the clone needs access to it.
+The repository is public, so the clone needs no GitHub account.
 
 ## 2. Choose a tools directory and install Go
 
@@ -178,6 +242,7 @@ Once `./cdx version` prints that line, continue to the [quickstart](quickstart.m
 |---|---|
 | `DPM_REGISTRY must be europe-docker.pkg.dev/da-images/public` | `DPM_REGISTRY` is set to a different value. Export it as in step 4, or unset it. |
 | `java` is not found, or dpm fails at start | Step 3 or 5 is missing: check `java -version`, that `$JAVA_HOME/bin` is on `PATH`, and that `$CDX_TOOLS_DIR/dpm-1.1.3` is on `PATH`. |
+| `ci.sh: JAVA_TOOL_OPTIONS with -XX:-UseBASE64Intrinsics was not picked up` from `./ci.sh java-assert` | Your shell already sets `JAVA_TOOL_OPTIONS`, which is common behind a proxy or with a custom trust store. `ci.sh` appends the flag after your existing options, but this check looks for the flag directly after `Picked up JAVA_TOOL_OPTIONS:`, so it fails even though the flag reached the JVM. Check that the JVM shows `UseBASE64Intrinsics` as `false` with `java -XX:+PrintFlagsFinal -version 2>/dev/null | grep UseBASE64Intrinsics`, or run the check once with the variable unset: `env -u JAVA_TOOL_OPTIONS ./ci.sh java-assert`. |
 
 ## Earlier run
 
@@ -186,8 +251,7 @@ current pins: the pinned Go is now 1.27.5 (see the table at the top), and this
 record predates that pin and has not been repeated on Go 1.27.5. The run used a
 clean checkout of this repository, JDK 21.0.13.1, dpm 1.1.3 and SDK 3.7.4
 already installed in a shared toolchain directory, and a Go 1.27.3 that was
-already on the machine (the pinned Go was not installed for it). Steps 6 and 7
-ran as written, and all five corpus cases exited 0 with
+already on the machine (the pinned Go was not installed for it). The build step ran as written, and all corpus cases of that time exited 0 with
 `--golden`, each with the "matches the golden file" line. In step 3,
 `./ci.sh java-assert` passed. In step 4, `./ci.sh sdk-precheck` and
 `./ci.sh sdk-postcheck` passed against that toolchain, and, at that

@@ -3,6 +3,12 @@
 canton-dx is licensed under Apache-2.0. There is no CLA. Instead, every commit
 must carry a Developer Certificate of Origin (DCO) sign-off.
 
+The repository is <https://github.com/spinnaker-wind/canton-dx>. Report a bug
+or suggest a change in the [issue tracker](https://github.com/spinnaker-wind/canton-dx/issues),
+and propose a change as a [pull request](https://github.com/spinnaker-wind/canton-dx/pulls)
+against `main`. Opening an issue or a pull request needs a GitHub account.
+Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+
 ## Sign-off
 
 Add a `Signed-off-by` trailer whose email matches the commit author email:
@@ -84,9 +90,8 @@ remaining work, do not use a closing keyword such as `Fixes`, `Closes` or
 `Resolves`; GitHub closes the issue when a commit with one of those
 keywords reaches the default branch.
 
-A commit may also carry an optional trailer that names the contributing
-group making the change. It matters most on pull requests that more than
-one contributing group works on.
+Do not add other trailers. In particular, there is no trailer that names a
+contributing group.
 
 `Refs` and that optional trailer are conventions. `./ci.sh` and `.github/workflows/ci.yml`
 do not check for them. The required trailer remains `Signed-off-by` (see

@@ -1,6 +1,11 @@
 # Tutorial 2: Catch a privacy leak
 
-**Who this is for / You will need.** You have finished [Tutorial 1](01-first-privacy-scenario.md) and want to see a privacy check fail when the model leaks. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), a `cdx` build on Linux x86-64, and a checkout of `canton-dx`. Start in the root of that checkout.
+**Who this is for / You will need.** You have finished [Tutorial 1](01-first-privacy-scenario.md) and want to see a privacy check fail when the model leaks. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), `cdx` on Linux x86-64 (for example the [v0.1.0 release binary](../installation.md#install-from-the-v010-release), on your `PATH`), and a checkout of `canton-dx`, because the vault example is in the repository and not in the release archive. The repository is public, so the clone needs no GitHub account:
+
+    git clone https://github.com/spinnaker-wind/canton-dx.git
+    cd canton-dx
+
+Start in the root of that checkout. If you built `cdx` from source, read `cdx` in the commands below as `./cdx` from the checkout root.
 
 By the end of this tutorial you will have run a privacy test that passes, introduced a one-line leak into a copy of the model, and watched the same test fail and name exactly what leaked. That is the core loop `cdx` is built for: state who must never see what, then let CI tell you when a change breaks it.
 
@@ -98,7 +103,7 @@ The run exits `1`, and the report shows why:
 
 Notice what the step lines do not tell you. They still read `pass` for all four steps, and the count line still reads `4 step(s): 4 pass, 0 fail, 0 inconclusive, 0 skipped`, because an invariant belongs to no single step. The exit code and the report are what show the leak, and the assertion id in the report names it. If you also pass `--junit out/mutant.xml`, the JUnit file gets one test case per step, named by its step id, followed by one test case per assertion, named by its assertion id, so your CI can show the same failure.
 
-Also notice the exit code itself. Exit `1` means an assertion failed, which is the leak being caught. Exit `2` means something else went wrong, such as a build error, and does not count as a catch.
+Also notice the exit code itself. Exit `1` means an assertion failed, which is the leak being caught. Exit `2` means an environment problem, and exit `4` means invalid input or a failed `dpm build`, for example because the Daml does not compile or the SDK is not installed. Neither counts as a catch.
 
 ## 5. Look at who saw what
 

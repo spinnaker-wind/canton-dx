@@ -10,7 +10,7 @@ network.
 This page is **generated** from the `cdx` binary built from this tree:
 from the output of `cdx help` (the command list and the exit-code table)
 and of `cdx help <command>` for every command (the same text as
-`cdx <command> --help`). Do not edit it by hand or with a model. The test
+`cdx <command> --help`). It is generated, so edits made here are overwritten. The test
 `TestCLIReferenceNoDrift` in `internal/docscheck/cli_ref_test.go`
 regenerates it in memory and fails when the committed page differs. After
 a deliberate change to the CLI help, regenerate it with

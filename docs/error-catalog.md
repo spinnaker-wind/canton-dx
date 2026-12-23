@@ -7,8 +7,8 @@ repository (the tests are `go test ./internal/errcatalog/`).
 
 The catalog is **data and a read-only library**. It does not contact a ledger
 or a network, runs no other program, and never fetches the links it holds.
-The command `cdx explain`, which prints catalog entries, landed in slice
-available (see [cdx-explain.md](cdx-explain.md)); this page
+The command `cdx explain` prints catalog entries (see
+[cdx-explain.md](cdx-explain.md)). This page
 describes the catalog and the Go package `internal/errcatalog` that
 `cdx explain` uses.
 

@@ -75,7 +75,7 @@ the checksum check, unpacking an archive, and reading an SBOM. With a
 checkout of this repository, maintainers can also run the full
 `--verify-dir` check.
 
-The release files are not signed, and there are no published releases.
+The release files are not signed. The published release is [v0.1.0](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0); to install it, see [Install from the v0.1.0 release](../installation.md#install-from-the-v010-release).
 
 ## Related
 

@@ -6,7 +6,7 @@ This page is a watch list. It records what this repository pins, what upstream h
 
 A **pin** is a version, checksum, URL, or commit SHA that Continuous Integration (CI) or the build is required to use. **Upstream** is the project that publishes that tool (for example Go, Eclipse Temurin, Digital Asset, or GitHub Actions). **cdx** is this repository's command-line interface (CLI).
 
-Facts below were checked on **2026-11-25** (UTC). Every upstream claim has a public source. Claims are marked **verified in docs**, **source at tag**, or **unverified / needs CI run**. Nothing here is a runtime result from a Canton or Daml process.
+Facts below were checked on **2026-11-25** (UTC). The MCP Go SDK table further down was checked later, on **2026-12-14** (UTC), as its own header says. Every upstream claim has a public source. Claims are marked **verified in docs**, **source at tag**, or **unverified / needs CI run**. Nothing here is a runtime result from a Canton or Daml process.
 
 Status in the pin tables is only a version comparison on that date:
 

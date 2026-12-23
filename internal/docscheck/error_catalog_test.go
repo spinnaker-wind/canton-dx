@@ -98,7 +98,7 @@ func renderErrorCatalog(entries []errcatalog.Entry) string {
 	b.WriteString("editor. Reading this page does not contact a ledger or a network.\n\n")
 	b.WriteString("This page is **generated** from the error catalog built into the `cdx`\n")
 	b.WriteString("binary (`internal/errcatalog/catalog.yaml`, read through\n")
-	b.WriteString("`errcatalog.Embedded()`). Do not edit it by hand or with a model. The\n")
+	b.WriteString("`errcatalog.Embedded()`). It is generated, so edits made here are overwritten. The\n")
 	b.WriteString("test `TestErrorCatalogReferenceNoDrift` in\n")
 	b.WriteString("`internal/docscheck/error_catalog_test.go` regenerates it in memory and\n")
 	b.WriteString("fails when the committed page differs. After a deliberate change to the\n")

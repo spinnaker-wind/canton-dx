@@ -6,4 +6,4 @@
 
 | Example | What it demonstrates |
 |---|---|
-| [vault-starter-privacy](vault-starter-privacy/README.md) | A multi-party lending vault with two privacy invariants, a mutation script that introduces a real privacy leak, and a divulgence scenario. |
+| [vault-starter-privacy](vault-starter-privacy/README.md) | A multi-party vault model (not a lending protocol) with two privacy invariants, a mutation script that introduces a real privacy leak, and a divulgence scenario. |
