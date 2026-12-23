@@ -1,0 +1,1 @@
+cdx: test: could not write the report to "@TMP@/ro/r.json": permission denied in the directory "@TMP@/ro". Choose a directory you can write to.

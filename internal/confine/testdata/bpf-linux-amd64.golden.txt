@@ -1,0 +1,124 @@
+# BPF listing of the seccomp filter of "cdx mcp" on linux/amd64 (M4 slice S10; design note section 14).
+# Guard-allowlist file: a change needs [GUARD-ALLOWLIST] in the commit and pull request, with every changed line and why.
+# generator pid: 4242 (the tgkill constant; the running process uses its own pid)
+# go: go1.27.5
+# kernel of the allowlist spike (informational): 6.12.115+
+# regenerate: go test ./internal/confine -run TestBPFGolden -update   (then review every changed instruction)
+# columns: index  code jt jf k  decoded instruction  ; note
+0000  0020 00 00 00000004  ld   arch                          ; A = architecture
+0001  0015 01 00 c000003e  jeq  #0xc000003e  t->0003 f->0002  ; x86-64: continue; any other ABI (i386): kill
+0002  0006 00 00 80000000  ret  KILL_PROCESS                  ; kill
+0003  0020 00 00 00000000  ld   nr                            ; A = system-call number
+0004  0035 00 01 40000000  jge  #0x40000000  t->0005 f->0006  ; number >= 0x40000000 (x32 ABI): kill
+0005  0006 00 00 80000000  ret  KILL_PROCESS                  ; kill
+0006  0015 00 01 000001b3  jeq  #0x1b3  t->0007 f->0008       ; clone3 (flags unreadable): ENOSYS
+0007  0006 00 00 00050026  ret  ERRNO(38)                     ; return ENOSYS
+0008  0015 00 01 00000000  jeq  #0x0  t->0009 f->0010         ; nr == read
+0009  0006 00 00 7fff0000  ret  ALLOW                         ; allow read
+0010  0015 00 01 00000001  jeq  #0x1  t->0011 f->0012         ; nr == write
+0011  0006 00 00 7fff0000  ret  ALLOW                         ; allow write
+0012  0015 00 01 00000003  jeq  #0x3  t->0013 f->0014         ; nr == close
+0013  0006 00 00 7fff0000  ret  ALLOW                         ; allow close
+0014  0015 00 01 00000005  jeq  #0x5  t->0015 f->0016         ; nr == fstat
+0015  0006 00 00 7fff0000  ret  ALLOW                         ; allow fstat
+0016  0015 00 01 00000009  jeq  #0x9  t->0017 f->0018         ; nr == mmap
+0017  0006 00 00 7fff0000  ret  ALLOW                         ; allow mmap
+0018  0015 00 01 0000000a  jeq  #0xa  t->0019 f->0020         ; nr == mprotect
+0019  0006 00 00 7fff0000  ret  ALLOW                         ; allow mprotect
+0020  0015 00 01 0000000b  jeq  #0xb  t->0021 f->0022         ; nr == munmap
+0021  0006 00 00 7fff0000  ret  ALLOW                         ; allow munmap
+0022  0015 00 01 0000000d  jeq  #0xd  t->0023 f->0024         ; nr == rt_sigaction
+0023  0006 00 00 7fff0000  ret  ALLOW                         ; allow rt_sigaction
+0024  0015 00 01 0000000e  jeq  #0xe  t->0025 f->0026         ; nr == rt_sigprocmask
+0025  0006 00 00 7fff0000  ret  ALLOW                         ; allow rt_sigprocmask
+0026  0015 00 01 0000000f  jeq  #0xf  t->0027 f->0028         ; nr == rt_sigreturn
+0027  0006 00 00 7fff0000  ret  ALLOW                         ; allow rt_sigreturn
+0028  0015 00 01 00000011  jeq  #0x11  t->0029 f->0030        ; nr == pread64
+0029  0006 00 00 7fff0000  ret  ALLOW                         ; allow pread64
+0030  0015 00 01 00000018  jeq  #0x18  t->0031 f->0032        ; nr == sched_yield
+0031  0006 00 00 7fff0000  ret  ALLOW                         ; allow sched_yield
+0032  0015 00 01 0000001c  jeq  #0x1c  t->0033 f->0034        ; nr == madvise
+0033  0006 00 00 7fff0000  ret  ALLOW                         ; allow madvise
+0034  0015 00 01 00000023  jeq  #0x23  t->0035 f->0036        ; nr == nanosleep
+0035  0006 00 00 7fff0000  ret  ALLOW                         ; allow nanosleep
+0036  0015 00 01 00000027  jeq  #0x27  t->0037 f->0038        ; nr == getpid
+0037  0006 00 00 7fff0000  ret  ALLOW                         ; allow getpid
+0038  0015 00 08 00000038  jeq  #0x38  t->0039 f->0047        ; nr == clone (conditional)
+0039  0020 00 00 00000014  ld   args[0].hi                    ; A = flags, high word
+0040  0015 00 05 00000000  jeq  #0x0  t->0041 f->0046         ; high word must be zero
+0041  0020 00 00 00000010  ld   args[0].lo                    ; A = flags, low word
+0042  0045 03 00 ffc2f0ff  jset #0xffc2f0ff  t->0046 f->0043  ; any bit outside the allowed thread flags: kill
+0043  0054 00 00 00010f00  and  #0x10f00                      ; A = flags & required
+0044  0015 00 01 00010f00  jeq  #0x10f00  t->0045 f->0046     ; all required thread flags set: allow
+0045  0006 00 00 7fff0000  ret  ALLOW                         ; allow
+0046  0006 00 00 80000000  ret  KILL_PROCESS                  ; kill
+0047  0015 00 01 0000003c  jeq  #0x3c  t->0048 f->0049        ; nr == exit
+0048  0006 00 00 7fff0000  ret  ALLOW                         ; allow exit
+0049  0015 00 08 00000048  jeq  #0x48  t->0050 f->0058        ; nr == fcntl (conditional)
+0050  0020 00 00 00000018  ld   args[1].lo                    ; A = command (argument 1)
+0051  0015 04 00 00000001  jeq  #0x1  t->0056 f->0052         ; command 0x1: allow
+0052  0015 03 00 00000002  jeq  #0x2  t->0056 f->0053         ; command 0x2: allow
+0053  0015 02 00 00000003  jeq  #0x3  t->0056 f->0054         ; command 0x3: allow
+0054  0015 01 00 00000004  jeq  #0x4  t->0056 f->0055         ; command 0x4: allow
+0055  0015 00 01 00000406  jeq  #0x406  t->0056 f->0057       ; command 0x406: allow
+0056  0006 00 00 7fff0000  ret  ALLOW                         ; allow
+0057  0006 00 00 80000000  ret  KILL_PROCESS                  ; kill
+0058  0015 00 01 00000083  jeq  #0x83  t->0059 f->0060        ; nr == sigaltstack
+0059  0006 00 00 7fff0000  ret  ALLOW                         ; allow sigaltstack
+0060  0015 00 06 0000009d  jeq  #0x9d  t->0061 f->0067        ; nr == prctl (conditional)
+0061  0020 00 00 00000010  ld   args[0].lo                    ; A = option (argument 0)
+0062  0015 00 03 53564d41  jeq  #0x53564d41  t->0063 f->0066  ; option is PR_SET_VMA
+0063  0020 00 00 00000018  ld   args[1].lo                    ; A = sub-option (argument 1)
+0064  0015 00 01 00000000  jeq  #0x0  t->0065 f->0066         ; sub-option is PR_SET_VMA_ANON_NAME: allow
+0065  0006 00 00 7fff0000  ret  ALLOW                         ; allow
+0066  0006 00 00 80000000  ret  KILL_PROCESS                  ; kill
+0067  0015 00 04 0000009e  jeq  #0x9e  t->0068 f->0072        ; nr == arch_prctl (conditional)
+0068  0020 00 00 00000010  ld   args[0].lo                    ; A = code (argument 0)
+0069  0015 00 01 00001002  jeq  #0x1002  t->0070 f->0071      ; code is ARCH_SET_FS: allow
+0070  0006 00 00 7fff0000  ret  ALLOW                         ; allow
+0071  0006 00 00 80000000  ret  KILL_PROCESS                  ; kill
+0072  0015 00 01 000000ba  jeq  #0xba  t->0073 f->0074        ; nr == gettid
+0073  0006 00 00 7fff0000  ret  ALLOW                         ; allow gettid
+0074  0015 00 01 000000ca  jeq  #0xca  t->0075 f->0076        ; nr == futex
+0075  0006 00 00 7fff0000  ret  ALLOW                         ; allow futex
+0076  0015 00 01 000000cc  jeq  #0xcc  t->0077 f->0078        ; nr == sched_getaffinity
+0077  0006 00 00 7fff0000  ret  ALLOW                         ; allow sched_getaffinity
+0078  0015 00 01 000000d9  jeq  #0xd9  t->0079 f->0080        ; nr == getdents64
+0079  0006 00 00 7fff0000  ret  ALLOW                         ; allow getdents64
+0080  0015 00 01 000000db  jeq  #0xdb  t->0081 f->0082        ; nr == restart_syscall
+0081  0006 00 00 7fff0000  ret  ALLOW                         ; allow restart_syscall
+0082  0015 00 01 000000e4  jeq  #0xe4  t->0083 f->0084        ; nr == clock_gettime
+0083  0006 00 00 7fff0000  ret  ALLOW                         ; allow clock_gettime
+0084  0015 00 01 000000e6  jeq  #0xe6  t->0085 f->0086        ; nr == clock_nanosleep
+0085  0006 00 00 7fff0000  ret  ALLOW                         ; allow clock_nanosleep
+0086  0015 00 01 000000e7  jeq  #0xe7  t->0087 f->0088        ; nr == exit_group
+0087  0006 00 00 7fff0000  ret  ALLOW                         ; allow exit_group
+0088  0015 00 01 000000e9  jeq  #0xe9  t->0089 f->0090        ; nr == epoll_ctl
+0089  0006 00 00 7fff0000  ret  ALLOW                         ; allow epoll_ctl
+0090  0015 00 06 000000ea  jeq  #0xea  t->0091 f->0097        ; nr == tgkill (conditional)
+0091  0020 00 00 00000014  ld   args[0].hi                    ; A = tgid (argument 0), high word
+0092  0015 00 03 00000000  jeq  #0x0  t->0093 f->0096         ; high word must be zero
+0093  0020 00 00 00000010  ld   args[0].lo                    ; A = tgid (argument 0), low word
+0094  0015 00 01 00001092  jeq  #0x1092  t->0095 f->0096      ; tgid is this process: allow
+0095  0006 00 00 7fff0000  ret  ALLOW                         ; allow
+0096  0006 00 00 80000000  ret  KILL_PROCESS                  ; kill
+0097  0015 00 04 00000101  jeq  #0x101  t->0098 f->0102       ; nr == openat (conditional)
+0098  0020 00 00 00000020  ld   args[2].lo                    ; A = flags (argument 2, low word)
+0099  0045 01 00 00400643  jset #0x400643  t->0101 f->0100    ; any write-class bit (access mode, O_CREAT, O_TRUNC, O_APPEND, __O_TMPFILE) set: kill
+0100  0006 00 00 7fff0000  ret  ALLOW                         ; allow
+0101  0006 00 00 80000000  ret  KILL_PROCESS                  ; kill
+0102  0015 00 01 00000106  jeq  #0x106  t->0103 f->0104       ; nr == newfstatat
+0103  0006 00 00 7fff0000  ret  ALLOW                         ; allow newfstatat
+0104  0015 00 01 00000111  jeq  #0x111  t->0105 f->0106       ; nr == set_robust_list
+0105  0006 00 00 7fff0000  ret  ALLOW                         ; allow set_robust_list
+0106  0015 00 01 00000119  jeq  #0x119  t->0107 f->0108       ; nr == epoll_pwait
+0107  0006 00 00 7fff0000  ret  ALLOW                         ; allow epoll_pwait
+0108  0015 00 01 00000122  jeq  #0x122  t->0109 f->0110       ; nr == eventfd2
+0109  0006 00 00 7fff0000  ret  ALLOW                         ; allow eventfd2
+0110  0015 00 01 00000123  jeq  #0x123  t->0111 f->0112       ; nr == epoll_create1
+0111  0006 00 00 7fff0000  ret  ALLOW                         ; allow epoll_create1
+0112  0015 00 01 0000013e  jeq  #0x13e  t->0113 f->0114       ; nr == getrandom
+0113  0006 00 00 7fff0000  ret  ALLOW                         ; allow getrandom
+0114  0015 00 01 0000014e  jeq  #0x14e  t->0115 f->0116       ; nr == rseq
+0115  0006 00 00 7fff0000  ret  ALLOW                         ; allow rseq
+0116  0006 00 00 80000000  ret  KILL_PROCESS                  ; default: kill

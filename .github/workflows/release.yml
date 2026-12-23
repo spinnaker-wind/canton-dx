@@ -1,0 +1,206 @@
+# Copyright 2026 The canton-dx Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# PURPOSE (M6-S8, ADR 0012 section 3 and decision A2)
+#   Build-only release workflow. A maintainer starts it by hand
+#   (workflow_dispatch). It builds the two release archives (linux/amd64 and
+#   darwin/arm64), their CycloneDX SBOMs and SHA256SUMS with the in-repo,
+#   offline and reproducible script tooling/release-dry-run.sh, verifies the
+#   result, and uploads it as an artifact of this workflow run only.
+#
+# WHAT IT NEVER DOES
+#   * no git tag, no GitHub Release, no publishing (GHCR, OCI, dpm), no signing;
+#   * no secret is read or passed;
+#   * no write permission: the token can only read the repository contents.
+#
+# SECURITY NOTES (independent security review intake conditions for actions/upload-artifact v7.0.2)
+#   1. Every action is pinned to a full 40-character commit SHA. The only
+#      actions are actions/checkout (same pin as ci.yml) and
+#      actions/upload-artifact. Go comes from the pinned go.dev tarball through
+#      ./ci.sh go-install, and cyclonedx-gomod from its pinned, sha256-checked
+#      release through ./ci.sh release-dry-run. No other action is used.
+#   2. Every upload-artifact input is set explicitly: fixed name with the
+#      commit SHA, dedicated staging directory, if-no-files-found: error,
+#      include-hidden-files: false, overwrite: false, retention-days: 7,
+#      archive: true.
+#   3. Only the dedicated staging directory under the runner temp directory is
+#      uploaded, never the checkout or the workspace root. Before the upload a
+#      hygiene gate fails the job if the staging directory is missing, is a
+#      symlink, lies inside the checkout, contains a symlink, a hidden entry, a
+#      subdirectory, a non-regular file, a file that is not one of the five
+#      expected release files, is empty, or lacks SHA256SUMS.
+#   4. permissions: contents: read at the top level only; the checkout does not
+#      persist credentials.
+#   5. workflow_dispatch is the only trigger. The version input is passed to
+#      the shell through the RELEASE_VERSION environment variable and
+#      validated with a strict regular expression; it is never expanded inside
+#      a script body.
+#   6. No secret is referenced.
+#
+# PROTECTED PATH: .github/ needs a full independent security review of the exact commit, then
+# green CI, an exact-SHA clears line, and a fast-forward land.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version written into the archives, for example 0.1.0"
+        required: true
+        default: "0.1.0"
+        type: string
+
+permissions:
+  contents: read
+
+# One release build per commit at a time; a newer run for the same commit
+# waits instead of cancelling a build that is half way through.
+concurrency:
+  group: release-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  GOTOOLCHAIN: local
+  GOFLAGS: -mod=readonly
+  GOTELEMETRY: "off"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: release build (archives, SBOMs, SHA256SUMS; no tag, release or signing)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # No job-level env here: the runner context is not available in
+    # workflow-level or job-level env, so STAGE and BUILD_OUT are exported to
+    # GITHUB_ENV by the "Validate the version input" step below.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The input reaches the shell only as an environment variable.
+      - name: Validate the version input
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+            echo "::error title=bad version::version must look like 0.1.0 or 0.1.0-rc.1" >&2
+            exit 1
+          fi
+          if [[ "$RELEASE_VERSION" == *".."* ]]; then
+            echo "::error title=bad version::version must not contain '..'" >&2
+            exit 1
+          fi
+          echo "release version: $RELEASE_VERSION"
+          echo "RELEASE_VERSION=$RELEASE_VERSION" >> "$GITHUB_ENV"
+          # Dedicated directories outside the checkout, under the runner temp
+          # directory. STAGE is the only directory uploaded.
+          [[ -n "${RUNNER_TEMP:-}" ]] || { echo "::error::RUNNER_TEMP is not set" >&2; exit 1; }
+          echo "STAGE=${RUNNER_TEMP}/cdx-release-stage" >> "$GITHUB_ENV"
+          echo "BUILD_OUT=${RUNNER_TEMP}/cdx-release-build" >> "$GITHUB_ENV"
+
+      - name: Install Go from go.dev (pinned tarball, sha256-checked)
+        run: ./ci.sh go-install
+
+      - name: Assert Go toolchain
+        run: ./ci.sh go-assert
+
+      # The release dry-run builds with GOPROXY=off, so the module cache must
+      # already hold every dependency. go.sum verifies each download.
+      - name: Populate the module cache (go.sum-verified)
+        run: go mod download
+
+      # ./ci.sh release-dry-run runs the static checks on the script and
+      # installs the pinned, sha256-checked cyclonedx-gomod into
+      # $RUNNER_TEMP/cdx-tools, then does one default dry-run. The tool path is
+      # exported only inside ci.sh, so the next step points
+      # CDX_CYCLONEDX_GOMOD at that verified binary; release-dry-run.sh
+      # re-checks its sha256 on every run.
+      - name: Install pinned cyclonedx-gomod
+        run: ./ci.sh release-dry-run
+
+      # Build into the scratch directory, verify it, then copy only the five
+      # release files (two archives, two SBOMs, SHA256SUMS) into the staging
+      # directory. The scratch directory also holds modules_*.txt metadata,
+      # which is deliberately not staged. The staging directory is verified
+      # again after the copy.
+      - name: Build and verify the release artifacts
+        run: |
+          set -euo pipefail
+          export CDX_CYCLONEDX_GOMOD="$RUNNER_TEMP/cdx-tools/cyclonedx-gomod"
+          rm -rf -- "$BUILD_OUT" "$STAGE"
+          mkdir -p -- "$BUILD_OUT" "$STAGE"
+          bash tooling/release-dry-run.sh --version "$RELEASE_VERSION" --out-dir "$BUILD_OUT"
+          bash tooling/release-dry-run.sh --verify-dir "$BUILD_OUT" --version "$RELEASE_VERSION"
+          for f in \
+            "cdx_${RELEASE_VERSION}_darwin_arm64.tar.gz" \
+            "cdx_${RELEASE_VERSION}_linux_amd64.tar.gz" \
+            "cdx_${RELEASE_VERSION}_darwin_arm64.cdx.json" \
+            "cdx_${RELEASE_VERSION}_linux_amd64.cdx.json" \
+            "SHA256SUMS"; do
+            [[ -f "$BUILD_OUT/$f" && ! -L "$BUILD_OUT/$f" ]] || { echo "::error::missing release file $f" >&2; exit 1; }
+            cp -- "$BUILD_OUT/$f" "$STAGE/$f"
+          done
+          bash tooling/release-dry-run.sh --verify-dir "$STAGE" --version "$RELEASE_VERSION"
+          (cd "$STAGE" && sha256sum -c SHA256SUMS)
+
+      # Pre-upload hygiene gate (independent security review condition 3). Fails closed.
+      - name: Pre-upload staging hygiene gate
+        run: |
+          set -euo pipefail
+          fail() { echo "::error title=staging hygiene::$*" >&2; exit 1; }
+          [[ -n "${STAGE:-}" ]] || fail "STAGE is not set"
+          [[ -n "${RELEASE_VERSION:-}" ]] || fail "RELEASE_VERSION is not set"
+          [[ ! -L "$STAGE" ]] || fail "staging directory is a symlink: $STAGE"
+          [[ -d "$STAGE" ]] || fail "staging directory is missing: $STAGE"
+          stage_real="$(cd "$STAGE" && pwd -P)"
+          ws_real="$(cd "$GITHUB_WORKSPACE" && pwd -P)"
+          if [[ "$stage_real" == "$ws_real" || "$stage_real" == "$ws_real/"* ]]; then
+            fail "staging directory is inside the checkout: $stage_real"
+          fi
+          links="$(find "$STAGE" -type l -print)"
+          [[ -z "$links" ]] || fail "symlink in staging directory: $links"
+          hidden="$(find "$STAGE" -mindepth 1 -name '.*' -print)"
+          [[ -z "$hidden" ]] || fail "hidden entry in staging directory: $hidden"
+          subdirs="$(find "$STAGE" -mindepth 1 -type d -print)"
+          [[ -z "$subdirs" ]] || fail "subdirectory in staging directory: $subdirs"
+          expected=(
+            "SHA256SUMS"
+            "cdx_${RELEASE_VERSION}_darwin_arm64.tar.gz"
+            "cdx_${RELEASE_VERSION}_linux_amd64.tar.gz"
+            "cdx_${RELEASE_VERSION}_darwin_arm64.cdx.json"
+            "cdx_${RELEASE_VERSION}_linux_amd64.cdx.json"
+          )
+          count=0
+          while IFS= read -r -d '' entry; do
+            count=$((count + 1))
+            [[ -f "$entry" && ! -L "$entry" ]] || fail "not a regular file: $entry"
+            base="$(basename -- "$entry")"
+            ok=0
+            for e in "${expected[@]}"; do
+              [[ "$base" == "$e" ]] && ok=1
+            done
+            (( ok == 1 )) || fail "unexpected file in staging directory: $base"
+          done < <(find "$STAGE" -mindepth 1 -print0)
+          (( count > 0 )) || fail "staging directory is empty: $STAGE"
+          [[ -f "$STAGE/SHA256SUMS" && ! -L "$STAGE/SHA256SUMS" ]] || fail "SHA256SUMS is missing from the staging directory"
+          for e in "${expected[@]}"; do
+            [[ -f "$STAGE/$e" ]] || fail "expected release file is missing: $e"
+          done
+          echo "staging hygiene PASS: $count files in $STAGE"
+          ls -l -- "$STAGE"
+
+      - name: Upload release artifacts (this workflow run only)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: canton-dx-release-${{ github.sha }}
+          path: ${{ runner.temp }}/cdx-release-stage
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+          retention-days: 7
+          archive: true

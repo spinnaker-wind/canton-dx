@@ -1,0 +1,144 @@
+[
+ {
+  "costEstimationPresent": true,
+  "expect": "ok",
+  "hashingSchemeVersion": "HASHING_SCHEME_VERSION_V2",
+  "http": 200,
+  "id": "single-actas-v2",
+  "keys": [
+   "costEstimation",
+   "hashingDetails",
+   "hashingSchemeVersion",
+   "preparedTransaction",
+   "preparedTransactionHash"
+  ],
+  "ledgerEndAfter": 17,
+  "ledgerEndBefore": 17,
+  "missingStrings": [],
+  "preparedTransactionBytes": 1004,
+  "preparedTransactionHashBytes": 32,
+  "requestedScheme": "HASHING_SCHEME_VERSION_V2",
+  "shapeOk": true,
+  "verdict": "PASS"
+ },
+ {
+  "costEstimationPresent": true,
+  "expect": "ok",
+  "hashingSchemeVersion": "HASHING_SCHEME_VERSION_V2",
+  "http": 200,
+  "id": "multi-actas-v2",
+  "keys": [
+   "costEstimation",
+   "hashingDetails",
+   "hashingSchemeVersion",
+   "preparedTransaction",
+   "preparedTransactionHash"
+  ],
+  "ledgerEndAfter": 17,
+  "ledgerEndBefore": 17,
+  "missingStrings": [],
+  "preparedTransactionBytes": 1081,
+  "preparedTransactionHashBytes": 32,
+  "requestedScheme": "HASHING_SCHEME_VERSION_V2",
+  "shapeOk": true,
+  "verdict": "PASS"
+ },
+ {
+  "errorCategory": 8,
+  "errorCode": "DAML_AUTHORIZATION_ERROR",
+  "expect": "error",
+  "http": 400,
+  "id": "interp-fail-missing-authorization",
+  "ledgerEndAfter": 17,
+  "ledgerEndBefore": 17,
+  "requestedScheme": "HASHING_SCHEME_VERSION_V2",
+  "verdict": "PASS"
+ },
+ {
+  "errorCategory": 8,
+  "errorCode": "COMMAND_PREPROCESSING_FAILED",
+  "expect": "error",
+  "http": 400,
+  "id": "interp-fail-contract-not-found",
+  "ledgerEndAfter": 17,
+  "ledgerEndBefore": 17,
+  "requestedScheme": "HASHING_SCHEME_VERSION_V2",
+  "verdict": "PASS"
+ },
+ {
+  "costEstimationPresent": true,
+  "expect": "observe",
+  "hashingSchemeVersion": "HASHING_SCHEME_VERSION_V3",
+  "http": 200,
+  "id": "single-actas-v3",
+  "keys": [
+   "costEstimation",
+   "hashingDetails",
+   "hashingSchemeVersion",
+   "preparedTransaction",
+   "preparedTransactionHash"
+  ],
+  "ledgerEndAfter": 17,
+  "ledgerEndBefore": 17,
+  "missingStrings": [],
+  "preparedTransactionBytes": 1004,
+  "preparedTransactionHashBytes": 32,
+  "requestedScheme": "HASHING_SCHEME_VERSION_V3",
+  "shapeOk": true,
+  "verdict": "OBSERVED"
+ },
+ {
+  "costEstimationPresent": true,
+  "expect": "observe",
+  "hashingSchemeVersion": "HASHING_SCHEME_VERSION_V2",
+  "http": 200,
+  "id": "single-actas-default-scheme",
+  "keys": [
+   "costEstimation",
+   "hashingDetails",
+   "hashingSchemeVersion",
+   "preparedTransaction",
+   "preparedTransactionHash"
+  ],
+  "ledgerEndAfter": 17,
+  "ledgerEndBefore": 17,
+  "missingStrings": [],
+  "preparedTransactionBytes": 1016,
+  "preparedTransactionHashBytes": 32,
+  "requestedScheme": null,
+  "shapeOk": true,
+  "verdict": "OBSERVED"
+ },
+ {
+  "costEstimationPresent": true,
+  "expect": "observe",
+  "hashingSchemeVersion": "HASHING_SCHEME_VERSION_V4",
+  "http": 200,
+  "id": "single-actas-v4",
+  "keys": [
+   "costEstimation",
+   "hashingDetails",
+   "hashingSchemeVersion",
+   "preparedTransaction",
+   "preparedTransactionHash"
+  ],
+  "ledgerEndAfter": 17,
+  "ledgerEndBefore": 17,
+  "missingStrings": [],
+  "preparedTransactionBytes": 1004,
+  "preparedTransactionHashBytes": 32,
+  "requestedScheme": "HASHING_SCHEME_VERSION_V4",
+  "shapeOk": true,
+  "verdict": "OBSERVED"
+ },
+ {
+  "id": "readas-only-prepare",
+  "verdict": "DEFERRED",
+  "why": "not verifiable without sandbox auth; deferred to the sandbox-auth follow-up and #72"
+ },
+ {
+  "id": "readas-only-execute-or-submit",
+  "verdict": "DEFERRED",
+  "why": "not verifiable without sandbox auth; deferred to the sandbox-auth follow-up and #72"
+ }
+]

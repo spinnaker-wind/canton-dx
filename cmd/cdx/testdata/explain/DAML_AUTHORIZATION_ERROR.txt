@@ -1,0 +1,23 @@
+DAML_AUTHORIZATION_ERROR
+category: authorization
+canton category: InvalidIndependentOfSystemState (8, gRPC INVALID_ARGUMENT)
+
+summary:
+  The Daml model needs authority from parties that were not in actAs.
+
+cause:
+  Interpretation computed a different set of required authorizers than the
+  parties that submitted the command. Typically a create needs the signatories
+  of the new contract, or a choice needs its controllers, and one of those
+  parties is missing from actAs.
+
+remediation:
+  1. Read the error text: it names the node, the authorizers the model
+     requires and the parties that were given.
+  2. Add the missing parties to actAs, or change the model so the step does
+     not need their authority, for example by using a propose and accept
+     pattern.
+  3. Re-run the step with exactly the parties the model requires.
+
+docs: https://docs.canton.network/appdev/troubleshooting-guide/error-code-reference
+source: https://github.com/digital-asset/canton/blob/v3.7.4/community/ledger/ledger-api-core/src/main/scala/com/digitalasset/canton/ledger/error/groups/CommandExecutionErrors.scala

@@ -1,0 +1,31 @@
+# Mutation recipe for the vault-starter-privacy example (M3 slice S11).
+# Plain KEY=VALUE lines. It is parsed, never sourced; a value is everything
+# after the first "=", leading spaces included (the Daml source is
+# indentation-sensitive). Used by mutate.sh and by example_test.go, which
+# apply the same edit and must produce byte-identical copies.
+#
+# The mutation adds one line, "observer funders", to BorrowPosition, so each
+# funder becomes a stakeholder and sees the position. Invariant INV-2
+# (report assertion id invariants[1].never) must then FAIL: `cdx test` exits
+# exactly 1 and names that id. A build error (exit 2) is a different failure
+# and does not count as the mutation being caught.
+#
+# The edit is made ONLY on a temporary copy. The checked-in example is never
+# changed in place.
+
+# Stable name of this mutation.
+MUTATION_ID=inv2-borrowposition-funders-observer
+# Report assertion id of the invariant that must fail (INV-2).
+INVARIANT_ID=invariants[1].never
+# File to edit, relative to the example directory.
+TARGET_FILE=daml/Main.daml
+# The one line (exact match, whole line) after which the new line goes. It
+# must occur exactly once in TARGET_FILE: it is the signatory line of
+# BorrowPosition.
+ANCHOR_LINE=    signatory borrower, operator
+# The line to insert directly after the anchor line.
+INSERT_AFTER_ANCHOR=    observer funders
+# Scenario that runs against the mutated copy, relative to the example.
+SCENARIO=scenarios/main.scenario.yaml
+# Exit code `cdx test` must return for the mutated copy.
+EXPECT_EXIT=1

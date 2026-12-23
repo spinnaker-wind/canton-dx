@@ -1,0 +1,55 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Corpus case C-04: fetch inside a choice exercised by a non-stakeholder actor.
+-- Role: Daml model showing fetch informs Target signatories and actors, not Target observers.
+-- Terms: explicit disclosure provides a contract blob to a non-stakeholder submitter; an informee is a party the ledger records as seeing an event; a witness is an informee of a node or of an ancestor exercise.
+module C04 where
+
+-- | A target contract whose contract observer must not learn of reads via FetchGate.
+--
+-- Signatories: owner, because owner creates and authorizes reads of the contract.
+-- Observers: contractObs, because contractObs sees create/archive, not fetches.
+-- Who sees it: on create, informees are owner and contractObs; ReadTarget fetches do not inform contractObs.
+template Target
+  with
+    owner : Party
+      -- ^ Signatory of Target. Format: Canton Party identifier, e.g. "Alice::...". Active party; grants fetch authority via FetchGate.
+    contractObs : Party
+      -- ^ Contract observer on Target only. Format: Canton Party identifier, e.g. "Bob::...". Active party; excluded from fetch informees.
+    secret : Text
+      -- ^ Payload text read during fetch. Format: UTF-8 string, e.g. "c04-secret". Non-empty; proves fetch read Target data.
+  where
+    signatory owner
+    observer contractObs
+
+-- | A helper gate signed by Target's owner so a non-stakeholder actor can trigger a fetch.
+--
+-- Signatories: owner, providing stakeholder authority required to fetch Target.
+-- Observers: actor, enabling actor to see and exercise ReadTarget.
+-- Who sees it: on create, informees are owner and actor; contractObs is absent here.
+-- Choices: ReadTarget (non-consuming, fetches a disclosed Target and returns secret).
+template FetchGate
+  with
+    owner : Party
+      -- ^ Signatory shared with Target. Format: Canton Party identifier, e.g. "Alice::...". Active party; authorizes fetch.
+    actor : Party
+      -- ^ Non-stakeholder controller of ReadTarget. Format: Canton Party identifier, e.g. "Charlie::...". Active party; witnesses fetch via ReadTarget.
+  where
+    signatory owner
+    observer actor
+
+    nonconsuming choice ReadTarget : Text
+      -- ^ ReadTarget fetches a disclosed Target contract on behalf of actor.
+      -- Controller: actor, because actor triggers the non-stakeholder fetch.
+      -- Consuming: no; FetchGate stays active. Choice observers: none.
+      -- Returns: Target secret Text e.g. "c04-secret". Fails when: disclosure is missing or caller is not actor.
+      -- Who sees it: owner and actor; Target's contractObs is not informed (checked by cdx test and the golden).
+      with
+        targetCid : ContractId Target
+          -- ^ Contract identifier of Target to fetch. Active Target identifier; requires explicit disclosure when actor submits.
+      controller actor
+      do
+        -- fetchedTarget holds the resolved Target record read from ledger; proves active fetch succeeded.
+        fetchedTarget <- fetch targetCid
+        pure fetchedTarget.secret

@@ -1,0 +1,3 @@
+go test fuzz v1
+string("tok-secret-1")
+string("\n\r\t")

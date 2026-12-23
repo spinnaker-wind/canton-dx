@@ -1,0 +1,22 @@
+UNHANDLED_EXCEPTION
+category: interpretation
+canton category: InvalidGivenCurrentSystemStateOther (9, gRPC FAILED_PRECONDITION)
+
+summary:
+  Daml code threw an exception, such as a failed assertion or abort, that
+  nothing caught.
+
+cause:
+  A choice body or a helper threw a Daml exception (for example from assert,
+  abort or error) and no try-catch handled it, so the whole transaction was
+  rejected.
+
+remediation:
+  1. Find the assert, abort or error call that fired; the error text names the
+     exception.
+  2. Check whether the arguments or the state of the contracts violate an
+     assumption the choice body makes.
+  3. Fix the arguments, or make the choice body handle the case explicitly.
+
+docs: https://docs.canton.network/appdev/troubleshooting-guide/error-code-reference
+source: https://github.com/digital-asset/canton/blob/v3.7.4/community/ledger/ledger-api-core/src/main/scala/com/digitalasset/canton/ledger/error/groups/CommandExecutionErrors.scala

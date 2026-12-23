@@ -1,0 +1,281 @@
+{
+  "schema": "cdx.report.v1",
+  "sensitivity": "cross-party",
+  "meta": {
+    "backend": "sandbox",
+    "tier": "T2",
+    "evidenceClass": "observed",
+    "readInterval": {
+      "before": "$read.before",
+      "after": "$read.after"
+    },
+    "claimsScope": "Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit."
+  },
+  "parties": {
+    "Alice": "Alice",
+    "Bob": "Bob"
+  },
+  "steps": [
+    {
+      "id": "create-secret",
+      "status": "ok",
+      "updateId": "$create-secret.update",
+      "derived": {
+        "informees": [
+          "Alice"
+        ],
+        "witnesses": [
+          "Alice"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-secret.Secret#1",
+                "template": "C05:Secret"
+              }
+            ],
+            "offset": "$create-secret.Alice.offset"
+          },
+          "Bob": {
+            "offset": "$create-secret.Alice.offset"
+          }
+        }
+      },
+      "diff": {
+        "created": [
+          {
+            "contractId": "$create-secret.Secret#1",
+            "template": "C05:Secret"
+          }
+        ]
+      }
+    },
+    {
+      "id": "create-gate",
+      "status": "ok",
+      "updateId": "$create-gate.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob"
+        ],
+        "witnesses": [
+          "Alice",
+          "Bob"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-gate.Gate#1",
+                "template": "C05:Gate"
+              }
+            ],
+            "offset": "$create-gate.Alice.offset"
+          },
+          "Bob": {
+            "events": [
+              {
+                "contractId": "$create-gate.Gate#1",
+                "template": "C05:Gate"
+              }
+            ],
+            "offset": "$create-gate.Alice.offset"
+          }
+        }
+      },
+      "diff": {
+        "created": [
+          {
+            "contractId": "$create-gate.Gate#1",
+            "template": "C05:Gate"
+          }
+        ]
+      }
+    },
+    {
+      "id": "create-grant",
+      "status": "ok",
+      "updateId": "$create-grant.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob"
+        ],
+        "witnesses": [
+          "Alice",
+          "Bob"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-grant.Grant#1",
+                "template": "C05:Grant"
+              }
+            ],
+            "offset": "$create-grant.Alice.offset"
+          },
+          "Bob": {
+            "events": [
+              {
+                "contractId": "$create-grant.Grant#1",
+                "template": "C05:Grant"
+              }
+            ],
+            "offset": "$create-grant.Alice.offset"
+          }
+        }
+      },
+      "diff": {
+        "created": [
+          {
+            "contractId": "$create-grant.Grant#1",
+            "template": "C05:Grant"
+          }
+        ]
+      }
+    },
+    {
+      "id": "reveal",
+      "status": "ok",
+      "updateId": "$reveal.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob"
+        ],
+        "witnesses": [
+          "Alice",
+          "Bob"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-gate.Gate#1",
+                "template": "C05:Gate"
+              }
+            ],
+            "offset": "$reveal.Alice.offset"
+          },
+          "Bob": {
+            "events": [
+              {
+                "contractId": "$create-gate.Gate#1",
+                "template": "C05:Gate"
+              }
+            ],
+            "offset": "$reveal.Alice.offset"
+          }
+        }
+      },
+      "diff": {
+        "archived": [
+          {
+            "contractId": "$create-gate.Gate#1",
+            "template": "C05:Gate"
+          }
+        ]
+      }
+    },
+    {
+      "id": "use-without-disclosure",
+      "status": "failed"
+    },
+    {
+      "id": "use-with-disclosure",
+      "status": "ok",
+      "updateId": "$use-with-disclosure.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob"
+        ],
+        "witnesses": [
+          "Alice",
+          "Bob"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-grant.Grant#1",
+                "template": "C05:Grant"
+              }
+            ],
+            "offset": "$read.after"
+          },
+          "Bob": {
+            "events": [
+              {
+                "contractId": "$create-grant.Grant#1",
+                "template": "C05:Grant"
+              }
+            ],
+            "offset": "$read.after"
+          }
+        }
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "create-secret.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "create-gate.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "create-grant.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "reveal.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "use-without-disclosure.fails",
+      "outcome": "pass",
+      "reason": "ledger: POST /v2/commands/submit-and-wait-for-transaction: HTTP 404: body content-type=application/json; bytes=1067; code=CONTRACT_NOT_FOUND"
+    },
+    {
+      "id": "use-with-disclosure.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "reveal.expect.visible[Bob][C05:Gate]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "witness",
+        "observed": "present",
+        "party": "Bob",
+        "read": "complete",
+        "step": "committed",
+        "template": "C05:Gate"
+      }
+    },
+    {
+      "id": "use-without-disclosure.expect.fails",
+      "outcome": "pass",
+      "evidence": {
+        "category": "not_found",
+        "rejectedAs": "not_found",
+        "step": "rejected"
+      }
+    }
+  ]
+}

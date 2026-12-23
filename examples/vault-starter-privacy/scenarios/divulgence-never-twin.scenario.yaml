@@ -1,0 +1,46 @@
+# Failing twin of scenarios/divulgence.scenario.yaml (M3 slice S11, the independent security reviewer
+# N-1). Same model and same steps, but it asserts the privacy property that
+# a CONSUMING borrow breaks: the Funder never sees a position. Run it from
+# the example directory with:
+#   cdx test scenarios/divulgence-never-twin.scenario.yaml
+# The dars path is a dpm build output and is not committed.
+#
+# Expected outcome, written from SPEC section 5 before any live run:
+#   invariants[0].never  FAIL, reason OBSERVED-PRESENT: the Funder witnesses
+#   the nested DivulgedPosition create, observed present and derived
+#   "witness" agree, so the outcome is a fail and cdx test exits 1 (not 6).
+# This scenario is meant to fail. It is the reason Main.Market.Borrow is
+# non-consuming: with a consuming Borrow, invariant INV-2 of the main
+# scenario would fail in the same way. It is not part of any passing run.
+version: "1"
+name: vault-starter-privacy-divulgence-never-twin
+dars:
+  - .daml/dist/vault-starter-privacy-0.0.1.dar
+parties:
+  - Operator
+  - Borrower
+  - Funder
+steps:
+  - id: create-consuming-market
+    actAs:
+      - Operator
+    create:
+      template: "#vault-starter-privacy:Divulgence:ConsumingMarket"
+      args:
+        operator: $Operator
+        funders:
+          - $Funder
+        borrower: $Borrower
+        rateBps: 500
+  - id: consuming-borrow
+    actAs:
+      - Borrower
+    exercise:
+      contract: "$create-consuming-market.created[Divulgence:ConsumingMarket]"
+      choice: ConsumingBorrow
+      args:
+        amount: 1000
+invariants:
+  - never:
+      party: Funder
+      sees: "Divulgence:DivulgedPosition"

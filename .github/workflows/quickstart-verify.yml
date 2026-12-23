@@ -1,0 +1,263 @@
+# Copyright 2026 The canton-dx Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Written 2026-12-11 against main c6393f46. The workflow has not been run yet.
+#
+# PURPOSE
+#   Prove docs/quickstart.md AS WRITTEN. The main ci.yml proves the build, the
+#   five corpus scenarios twice, and every step that `./ci.sh all-go` runs, but
+#   no job follows the quickstart text itself, and no step runs the literal
+#   `./ci.sh all-go`. This workflow does both, from a clean checkout, on a bare
+#   ubuntu:24.04 image that has no Go, no JDK, no dpm and no Daml SDK, so a
+#   missing `export` or a missing install step in the doc makes the run fail.
+#
+# HOW IT RUNS
+#   * Automatically on every push to main, and manually (workflow_dispatch).
+#     There is no schedule and no pull_request trigger. A run takes about 30 to
+#     45 minutes of Actions time.
+#   * On a push to main the commit under test is the pushed commit (github.sha):
+#     it is checked out and passed to the script as QS_EXPECT_SHA, so the run
+#     fails unless HEAD is exactly that commit.
+#   * Input `sha`: `main` (default) or a full 40-character commit SHA. Anything
+#     else is rejected. A SHA is checked again inside tooling/quickstart-run.sh,
+#     which fails unless the checked-out HEAD is exactly that commit.
+#   * The job runs in a container (ubuntu:24.04, pinned by digest) so the
+#     hosted runner's preinstalled Go, Java and Maven cannot hide a missing step.
+#     The container runs with docker's --init option (issue #294; see the container block).
+#     actions/checkout runs inside that container, with git installed first so
+#     that the checkout is a real git work tree (ci.sh `test` uses `git grep`).
+#   * Only the doc's own prerequisites are installed before the quickstart runs:
+#     git, curl, ca-certificates and python3 (the doc's "You will need"
+#     paragraph). Everything else (Go, JDK, dpm, SDK) is
+#     installed by the doc's own commands, inside the container. Nothing is
+#     installed on any machine of ours.
+#   * tooling/quickstart-run.sh does the real work; read its header first.
+#
+# SECURITY NOTES
+#   * permissions: contents: read only; the only secret referenced is the public-safety denylist (M6-S4, see the all-go step); the checkout
+#     does not persist credentials.
+#   * The only third-party action is actions/checkout, pinned to the same full
+#     commit SHA as ci.yml.
+#   * The workflow input is passed to the shell through an environment variable
+#     and validated with a regular expression; it is never expanded inside a
+#     script body.
+#   * The container image is pinned by digest (the multi-arch index digest of
+#     ubuntu:24.04 as read from Docker Hub on 2026-12-11 03:07Z). The independent security reviewer must
+#     re-check the digest at review time. The image is a Docker Hub official
+#     image, so the hosted runner pulls it anonymously.
+#   * The quickstart downloads the same pinned, sha256-checked tarballs as
+#     ci.sh/versions.env. No new tool or version is introduced.
+#
+# PROTECTED PATH: .github/ needs a full independent security review of the exact commit, then
+# green CI, an exact-SHA clears line, and a fast-forward land.
+name: quickstart-verify
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit to verify: 'main' or a full 40-character commit SHA"
+        required: true
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+# One verification at a time per commit under test; a newer run for the same
+# commit waits rather than cancelling a run that is half way through installing
+# the toolchain. A push has no inputs.sha, so it is keyed by github.sha.
+concurrency:
+  group: quickstart-verify-${{ github.event_name == 'push' && github.sha || inputs.sha }}
+  cancel-in-progress: false
+
+jobs:
+  quickstart:
+    name: quickstart as written, corpus-golden, ci.sh all-go (bare ubuntu:24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    container:
+      # The multi-arch index digest of ubuntu:24.04 read on 2026-12-11 03:07Z.
+      # CI-IMAGE-MIRROR: pulled from mirror.gcr.io (Google's public pull-through cache of Docker
+      # Hub) instead of Docker Hub itself. Since about 2026-12-16 20:28Z Docker Hub refused
+      # anonymous pulls from GitHub's shared runner IPs ("toomanyrequests: too many failed login
+      # attempts" / "unauthorized: incorrect username or password"; no docker login exists here).
+      # The digest is unchanged, and the same digest means the same bytes: this is still the
+      # Docker Hub official image
+      # ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391.
+      image: mirror.gcr.io/library/ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+      # Issue #294 item 1: run the container under an init process (docker run --init, tini as
+      # PID 1) so orphaned grandchildren are reaped like on a normal host. Without it the bare
+      # image's PID 1 never collects them and zombies pile up (runs 48964654681 and earlier).
+      # This does NOT hide a cdx that fails to reap its own children: ci.sh reap_run samples for
+      # a defunct child of cdx while cdx runs (see ci.sh and docs/ci-process-hardening.md).
+      # tini is not installed in the image by us; docker supplies it. The image digest is unchanged.
+      options: --init
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # On workflow_dispatch the sha input is validated as before. A push event
+      # has no inputs, so github.sha (the pushed commit) is checked instead.
+      - name: Validate the sha input
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SHA_INPUT: ${{ inputs.sha }}
+          PUSH_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            if [[ ! "$PUSH_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error title=bad push sha::github.sha is not 40 lowercase hex characters" >&2
+              exit 1
+            fi
+            echo "verifying pushed commit: $PUSH_SHA"
+            exit 0
+          fi
+          if [[ "$SHA_INPUT" != "main" && ! "$SHA_INPUT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error title=bad input::sha must be 'main' or 40 lowercase hex characters" >&2
+            exit 1
+          fi
+          echo "verifying: $SHA_INPUT"
+
+      # The doc's "You will need" paragraph names git, curl, ca-certificates and
+      # python3. The doc's commands also use tar and sha256sum, which are in the
+      # base image. python3 is needed by ./ci.sh sdk-postcheck (doc step 4), which
+      # failed with "python3: command not found" in run 48937211034 when python3
+      # was installed only after the quickstart blocks. This list is exactly the
+      # documented prerequisites, installed before the quickstart starts. apt runs
+      # inside the container, as root.
+      - name: Install what the quickstart assumes a reader already has (git, curl, ca-certificates, python3)
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          # Refs: CI-RUNNER-KILLS. apt-get can fail on a transient Ubuntu mirror race, for example
+          # quickstart-verify run 49850226812 on d5982d26: apt-get update got "File has unexpected
+          # size (1915025 != 1915045). Mirror sync in progress?" for noble-updates/main Packages
+          # from archive.ubuntu.com and the step exited 100. Retry with a fixed bound: at most 3
+          # attempts, 15 s apart, each apt-get call with Acquire::Retries=5, and remove the
+          # partial lists before a retry. Every attempt is logged. apt runs as root in the container.
+          apt_attempts=3
+          apt_bounded() {
+            local what="$1" attempt rc
+            shift
+            for ((attempt = 1; attempt <= apt_attempts; attempt++)); do
+              echo "apt: ${what}: attempt ${attempt}/${apt_attempts}"
+              rc=0
+              apt-get -o Acquire::Retries=5 "$@" || rc=$?
+              if (( rc == 0 )); then
+                echo "apt: ${what}: attempt ${attempt}/${apt_attempts} succeeded"
+                return 0
+              fi
+              echo "apt: ${what}: attempt ${attempt}/${apt_attempts} failed (exit ${rc})"
+              if (( attempt < apt_attempts )); then
+                rm -rf /var/lib/apt/lists/partial
+                sleep 15
+              fi
+            done
+            echo "::error title=apt::${what} failed after ${apt_attempts} attempts (last exit ${rc})"
+            return "$rc"
+          }
+          apt_bounded update update
+          apt_bounded install install -y --no-install-recommends git curl ca-certificates python3
+
+      # Replaces quickstart step 1 (`git clone`, which needs credentials
+      # if the repository is private). The script starts in the checkout root, which
+      # is where `cd canton-dx` leaves a reader.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # push: the pushed commit. workflow_dispatch: the sha input, as before.
+          ref: ${{ github.event_name == 'push' && github.sha || inputs.sha }}
+          persist-credentials: false
+
+      # Refs: CI-RUNNER-KILLS (council 2026-12-16 Fix 5). Log the pid, pgid and sid of this step's
+      # shell and its ancestors at job start. This job runs in a container, so Runner.Worker is in
+      # another pid namespace and is reported as not visible, and the kernel signal-sender trace
+      # needs root on the host: tooling/ci-signal-trace.sh reports it as UNAVAILABLE and exits 0.
+      - name: Job-start process identity (pid/pgid/sid) and signal-sender trace start
+        timeout-minutes: 1
+        run: |
+          bash tooling/ci-signal-trace.sh jobinfo "$RUNNER_TEMP/cdx-jobinfo.txt"
+          bash tooling/ci-signal-trace.sh start
+
+      # Refs: CI-RUNNER-KILLS. Record memory, disk and process counts every 30 s in the background (see
+      # tooling/ci-resource-sampler.sh). Diagnostic only; it never changes the job verdict.
+      - name: Start resource sampler (every 30 s, background)
+        run: bash tooling/ci-resource-sampler.sh start "$RUNNER_TEMP/cdx-resource-samples.log" 30
+
+      # Refs: Fix5-apport. Log the core-dump settings. kernel.core_pattern is the HOST's (it is not
+      # namespaced), and /proc/sys is read-only in this container, so the guard reports
+      # UNAVAILABLE and changes nothing here: in this job the only protection against one apport
+      # process per deliberate SIGSYS kill is the test helper's own PR_SET_DUMPABLE 0, which this
+      # job therefore proves (TestHelperNotDumpable, and no WCOREDUMP on any helper death).
+      - name: Core-dump settings (guard reports UNAVAILABLE in this container)
+        timeout-minutes: 1
+        run: bash tooling/ci-coredump-guard.sh start "$RUNNER_TEMP/cdx-coredump-guard.state"
+
+      # Refs: Fix5-apport (closes #397 LOW-2). Record every process before the quickstart and the
+      # go test runs, so the leak check after them can also flag a NEW survivor whatever its name.
+      - name: Pre-go-test process snapshot (for the leak check's before/after diff)
+        timeout-minutes: 1
+        run: bash tooling/ci-leak-check.sh snapshot "$RUNNER_TEMP/cdx-procs-before-go-test.txt"
+
+      - name: Run docs/quickstart.md as written, then corpus-golden, then ci.sh all-go
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SHA_INPUT: ${{ inputs.sha }}
+          PUSH_SHA: ${{ github.sha }}
+          # M6-S4 (ADR 0012, decision A4, criterion M6-X3): ./ci.sh all-go runs
+          # TestPublicSafetyGrep, whose external-denylist rule reads the private denylist from
+          # CDX_PUBLIC_SAFETY_DENYLIST (repository Actions secret of the same name).
+          # tooling/quickstart-run.sh starts all-go from a bare environment (env -i), so it
+          # forwards these two variables into the all-go run only, without putting the value on
+          # a command line or writing it to a file. The value is never echoed or printed.
+          # This workflow runs only on push to main and workflow_dispatch (never on
+          # pull_request, so never for a fork), and both events require the denylist: "1" makes
+          # the rule fail closed when the secret is missing, empty or holds no terms. The same
+          # expression as ci.yml is used, so a fork pull request would get "0" (built-in rules
+          # still run, external denylist SKIPPED, never counted as a denylist PASS).
+          CDX_PUBLIC_SAFETY_DENYLIST: ${{ secrets.CDX_PUBLIC_SAFETY_DENYLIST }}
+          CDX_PUBLIC_SAFETY_REQUIRE_DENYLIST: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '0' || '1' }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            # The pushed commit must be exactly what is checked out.
+            export QS_EXPECT_SHA="$PUSH_SHA"
+          elif [[ "$SHA_INPUT" =~ ^[0-9a-f]{40}$ ]]; then
+            export QS_EXPECT_SHA="$SHA_INPUT"
+          fi
+          # Print the commit first so it is the first thing in the log.
+          # safe.directory is scoped to this one workspace path (never `*`), in
+          # case the checkout is owned by a different user than root.
+          git -c "safe.directory=$GITHUB_WORKSPACE" rev-parse HEAD
+          # --install-harness-prereqs installs ss (iproute2) and gcc with libc6-dev
+          # AFTER the quickstart blocks have run: ci.sh corpus-golden and all-go
+          # need them, the quickstart does not.
+          # Note: no DPM_REGISTRY, JAVA_HOME, JAVA_TOOL_OPTIONS or Go PATH is set
+          # here. The script also starts the doc's blocks from `env -i`.
+          bash tooling/quickstart-run.sh --install-harness-prereqs
+
+      # Refs: CI-RUNNER-KILLS (Fix 5). Fail loudly, with a process table, if any *.test, cdx or
+      # test-temp binary survived the go test runs of ci.sh all-go inside the step above.
+      # Refs: Fix5-apport. With the snapshot it also fails on a new orphan of this (root) user whose
+      # parent chain reaches the container's init, or on a new crash reporter.
+      - name: Post-go-test leak check (no test process may survive go test)
+        if: success() || failure()
+        timeout-minutes: 1
+        run: bash tooling/ci-leak-check.sh "quickstart job, after quickstart-run.sh (ci.sh all-go)" "$RUNNER_TEMP/cdx-procs-before-go-test.txt"
+
+      # Refs: CI-RUNNER-KILLS. Always print the recorded samples, also when the run failed or was killed.
+      - name: Resource sampler report
+        if: always()
+        run: bash tooling/ci-resource-sampler.sh stop "$RUNNER_TEMP/cdx-resource-samples.log"
+
+      # Refs: CI-RUNNER-KILLS (Fix 5). Prints UNAVAILABLE in this container job (see the start step).
+      - name: Signal-sender trace report
+        if: always()
+        timeout-minutes: 3
+        run: bash tooling/ci-signal-trace.sh stop "$RUNNER_TEMP/cdx-jobinfo.txt"

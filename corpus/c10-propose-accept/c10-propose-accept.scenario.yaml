@@ -1,0 +1,57 @@
+# Corpus case C-10: propose, then accept.
+#
+# Alice (signatory) creates one Proposal and names Bob as its contract
+# observer. Bob, the controller of the consuming Accept, exercises it.
+# Accept archives the Proposal and creates the Agreement, signed by
+# both. Carol is a declared outsider and does not act.
+# Assertions (expect blocks, issue #292 slice 2) are checked by cdx test;
+# their expected outcomes come from docs/design/m2-test-runner-corpus.md.
+# Expected results live in the sibling normalized golden, not in this
+# file. The golden was checked against a live sandbox run with
+# `cdx test --golden`.
+# There is no fails step: negative cases (Alice cannot exercise Accept)
+# stay in the Daml Script test.
+#
+# The dars path is a dpm build output and is not committed.
+# `cdx test` runs dpm build in this directory first. If the archive
+# is missing after the build, cdx reports that the DAR is missing
+# after dpm build and tells you to check the path in this file.
+version: "1"
+name: c10-propose-accept
+dars:
+  - .daml/dist/c10-propose-accept-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: create-proposal
+    actAs:
+      - Alice
+    create:
+      template: "#c10-propose-accept:C10:Proposal"
+      args:
+        proposer: $Alice
+        accepter: $Bob
+        terms: "c10-terms"
+    expect:
+      authorizers:
+        exactly:
+          - Alice
+  - id: accept
+    actAs:
+      - Bob
+    exercise:
+      contract: "$create-proposal.created[C10:Proposal]"
+      choice: Accept
+      args: {}
+    expect:
+      visible:
+        Alice:
+          - "C10:Agreement"
+      not_visible:
+        Carol:
+          - "C10:Agreement"
+      authorizers:
+        exactly:
+          - Bob

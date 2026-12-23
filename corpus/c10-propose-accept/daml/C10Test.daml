@@ -1,0 +1,64 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Daml Script sanity test for corpus case C-10 (propose-accept workflow).
+-- Role: checks Active Contract Set (ACS) state at Proposal create, Proposal archival, and Agreement create.
+-- Absence: Script cannot inspect Accept exercise or archival informees (which parties the ledger records as seeing an event); cdx test and the golden next to the scenario file check those.
+module C10Test where
+
+import Daml.Script
+import DA.Assert
+import DA.Optional (isNone)
+import qualified C10
+
+-- | proposeAcceptVisibility checks bilateral consent enforcement and ACS visibility across Proposal and Agreement.
+-- Result: Script () finishing when all ACS and authorization checks pass.
+proposeAcceptVisibility : Script ()
+proposeAcceptVisibility = do
+  -- alice is proposer; Party identifier e.g. "Alice::...". Valid party; creates Proposal and co-signs Agreement.
+  alice <- allocateParty "Alice"
+  -- bob is accepter; Party identifier e.g. "Bob::...". Valid party; exercises Accept and co-signs Agreement.
+  bob <- allocateParty "Bob"
+  -- carol is outsider; Party identifier e.g. "Carol::...". Valid party; isolated from Proposal and Agreement.
+  carol <- allocateParty "Carol"
+  -- Negative boundary: alice cannot create bilateral Agreement without bob's consent.
+  submitMustFail alice do
+    createCmd C10.Agreement with
+      proposer = alice
+      accepter = bob
+      terms = "c10-terms"
+  -- propCid identifies the active Proposal; ContractId visible to alice and bob until Accept runs.
+  propCid <- alice `submit` createCmd C10.Proposal with
+    proposer = alice
+    accepter = bob
+    terms = "c10-terms"
+  -- aliceProp verifies alice sees Proposal in ACS; expected Some.
+  Some aliceProp <- queryContractId alice propCid
+  aliceProp.terms === "c10-terms"
+  -- bobProp verifies accepter bob sees Proposal in ACS; expected Some.
+  Some bobProp <- queryContractId bob propCid
+  bobProp.proposer === alice
+  -- carolProp verifies outsider carol sees no Proposal in ACS; expected None.
+  carolProp <- queryContractId carol propCid
+  assertMsg "Outsider must not see Proposal" (isNone carolProp)
+  -- Negative boundary: proposer alice cannot exercise Accept because accepter bob controls it.
+  submitMustFail alice do
+    exerciseCmd propCid C10.Accept
+  -- agrCid identifies Agreement created by bob exercising Accept; active bilateral ContractId.
+  agrCid <- bob `submit` exerciseCmd propCid C10.Accept
+  -- alicePropAfter verifies Proposal is archived in alice's ACS; expected None.
+  alicePropAfter <- queryContractId alice propCid
+  assertMsg "Accepted Proposal must be absent for alice" (isNone alicePropAfter)
+  -- bobPropAfter verifies Proposal is archived in bob's ACS; expected None.
+  bobPropAfter <- queryContractId bob propCid
+  assertMsg "Accepted Proposal must be absent for bob" (isNone bobPropAfter)
+  -- aliceAgr verifies alice sees resulting Agreement in ACS; expected Some.
+  Some aliceAgr <- queryContractId alice agrCid
+  aliceAgr.terms === "c10-terms"
+  -- bobAgr verifies bob sees resulting Agreement in ACS; expected Some.
+  Some bobAgr <- queryContractId bob agrCid
+  bobAgr.proposer === alice
+  -- carolAgr verifies outsider carol sees no Agreement in ACS; expected None.
+  carolAgr <- queryContractId carol agrCid
+  assertMsg "Outsider must not see Agreement" (isNone carolAgr)
+  pure ()

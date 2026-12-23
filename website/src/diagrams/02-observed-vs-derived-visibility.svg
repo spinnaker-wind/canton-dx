@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" role="img" aria-labelledby="svg2-title svg2-desc">
+  <title id="svg2-title">Observed view versus derived view in cdx matrix and fail-closed disagreement handling</title>
+  <desc id="svg2-desc">cdx compares two independent views of every committed step: the observed view from each party's own read-only ledger user, and the derived view from the prepared transaction's declared fields. Negative assertions require both views to agree. Disagreements are marked with an asterisk and fail closed rather than silently passing.</desc>
+  <style>
+    .bg { fill: var(--cdx-surface-raised, #ffffff); stroke: var(--cdx-border, #cfd6e0); }
+    .box { fill: var(--cdx-surface, #f4f6fa); stroke: var(--cdx-border, #cfd6e0); stroke-width: 1.25; }
+    .box-accent { fill: var(--cdx-accent-soft, #e8f0fe); stroke: var(--cdx-accent-border, #4a78d1); stroke-width: 1.5; }
+    .box-ok { fill: var(--cdx-ok-soft, #eafaf1); stroke: var(--cdx-ok-border, #2e8b57); stroke-width: 1.5; }
+    .box-warn { fill: var(--cdx-warn-soft, #fef9e7); stroke: var(--cdx-warn-border, #c98a12); stroke-width: 1.75; }
+    .title { fill: var(--cdx-ink, #111827); font: 700 14px ui-sans-serif, system-ui, sans-serif; }
+    .mono { fill: var(--cdx-ink, #111827); font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .sub { fill: var(--cdx-ink-secondary, #475467); font: 500 12px ui-sans-serif, system-ui, sans-serif; }
+    .ok-txt { fill: var(--cdx-ok-ink, #166534); font: 700 13px ui-sans-serif, system-ui, sans-serif; }
+    .warn-txt { fill: var(--cdx-warn-ink, #8a5600); font: 700 13px ui-sans-serif, system-ui, sans-serif; }
+    .accent-txt { fill: var(--cdx-accent, #1d4ed8); font: 700 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .line { stroke: var(--cdx-border-strong, #8896ab); stroke-width: 1.75; fill: none; }
+    .head { fill: var(--cdx-border-strong, #8896ab); }
+  </style>
+
+  <rect class="bg" x="1" y="1" width="878" height="338" rx="12" />
+
+  <!-- LEFT TOP: Observed View -->
+  <rect class="box" x="24" y="24" width="300" height="132" rx="10" />
+  <text class="accent-txt" x="42" y="48">1. OBSERVED VIEW (cdx matrix)</text>
+  <text class="title" x="42" y="72">What each party actually read</text>
+  <text class="sub" x="42" y="96">One read-only user per party reads the</text>
+  <text class="sub" x="42" y="114">committed ledger. Incomplete reads are</text>
+  <text class="sub" x="42" y="132">refused — never reported as "not visible".</text>
+
+  <!-- LEFT BOTTOM: Derived View -->
+  <rect class="box" x="24" y="182" width="300" height="132" rx="10" />
+  <text class="accent-txt" x="42" y="206">2. DERIVED VIEW (cdx matrix --derived)</text>
+  <text class="title" x="42" y="230">What the ledger model predicts</text>
+  <text class="sub" x="42" y="254">Prepared transaction (never submitted):</text>
+  <text class="sub" x="42" y="272">signatories, stakeholders, actors, choice</text>
+  <text class="sub" x="42" y="290">observers, and key maintainers.</text>
+
+  <!-- Connectors to Center -->
+  <path class="line" d="M 324 90 L 365 90 L 365 148 L 386 148" />
+  <polygon class="head" points="392,148 382,143 382,153" />
+  <path class="line" d="M 324 248 L 365 248 L 365 190 L 386 190" />
+  <polygon class="head" points="392,190 382,185 382,195" />
+
+  <!-- CENTER: Compare -->
+  <rect class="box-accent" x="394" y="110" width="168" height="118" rx="10" />
+  <text class="title" x="478" y="142" text-anchor="middle">Cross-check</text>
+  <text class="sub" x="478" y="164" text-anchor="middle">Every (step, template,</text>
+  <text class="sub" x="478" y="182" text-anchor="middle">party) cell is checked</text>
+  <text class="mono" x="478" y="206" text-anchor="middle">observed == derived?</text>
+
+  <!-- Connectors to Outcomes -->
+  <path class="line" d="M 562 148 L 594 148 L 594 90 L 614 90" />
+  <polygon class="head" points="620,90 610,85 610,95" />
+  <path class="line" d="M 562 190 L 594 190 L 594 248 L 614 248" />
+  <polygon class="head" points="620,248 610,243 610,253" />
+
+  <!-- RIGHT TOP: Agree -->
+  <rect class="box-ok" x="622" y="24" width="234" height="132" rx="10" />
+  <text class="ok-txt" x="640" y="52">✓ Views agree</text>
+  <text class="sub" x="640" y="76">Both confirm party did not see</text>
+  <text class="sub" x="640" y="94">the template (or both saw it).</text>
+  <text class="mono" x="640" y="120">not_visible / never → pass</text>
+  <text class="mono" x="640" y="138">cdx matrix → exit 0</text>
+
+  <!-- RIGHT BOTTOM: Disagree -->
+  <rect class="box-warn" x="622" y="182" width="234" height="132" rx="10" />
+  <text class="warn-txt" x="640" y="210">⚠ Views disagree (*)</text>
+  <text class="sub" x="640" y="234">Cell marked * and listed under</text>
+  <text class="sub" x="640" y="252">table as DERIVED-MISMATCH.</text>
+  <text class="mono" x="640" y="278">cdx test → exit 6 (inconclusive)</text>
+  <text class="mono" x="640" y="296">cdx matrix → exit 1 (fail-closed)</text>
+</svg>

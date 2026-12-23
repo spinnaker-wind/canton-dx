@@ -1,0 +1,121 @@
+import { defineConfig } from 'astro/config';
+import starlight from '@astrojs/starlight';
+
+export default defineConfig({
+  site: 'https://spinnaker-wind.github.io',
+  base: '/canton-dx',
+  outDir: './dist',
+  integrations: [
+    starlight({
+      title: 'canton-dx',
+      description: 'Catch Daml privacy bugs before your contracts ship.',
+      customCss: [
+        './src/styles/tokens.css',
+        './src/styles/custom.css',
+      ],
+      components: {
+        Footer: './src/components/Footer.astro',
+        PageTitle: './src/components/PageTitle.astro',
+      },
+      tableOfContents: {
+        minHeadingLevel: 2,
+        maxHeadingLevel: 3,
+      },
+      pagination: true,
+      sidebar: [
+        {
+          label: 'Start Here',
+          items: [
+            { label: 'Overview', link: '/' },
+            { label: 'Two-minute tour', slug: 'docs/tour' },
+            { label: 'Installation', slug: 'docs/installation' },
+            { label: 'Quickstart', slug: 'docs/quickstart' },
+            { label: 'About canton-dx', slug: 'docs/about' },
+          ],
+        },
+        {
+          label: 'Tutorials',
+          items: [
+            { label: 'Tutorials overview', slug: 'docs/tutorials' },
+            { label: '1. First privacy scenario', slug: 'docs/tutorials/01-first-privacy-scenario' },
+            { label: '2. Catch a privacy leak', slug: 'docs/tutorials/02-catch-a-privacy-leak' },
+            { label: '3. Debug a failing run', slug: 'docs/tutorials/03-debug-a-failing-run' },
+          ],
+        },
+        {
+          label: 'How-To Guides',
+          items: [
+            { label: 'How-to overview', slug: 'docs/how-to' },
+            { label: 'Test Daml contract visibility', slug: 'docs/how-to/test-daml-contract-visibility' },
+            { label: 'Start a new project', slug: 'docs/how-to/new-project' },
+            { label: 'Run cdx in CI', slug: 'docs/how-to/run-in-ci' },
+            { label: 'Dry-run a single step', slug: 'docs/how-to/dry-run-a-step' },
+            { label: 'Explain a ledger error', slug: 'docs/how-to/explain-an-error' },
+            { label: 'Connect an MCP client', slug: 'docs/how-to/mcp-client' },
+            { label: 'Coming from EVM & Foundry', slug: 'docs/how-to/coming-from-evm-foundry' },
+            { label: 'Add a corpus case', slug: 'docs/how-to/corpus-cases' },
+            { label: 'Build release archives', slug: 'docs/how-to/release-workflow' },
+            { label: 'Cookbook', slug: 'docs/cookbook' },
+          ],
+        },
+        {
+          label: 'Concepts',
+          items: [
+            { label: 'Concepts overview', slug: 'docs/concepts' },
+            { label: 'How cdx decides visibility', slug: 'docs/concepts/how-cdx-decides-visibility' },
+            { label: 'What cdx does not claim', slug: 'docs/what-cdx-does-not-claim' },
+            { label: 'dpm trace interop', slug: 'docs/dpm-trace-interop' },
+            { label: 'CI process hardening', slug: 'docs/ci-process-hardening' },
+          ],
+        },
+        {
+          label: 'Reference',
+          items: [
+            { label: 'Reference overview', slug: 'docs/reference' },
+            { label: 'Cheat sheet', slug: 'docs/reference/cheat-sheet' },
+            { label: 'CLI reference', slug: 'docs/reference/cli' },
+            { label: 'Scenario file format', slug: 'docs/scenario-format' },
+            { label: 'cdx test exit codes', slug: 'docs/cdx-test-exit-codes' },
+            { label: 'cdx matrix', slug: 'docs/cdx-matrix' },
+            { label: 'cdx new', slug: 'docs/cdx-new' },
+            { label: 'cdx dry-run', slug: 'docs/cdx-dry-run' },
+            { label: 'cdx explain', slug: 'docs/cdx-explain' },
+            { label: 'MCP server', slug: 'docs/mcp' },
+            { label: 'MCP tools reference', slug: 'docs/reference/mcp-tools' },
+            { label: 'Schema reference', slug: 'docs/reference/schemas' },
+            { label: 'Error catalog', slug: 'docs/reference/error-catalog' },
+            { label: 'Error catalog notes', slug: 'docs/error-catalog' },
+            { label: 'Output paths', slug: 'docs/output-paths' },
+            { label: 'Glossary', slug: 'docs/reference/glossary' },
+            { label: 'Troubleshooting', slug: 'docs/troubleshooting' },
+            { label: 'FAQ', slug: 'docs/faq' },
+          ],
+        },
+        {
+          label: 'Examples',
+          items: [
+            { label: 'Examples overview', slug: 'examples' },
+            { label: 'Vault starter privacy', slug: 'examples/vault-starter-privacy' },
+            { label: 'Conformance corpus', slug: 'corpus' },
+            { label: 'C-01: Create observers', slug: 'corpus/c01-create-observers' },
+            { label: 'C-02: Choice observers', slug: 'corpus/c02-choice-observers' },
+            { label: 'C-03: Nested create', slug: 'corpus/c03-nested-create' },
+            { label: 'C-04: Fetch visibility', slug: 'corpus/c04-fetch-visibility' },
+            { label: 'C-10: Propose-accept', slug: 'corpus/c10-propose-accept' },
+          ],
+        },
+        {
+          label: 'Project & Contributing',
+          items: [
+            { label: 'Documentation index', slug: 'docs' },
+            { label: 'Distribution', slug: 'docs/distribution' },
+            { label: 'Upstream watch', slug: 'docs/upstream-watch' },
+            { label: 'Contributing', slug: 'contributing' },
+            { label: 'Security', slug: 'security' },
+            { label: 'Changelog', slug: 'changelog' },
+          ],
+        },
+      ],
+    }),
+  ],
+});

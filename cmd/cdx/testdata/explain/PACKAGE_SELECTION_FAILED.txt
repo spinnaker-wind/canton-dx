@@ -1,0 +1,23 @@
+PACKAGE_SELECTION_FAILED
+category: environment
+canton category: InvalidGivenCurrentSystemStateOther (9, gRPC FAILED_PRECONDITION)
+
+summary:
+  No usable set of vetted package versions exists for the submitters and
+  informees.
+
+cause:
+  Topology-aware package selection could not choose package versions that
+  every submitting and informee participant has vetted, so the command cannot
+  be prepared. The usual cause is a package or version that is not vetted on
+  one of the participants involved.
+
+remediation:
+  1. Upload the DAR that holds the package to every participant involved and
+     confirm that it is vetted there.
+  2. Check that the command's package name, or package id, matches a version
+     that all of those participants have vetted.
+  3. Read the full error text for the package names involved.
+
+docs: https://docs.canton.network/appdev/reference/error-codes
+source: https://github.com/digital-asset/canton/blob/v3.7.4/community/ledger/ledger-api-core/src/main/scala/com/digitalasset/canton/ledger/error/groups/CommandExecutionErrors.scala

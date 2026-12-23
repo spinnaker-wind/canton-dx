@@ -1,0 +1,76 @@
+# G4 callee list for cmd/cdx/mcpcmd.go (docs/design/m4-mcp-readonly.md sections
+# 13 and 20.7.4). Guard-allowlist file: every identifier that mcpcmd.go uses and
+# that is declared in another package or in another file of package main, plus
+# its imports, as go/types resolves them (so a renamed or dot import does not
+# hide one). The module path is left out. Line forms:
+#   import <path>     an import; "import _ <path>" is a blank import (only
+#                     internal/earlyenv may be one)
+#   call <name>       a function or method, as types.Func.FullName prints it
+#   var <pkg>.<Name>  a package-level variable
+#   const <pkg>.<Name>  a package-level constant
+#   type <pkg>.<Name> a named type
+#   main <name>       an identifier of another file of package main (the
+#                     helpers parseFlags and emit); a call such as runTestCmd
+#                     would be a new line here and a review point
+# This is a separate file from calls.txt because TestG2Calls compares calls.txt
+# with the callees of the guarded packages only. Names that the guard denies
+# (fmt.Print*, the flag package's globals, the builtins print and println) and
+# imports that it bans (os, os/exec, net, net/http, internal/lifecycle,
+# internal/backend, internal/runner, internal/ledger, ...) fail even when
+# listed. Regenerate only by copying the "expected file body" a failing
+# TestG4Calls prints, after reviewing each changed line. The independent security reviewer reads changes
+# in full.
+call (*flag.FlagSet).Func
+call (*internal/mcppolicy.Narrowing).NeedsReader
+call (*internal/mcppolicy.Narrowing).Reader
+call context.Background
+call errors.Is
+call errors.New
+call flag.NewFlagSet
+call fmt.Fprintln
+call internal/confine.Apply
+call internal/mcpfs.Open
+call internal/mcppolicy.Load
+call internal/mcppolicy.SplitPath
+call internal/mcpserver.Run
+const flag.ContinueOnError
+const internal/claims.Scope
+const internal/confine.Confined
+const internal/confine.Unavailable
+const internal/confine.Unsupported
+const internal/exitcode.Environment
+const internal/exitcode.Internal
+const internal/exitcode.InvalidInput
+const internal/mcpserver.LineV1
+const internal/mcpserver.LineV11
+const internal/mcpserver.LineV2
+const internal/mcpserver.LineV3
+const internal/mcpserver.LineV5
+const internal/mcpserver.LineV7
+const internal/mcpserver.LineV8
+const internal/mcpserver.LineV9
+import _ internal/earlyenv
+import context
+import errors
+import flag
+import fmt
+import internal/claims
+import internal/confine
+import internal/exitcode
+import internal/mcpfs
+import internal/mcppolicy
+import internal/mcpserver
+import io
+main emit
+main parseFlags
+type internal/exitcode.Code
+type internal/mcppolicy.Narrowing
+type internal/mcpserver.Host
+type io.Writer
+var flag.ErrHelp
+var internal/mcpfs.ErrWorkspaceMissing
+var internal/mcpfs.ErrWorkspaceNotDir
+var internal/mcpfs.ErrWorkspaceRelative
+var internal/mcpfs.ErrWorkspaceRoot
+var internal/mcpfs.SafeReader
+var internal/mcppolicy.ErrRejected

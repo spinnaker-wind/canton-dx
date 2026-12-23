@@ -1,0 +1,31 @@
+# Corpus case C-12: observer rights guard (design note rows C12-1, C12-2; D-5).
+# Run as is, every reader holds exactly CanReadAs(party) and the run
+# passes (C12-2). corpus-golden runs it a second time with
+# --plant-any-party-reader Carol: Carol's reader is granted
+# CanReadAsAnyParty and cdx must refuse to observe (exit 5,
+# OBSERVER-RIGHTS) before any read (C12-1).
+# The dars path is a dpm build output and is not committed.
+version: "1"
+name: c12-any-party-reader
+dars:
+  - .daml/dist/c12-any-party-reader-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: create-note
+    actAs:
+      - Alice
+    create:
+      template: "#c12-any-party-reader:C12:Note"
+      args:
+        owner: $Alice
+        reader: $Bob
+    expect:
+      visible:
+        Bob:
+          - "C12:Note"
+      not_visible:
+        Carol:
+          - "C12:Note"

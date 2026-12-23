@@ -1,0 +1,1 @@
+{"updates":[{"update":{"Transaction":{"value":{"updateId":"update-5","offset":5,"events":[]}}}},{"update":{"OffsetCheckpoint":{"value":{"offset":6,"synchronizerTimes":[]}}}}],"lowestPageOffsetExclusive":4,"highestPageOffsetInclusive":6,"nextPageToken":"page-token-2"}

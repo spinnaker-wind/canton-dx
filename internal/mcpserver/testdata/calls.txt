@@ -1,0 +1,147 @@
+# G2 callee list (docs/design/m4-mcp-readonly.md section 13). Guard-allowlist
+# file: every function, method or function variable outside the guarded
+# packages (./internal/mcp...) that the non-test code of each guarded package
+# calls or references, in go/types FullName form.
+# Line format since M4-S4 commit 1 (per-package records, #348 MEDIUM-1):
+#   call <package> <name>   a function, method, or function variable
+#   var <package> <name>    a package-level variable that is not a function
+# where <package> is the guarded package path below internal/ (mcpfs, mcptools).
+# "call <package> (local-iface).<Name>" lines are methods of interfaces
+# declared in a guarded package. A standard-library name must also be on the
+# read-only allowlist in guard_g2_test.go; denied names fail even if listed.
+# Regenerate only by copying the "expected file body" a failing TestG2Calls
+# prints, after reviewing each changed line. The independent security reviewer reads changes in full.
+call mcpfs (io/fs.FileInfo).IsDir
+call mcpfs errors.Is
+call mcpfs errors.New
+call mcpfs github.com/spinnaker-wind/canton-dx/internal/safeio.ReadFileNoHardLink
+call mcpfs os.SameFile
+call mcpfs os.Stat
+call mcpfs path/filepath.Clean
+call mcpfs path/filepath.Dir
+call mcpfs path/filepath.IsAbs
+call mcpfs strings.HasPrefix
+call mcpfs strings.Split
+call mcppolicy (*encoding/json.Decoder).Token
+call mcppolicy (*encoding/json.Decoder).UseNumber
+call mcppolicy bytes.NewReader
+call mcppolicy encoding/json.NewDecoder
+call mcppolicy encoding/json.Unmarshal
+call mcppolicy errors.Is
+call mcppolicy errors.New
+call mcppolicy path/filepath.Clean
+call mcppolicy path/filepath.Dir
+call mcppolicy path/filepath.IsAbs
+call mcppolicy strings.HasPrefix
+call mcppolicy strings.TrimPrefix
+call mcppolicy strings.TrimSpace
+call mcpserver (*encoding/json.Decoder).Token
+call mcpserver (*github.com/modelcontextprotocol/go-sdk/mcp.Server).AddReceivingMiddleware
+call mcpserver (*github.com/modelcontextprotocol/go-sdk/mcp.Server).AddTool
+call mcpserver (*github.com/modelcontextprotocol/go-sdk/mcp.Server).Run
+call mcpserver (context.Context).Done
+call mcpserver (context.Context).Err
+call mcpserver (error).Error
+call mcpserver bytes.NewReader
+call mcpserver context.WithTimeout
+call mcpserver encoding/json.Marshal
+call mcpserver encoding/json.NewDecoder
+call mcpserver encoding/json.Unmarshal
+call mcpserver github.com/modelcontextprotocol/go-sdk/mcp.NewServer
+call mcpserver log/slog.New
+call mcpserver os.LookupEnv
+call mcpserver strings.Contains
+call mcptools (*github.com/spinnaker-wind/canton-dx/internal/errcatalog.Catalog).Lookup
+call mcptools (*regexp.Regexp).FindStringSubmatch
+call mcptools (*regexp.Regexp).MatchString
+call mcptools (*strings.Replacer).Replace
+call mcptools (embed.FS).ReadFile
+call mcptools (github.com/spinnaker-wind/canton-dx/internal/scenario.Secrets).Len
+call mcptools (github.com/spinnaker-wind/canton-dx/internal/scenario.YAMLLoader).Parse
+call mcptools (local-iface).SetTruncated
+call mcptools (local-iface).TruncatableLists
+call mcptools (reflect.StructField).IsExported
+call mcptools (reflect.StructTag).Get
+call mcptools (reflect.StructTag).Lookup
+call mcptools (reflect.Type).Field
+call mcptools (reflect.Type).Name
+call mcptools (reflect.Type).NumField
+call mcptools (reflect.Value).Elem
+call mcptools (reflect.Value).Field
+call mcptools (reflect.Value).Index
+call mcptools (reflect.Value).IsNil
+call mcptools (reflect.Value).IsZero
+call mcptools (reflect.Value).Kind
+call mcptools (reflect.Value).Len
+call mcptools (reflect.Value).Type
+call mcptools crypto/sha256.Sum256
+call mcptools encoding/hex.EncodeToString
+call mcptools encoding/json.Marshal
+call mcptools encoding/json.Unmarshal
+call mcptools errors.As
+call mcptools errors.Is
+call mcptools errors.Join
+call mcptools errors.New
+call mcptools github.com/spinnaker-wind/canton-dx/internal/artifact.Read
+call mcptools github.com/spinnaker-wind/canton-dx/internal/errcatalog.Embedded
+call mcptools github.com/spinnaker-wind/canton-dx/internal/errcatalog.NormalizeCode
+call mcptools github.com/spinnaker-wind/canton-dx/internal/sanitize.String
+call mcptools github.com/spinnaker-wind/canton-dx/internal/scaffold.Render
+call mcptools github.com/spinnaker-wind/canton-dx/internal/scaffold.ValidateName
+call mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ValidateStatic
+call mcptools reflect.ValueOf
+call mcptools regexp.MustCompile
+call mcptools slices.Contains
+call mcptools sort.SliceStable
+call mcptools strconv.Atoi
+call mcptools strconv.Itoa
+call mcptools strings.Contains
+call mcptools strings.Cut
+call mcptools strings.HasPrefix
+call mcptools strings.NewReplacer
+call mcptools strings.Split
+call mcptools strings.ToLower
+call mcptools unicode/utf8.RuneCountInString
+var mcpfs github.com/spinnaker-wind/canton-dx/internal/safeio.ErrRefused
+var mcpfs github.com/spinnaker-wind/canton-dx/internal/safeio.ErrTooLarge
+var mcpfs os.ErrNotExist
+var mcppolicy io.EOF
+var mcpserver github.com/spinnaker-wind/canton-dx/internal/version.Version
+var mcpserver io.EOF
+var mcpserver log/slog.DiscardHandler
+var mcptools github.com/spinnaker-wind/canton-dx/internal/artifact.ErrReadLimit
+var mcptools github.com/spinnaker-wind/canton-dx/internal/artifact.ErrReadParse
+var mcptools github.com/spinnaker-wind/canton-dx/internal/artifact.ErrReadSchema
+var mcptools github.com/spinnaker-wind/canton-dx/internal/artifact.ErrReadTooLarge
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scaffold.ErrInvalidName
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scaffold.ErrUnknownTemplate
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scaffold.Templates
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrAlias
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrAnchor
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrDanglingRef
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrDuplicateKey
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrDuplicateParty
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrDuplicateStep
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrEmptyActAs
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrEmptyParty
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrEmptyScenario
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrEncoding
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrExplicitTag
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrInvalidAssertion
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrInvalidStep
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrInvalidUser
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrInvalidValue
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrMergeKey
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrMultipleDocuments
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrNoSteps
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrSecretHash
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrStepAction
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrTooDeep
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrTooManyDARs
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrTooManyNodes
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrUnknownField
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrUnknownParty
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrUnknownUser
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrUnparsable
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrUnsafeDARPath
+var mcptools github.com/spinnaker-wind/canton-dx/internal/scenario.ErrUnsupported

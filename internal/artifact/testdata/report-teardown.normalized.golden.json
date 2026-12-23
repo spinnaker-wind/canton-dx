@@ -1,0 +1,77 @@
+{
+  "schema": "cdx.report.v1",
+  "sensitivity": "cross-party",
+  "teardown": "LOOPBACK-VIOLATION",
+  "meta": {
+    "backend": "sandbox",
+    "tier": "T2",
+    "evidenceClass": "observed+derived",
+    "readInterval": {
+      "before": "$read.before",
+      "after": "$read.after"
+    },
+    "claimsScope": "Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit."
+  },
+  "parties": {
+    "Alice": "Alice",
+    "Bob": "Bob"
+  },
+  "steps": [
+    {
+      "id": "issue",
+      "status": "ok",
+      "updateId": "$issue.update",
+      "normalizedTree": {
+        "contractId": "$issue.Iou#1",
+        "template": "Iou"
+      },
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob"
+        ],
+        "witnesses": [
+          "Alice"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$issue.Iou#1"
+              }
+            ],
+            "offset": "$issue.Alice.offset"
+          },
+          "Bob": {
+            "offset": "$issue.Bob.offset"
+          }
+        }
+      },
+      "diff": {
+        "created": [
+          {
+            "contractId": "$issue.Iou#1",
+            "template": "Iou"
+          }
+        ]
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "visible-alice",
+      "outcome": "pass",
+      "evidence": {
+        "party": "Alice"
+      },
+      "location": "scenarios/iou.scenario.yaml:10"
+    },
+    {
+      "id": "not-visible-bob",
+      "outcome": "inconclusive",
+      "reason": "UNVERIFIED-SEMANTICS:C-08"
+    }
+  ]
+}

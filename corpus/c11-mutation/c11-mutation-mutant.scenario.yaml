@@ -1,0 +1,30 @@
+# Corpus case C-11 MUTANT (failing twin): design note row C11-2.
+# One observer (Carol) is added with the same DAR, so the not_visible
+# claim below MUST fail (OBSERVED-PRESENT, exit 1): the assertions bite.
+# The dars path is a dpm build output and is not committed.
+version: "1"
+name: c11-mutation-mutant
+dars:
+  - .daml/dist/c11-mutation-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: create-guarded
+    actAs:
+      - Alice
+    create:
+      template: "#c11-mutation:C11:Guarded"
+      args:
+        owner: $Alice
+        watchers:
+          - $Bob
+          - $Carol
+    expect:
+      visible:
+        Bob:
+          - "C11:Guarded"
+      not_visible:
+        Carol:
+          - "C11:Guarded"

@@ -1,0 +1,47 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Daml Script sanity test for corpus case C-01 (create with observers).
+-- Role: checks Active Contract Set (ACS) visibility and signatory authorization.
+-- Absence: checks ACS reads only; transaction informee trees (which parties the ledger records as seeing the event) are checked by cdx test and the golden next to the scenario file.
+module C01Test where
+
+import Daml.Script
+import DA.Assert
+import DA.Optional (isNone)
+import qualified C01
+
+-- | createVisibility checks owner and reader see ObservedNote while outsider carol does not, and reader alone cannot create.
+-- Result: Script () finishing when all ACS assertions pass; fails on mismatch.
+createVisibility : Script ()
+createVisibility = do
+  -- alice is the signatory party; Party identifier e.g. "Alice::...". Allocated party; authorizes creation.
+  alice <- allocateParty "Alice"
+  -- bob is the contract observer; Party identifier e.g. "Bob::...". Allocated party; tests observer read access.
+  bob <- allocateParty "Bob"
+  -- carol is the outsider; Party identifier e.g. "Carol::...". Allocated party; tests non-stakeholder isolation.
+  carol <- allocateParty "Carol"
+  -- Negative boundary: contract observer bob lacks signatory authority so create must fail.
+  submitMustFail bob do
+    createCmd C01.ObservedNote with
+      owner = alice
+      reader = bob
+      label = "c01-note"
+  -- noteCid identifies the created ObservedNote; active ContractId queried by each party.
+  noteCid <- alice `submit` createCmd C01.ObservedNote with
+    owner = alice
+    reader = bob
+    label = "c01-note"
+  -- aliceView holds alice's query result; Optional ObservedNote, expected Some. Proves signatory sees create.
+  Some aliceView <- queryContractId alice noteCid
+  aliceView.label === "c01-note"
+  -- bobView holds bob's query result; Optional ObservedNote, expected Some. Proves observer sees create.
+  Some bobView <- queryContractId bob noteCid
+  bobView.owner === alice
+  -- carolView holds carol's query result; Optional ObservedNote, expected None. Proves outsider isolation.
+  carolView <- queryContractId carol noteCid
+  assertMsg "Carol must not see ObservedNote" (isNone carolView)
+  -- carolNotes holds ObservedNote contracts visible to carol; empty list expected. Guards against list leaks.
+  carolNotes <- query @C01.ObservedNote carol
+  length carolNotes === 0
+  pure ()

@@ -1,0 +1,29 @@
+# Binaries and build output
+/cdx
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+
+# Local tool and SDK state
+.dpm/
+.cdx/
+.daml/
+# Sandbox logs that dpm test and cdx test write under each corpus case.
+corpus/*/log/
+
+# Local env files (names and comments live in .env.example only)
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+
+# Never ignore go.sum.
+!go.sum

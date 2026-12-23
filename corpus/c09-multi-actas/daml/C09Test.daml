@@ -1,0 +1,16 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+module C09Test where
+
+import Daml.Script
+import qualified C09
+
+multiActAs : Script ()
+multiActAs = do
+  alice <- allocateParty "Alice"
+  bob <- allocateParty "Bob"
+  submitMustFail alice do createCmd C09.Joint with a = alice; b = bob
+  cid <- submit (actAs alice <> actAs bob) do createCmd C09.Joint with a = alice; b = bob
+  submitMustFail bob do exerciseCmd cid C09.Both
+  submit (actAs alice <> actAs bob) do exerciseCmd cid C09.Both

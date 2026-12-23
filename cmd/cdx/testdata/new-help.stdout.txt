@@ -1,0 +1,31 @@
+usage: cdx new [--template basic|multi-party] [--no-git] NAME
+
+Create the directory NAME in the current directory and write a new Daml
+project into it from a template built into cdx: daml.yaml (pinned to the
+Daml SDK this cdx targets), a Daml model, a Daml Script test, a scenario
+with visibility and authorizer assertions, a README and a .gitignore.
+
+NAME is 1 to 64 characters: lowercase letters, digits and single
+hyphens, starting with a letter, and every part after a hyphen starting
+with a letter (for example "my-project"). It is also the Daml package
+name. cdx new never writes into anything that already exists: if NAME
+exists as a file, a directory (even an empty one) or a symbolic link, it
+exits 4 and changes nothing. If writing fails part way, everything this
+run created is removed again.
+
+cdx new runs no other program and never runs git.
+
+Exit codes: 0 created; 4 invalid input (bad or taken name, unknown
+template or option); 2 environment (the directory cannot be written); 10
+internal error.
+
+Examples:
+  cdx new my-project
+  cdx new --template multi-party my-workflow
+
+Flags:
+  --template string   project template: basic or multi-party (default "basic")
+  --no-git            accepted and ignored: cdx new never runs git init
+  -h, --help          show this help
+
+@SCOPE@

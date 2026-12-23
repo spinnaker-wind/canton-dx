@@ -1,0 +1,191 @@
+{
+  "schema": "cdx.report.v1",
+  "sensitivity": "cross-party",
+  "meta": {
+    "backend": "sandbox",
+    "tier": "T2",
+    "evidenceClass": "observed",
+    "readInterval": {
+      "before": "$read.before",
+      "after": "$read.after"
+    },
+    "claimsScope": "Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit."
+  },
+  "parties": {
+    "Alice": "Alice",
+    "Bob": "Bob",
+    "Carol": "Carol"
+  },
+  "steps": [
+    {
+      "id": "create-proposal",
+      "status": "ok",
+      "updateId": "$create-proposal.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob"
+        ],
+        "witnesses": [
+          "Alice",
+          "Bob"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-proposal.Proposal#1",
+                "template": "C10:Proposal"
+              }
+            ],
+            "offset": "$create-proposal.Alice.offset"
+          },
+          "Bob": {
+            "events": [
+              {
+                "contractId": "$create-proposal.Proposal#1",
+                "template": "C10:Proposal"
+              }
+            ],
+            "offset": "$create-proposal.Alice.offset"
+          },
+          "Carol": {
+            "offset": "$create-proposal.Alice.offset"
+          }
+        }
+      },
+      "diff": {
+        "created": [
+          {
+            "contractId": "$create-proposal.Proposal#1",
+            "template": "C10:Proposal"
+          }
+        ]
+      }
+    },
+    {
+      "id": "accept",
+      "status": "ok",
+      "updateId": "$accept.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob"
+        ],
+        "witnesses": [
+          "Alice",
+          "Bob"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-proposal.Proposal#1",
+                "template": "C10:Proposal"
+              },
+              {
+                "contractId": "$accept.Agreement#1",
+                "template": "C10:Agreement"
+              }
+            ],
+            "offset": "$read.after"
+          },
+          "Bob": {
+            "events": [
+              {
+                "contractId": "$create-proposal.Proposal#1",
+                "template": "C10:Proposal"
+              },
+              {
+                "contractId": "$accept.Agreement#1",
+                "template": "C10:Agreement"
+              }
+            ],
+            "offset": "$read.after"
+          },
+          "Carol": {
+            "offset": "$read.after"
+          }
+        }
+      },
+      "diff": {
+        "created": [
+          {
+            "contractId": "$accept.Agreement#1",
+            "template": "C10:Agreement"
+          }
+        ],
+        "archived": [
+          {
+            "contractId": "$create-proposal.Proposal#1",
+            "template": "C10:Proposal"
+          }
+        ]
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "create-proposal.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "accept.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "create-proposal.expect.authorizers",
+      "outcome": "pass",
+      "evidence": {
+        "exactly": [
+          "Alice"
+        ],
+        "observed": [
+          "Alice"
+        ],
+        "step": "committed"
+      }
+    },
+    {
+      "id": "accept.expect.visible[Alice][C10:Agreement]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "witness",
+        "observed": "present",
+        "party": "Alice",
+        "read": "complete",
+        "step": "committed",
+        "template": "C10:Agreement"
+      }
+    },
+    {
+      "id": "accept.expect.not_visible[Carol][C10:Agreement]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "non-witness",
+        "observed": "absent",
+        "party": "Carol",
+        "read": "complete",
+        "step": "committed",
+        "template": "C10:Agreement"
+      }
+    },
+    {
+      "id": "accept.expect.authorizers",
+      "outcome": "pass",
+      "evidence": {
+        "exactly": [
+          "Bob"
+        ],
+        "observed": [
+          "Bob"
+        ],
+        "step": "committed"
+      }
+    }
+  ]
+}

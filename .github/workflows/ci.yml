@@ -1,0 +1,405 @@
+# Copyright 2026 The canton-dx Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Every third-party action is pinned to a full commit SHA. Tool versions and
+# checksums live in tooling/versions.env; ci.sh does the work.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "20 6 * * *"
+
+permissions:
+  contents: read
+
+# Refs: CI-RUNNER-KILLS. Pushes and scheduled runs on main must never be cancelled by a later
+# run: with cancel-in-progress on the shared main group, 7 main runs lost their verdict in 48 h
+# (for example ci run 49701052546 on c9c743fa, cancelled by the scheduled main run 5 min later).
+# Only pull_request runs share a group per ref and cancel the older run; every other event gets
+# its own group (run_id) and is never cancelled.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GOTOOLCHAIN: local
+  GOFLAGS: -mod=readonly
+  GOTELEMETRY: "off"
+  JAVA_TOOL_OPTIONS: -XX:-UseBASE64Intrinsics
+  DPM_REGISTRY: europe-docker.pkg.dev/da-images/public
+
+jobs:
+  dco:
+    name: dco
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: DCO sign-off
+        env:
+          DCO_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          DCO_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: ./ci.sh dco
+
+  go:
+    name: go (fmt, vet, test, build, lint, vuln)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Refs: CI-RUNNER-KILLS (council 2026-12-16 Fix 5). Log the pid, pgid and sid of this step's
+      # shell, its ancestors and Runner.Worker at job start, then start the kernel signal-sender
+      # trace (ftrace, root via sudo, no package installed; see tooling/ci-signal-trace.sh). It
+      # records who sends every SIGHUP/INT/QUIT/ABRT/KILL/TERM during the job. Diagnostic only:
+      # the script always exits 0 and reports UNAVAILABLE instead of failing.
+      - name: Job-start process identity (pid/pgid/sid) and signal-sender trace start
+        timeout-minutes: 1
+        run: |
+          bash tooling/ci-signal-trace.sh jobinfo "$RUNNER_TEMP/cdx-jobinfo.txt"
+          bash tooling/ci-signal-trace.sh start
+      # Refs: CI-RUNNER-KILLS. Record memory, disk and process counts every 30 s in the background, so a
+      # job that dies with exit 143 or "runner has received a shutdown signal" leaves evidence of
+      # what the machine looked like. Diagnostic only: it never changes the job verdict.
+      - name: Start resource sampler (every 30 s, background)
+        run: bash tooling/ci-resource-sampler.sh start "$RUNNER_TEMP/cdx-resource-samples.log" 30
+      # Refs: Fix5-apport. The runner's kernel.core_pattern pipes every core dump into Ubuntu's
+      # apport crash reporter, one ~100 MB process per crash; the deliberate SIGSYS kills of the
+      # internal/confine kernel-run tests started 23 to 35 at a time (load ~97, ~250 MB free).
+      # The test helper is non-dumpable now (first line of defence); this step is the second: it
+      # logs the core-dump settings and, as root via sudo -n, replaces a PIPE core_pattern with
+      # /dev/null for the rest of this throw-away VM. Never fails the job (UNAVAILABLE instead).
+      - name: Core-dump guard (no crash-reporter process per crashing test process)
+        timeout-minutes: 1
+        run: bash tooling/ci-coredump-guard.sh start "$RUNNER_TEMP/cdx-coredump-guard.state"
+      - name: Install Go from go.dev (pinned tarball, sha256-checked)
+        run: ./ci.sh go-install
+      - name: Assert Go toolchain
+        run: ./ci.sh go-assert
+      # Refs: Fix5-apport (closes #397 LOW-2). Record every process before go test, so the leak
+      # check after it can also flag a NEW survivor whatever its name. Never fails the job.
+      - name: Pre-go-test process snapshot (for the leak check's before/after diff)
+        timeout-minutes: 1
+        run: bash tooling/ci-leak-check.sh snapshot "$RUNNER_TEMP/cdx-procs-before-go-test.txt"
+      # M6-S4 (ADR 0012, decision A4, criterion M6-X3): "go test ./..." in this step runs
+      # TestPublicSafetyGrep (internal/docscheck), whose external-denylist rule reads the
+      # private denylist from CDX_PUBLIC_SAFETY_DENYLIST. The value comes from the repository
+      # Actions secret of the same name and is passed only through this step environment: it is
+      # never echoed, printed, written to a file or placed on a command line, and the test
+      # reports only counts and file:line locations, never the secret or a matched term.
+      # CDX_PUBLIC_SAFETY_REQUIRE_DENYLIST=1 makes the rule fail closed when the secret is
+      # missing, empty or holds no terms, so a same-repo run can never pass with the denylist
+      # silently SKIPPED. Fork pull requests cannot read repository secrets, so for a
+      # pull_request whose head repository is not this repository the require flag is "0":
+      # the built-in rules (secret shapes, high-entropy assignments, private paths) still run
+      # and the external-denylist rule is SKIPPED, which is not counted as a denylist PASS.
+      # The denylist check is also run manually in the pre-publish audit.
+      - name: fmt, vet, test, build
+        env:
+          CDX_PUBLIC_SAFETY_DENYLIST: ${{ secrets.CDX_PUBLIC_SAFETY_DENYLIST }}
+          CDX_PUBLIC_SAFETY_REQUIRE_DENYLIST: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && '0' || '1' }}
+        run: ./ci.sh fmt vet test build
+      # Refs: CI-RUNNER-KILLS (Fix 5). Fail loudly, with a process table, if any *.test, cdx or
+      # test-temp binary survived go test. Runs also after a failed test step (more evidence).
+      # Refs: Fix5-apport. With the snapshot it also fails on a new same-user orphan (parent chain
+      # reaches pid 1) or a new crash reporter (apport, whoopsie, systemd-coredump).
+      - name: Post-go-test leak check (no test process may survive go test)
+        if: success() || failure()
+        timeout-minutes: 1
+        run: bash tooling/ci-leak-check.sh "go job, after ./ci.sh fmt vet test build" "$RUNNER_TEMP/cdx-procs-before-go-test.txt"
+      - name: C-01 two-run golden selftest (no sandbox)
+        # Refs: CI-RUNNER-KILLS: step timeout so a hung selftest fails fast and names itself.
+        timeout-minutes: 2
+        run: ./ci.sh scenario1-golden-twice-selftest
+      - name: Corpus golden and orphan-check selftest (no sandbox)
+        # Refs: CI-RUNNER-KILLS: step timeout so a hung selftest fails fast and names itself.
+        timeout-minutes: 3
+        run: ./ci.sh corpus-selftest
+      - name: Reap-check selftest, planted unreaped child must fail (no sandbox)
+        # Refs: CI-RUNNER-KILLS: step timeout so a hung selftest fails fast and names itself.
+        timeout-minutes: 2
+        run: ./ci.sh reap-selftest
+      - name: Scaffold-check selftest, planted failing twin must be caught (no dpm, no sandbox)
+        # Refs: CI-RUNNER-KILLS: step timeout so a hung selftest fails fast and names itself.
+        timeout-minutes: 5
+        run: ./ci.sh scaffold-selftest
+      - name: Prepare-spike selftest, ledger-end and no-execute twins must fail closed (no dpm, no sandbox)
+        # Refs: CI-RUNNER-KILLS: step timeout so a hung selftest fails fast and names itself.
+        timeout-minutes: 2
+        run: ./ci.sh prepare-spike-selftest
+      - name: Dry-run-check selftest, planted failing twins must be caught (no dpm, no sandbox)
+        # Refs: CI-RUNNER-KILLS: step timeout so a hung selftest fails fast and names itself.
+        timeout-minutes: 3
+        run: ./ci.sh dry-run-selftest
+      - name: Example-check selftest, planted failing twins must be caught (no dpm, no sandbox)
+        # Refs: CI-RUNNER-KILLS: step timeout so a hung selftest fails fast and names itself.
+        timeout-minutes: 3
+        run: ./ci.sh example-selftest
+      - name: golangci-lint (pinned release, sha256-checked)
+        run: ./ci.sh lint
+      - name: govulncheck (pinned module, sumdb hash checked)
+        run: ./ci.sh vuln
+      - name: proto-gen selftest, planted failing twins must be caught (no docker, no network)
+        # Refs: CI-RUNNER-KILLS: step timeout so a hung selftest fails fast and names itself.
+        timeout-minutes: 2
+        run: ./ci.sh proto-gen-selftest
+      - name: proto-gen, regenerate pb.go offline (pinned buf, docker --network none) and diff against the checked-in tree
+        timeout-minutes: 10
+        run: ./ci.sh proto-gen
+      # Refs: CI-RUNNER-KILLS. Always print the recorded samples, also when an earlier step failed or was killed.
+      - name: Resource sampler report
+        if: always()
+        run: bash tooling/ci-resource-sampler.sh stop "$RUNNER_TEMP/cdx-resource-samples.log"
+      # Refs: Fix5-apport. Always print the core-dump settings again and how many crash reports
+      # /var/crash gained during the job (0 expected).
+      - name: Core-dump guard report
+        if: always()
+        timeout-minutes: 1
+        run: bash tooling/ci-coredump-guard.sh report "$RUNNER_TEMP/cdx-coredump-guard.state"
+      # Refs: CI-RUNNER-KILLS (Fix 5). The CI diagnostic scripts must pass shellcheck at warning level.
+      # shellcheck is preinstalled on the GitHub-hosted ubuntu-24.04 image; nothing is installed.
+      - name: shellcheck the CI diagnostic scripts (preinstalled shellcheck; SKIPPED if absent)
+        timeout-minutes: 1
+        run: |
+          if command -v shellcheck >/dev/null 2>&1; then
+            shellcheck --version | head -n 2
+            shellcheck -S warning tooling/ci-resource-sampler.sh tooling/ci-signal-trace.sh tooling/ci-leak-check.sh tooling/ci-coredump-guard.sh
+            echo "shellcheck: PASS (tooling/ci-resource-sampler.sh tooling/ci-signal-trace.sh tooling/ci-leak-check.sh tooling/ci-coredump-guard.sh)"
+          else
+            echo "shellcheck: SKIPPED (not installed on this runner)"
+          fi
+      # Refs: CI-RUNNER-KILLS (Fix 5). Always print who sent which signal to whom during this job.
+      - name: Signal-sender trace report (SIGHUP/INT/QUIT/ABRT/KILL/TERM sender, target, ancestry)
+        if: always()
+        timeout-minutes: 3
+        run: bash tooling/ci-signal-trace.sh stop "$RUNNER_TEMP/cdx-jobinfo.txt"
+
+  sdk:
+    name: sdk (temurin, dpm, daml sdk, sandbox smoke, e5 hook)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Refs: CI-RUNNER-KILLS (council 2026-12-16 Fix 5). Log the pid, pgid and sid of this step's
+      # shell, its ancestors and Runner.Worker at job start, then start the kernel signal-sender
+      # trace (ftrace, root via sudo, no package installed; see tooling/ci-signal-trace.sh). It
+      # records who sends every SIGHUP/INT/QUIT/ABRT/KILL/TERM during the job. Diagnostic only:
+      # the script always exits 0 and reports UNAVAILABLE instead of failing.
+      - name: Job-start process identity (pid/pgid/sid) and signal-sender trace start
+        timeout-minutes: 1
+        run: |
+          bash tooling/ci-signal-trace.sh jobinfo "$RUNNER_TEMP/cdx-jobinfo.txt"
+          bash tooling/ci-signal-trace.sh start
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21.0.13.1+2"
+          java-package: jdk
+          check-latest: false
+          force-download: true
+          verify-signature: true
+          cache-jdk: false
+          problem-matcher: false
+      - name: Assert JDK build and prove JAVA_TOOL_OPTIONS took effect
+        run: ./ci.sh java-assert
+      - name: Install dpm CLI (pinned release, sha256-checked, version asserted)
+        run: ./ci.sh dpm-cli
+      - name: Verify pinned SDK digests in the registry (before any install)
+        run: ./ci.sh sdk-precheck
+      - name: Install Daml SDK with the verified dpm CLI (no SDK cache in M0)
+        run: ./ci.sh sdk-install
+      - name: Re-verify pinned SDK digests in the registry (after install)
+        run: ./ci.sh sdk-precheck
+      - name: Verify installed SDK content (blob hashes, pinned manifests, active SDK)
+        run: ./ci.sh sdk-postcheck
+      - name: Build the M0 smoke Daml package (pinned SDK, no auto-install)
+        timeout-minutes: 10
+        run: ./ci.sh daml-build
+      - name: Sandbox smoke test, S4 two-sandbox experiment, and e5 runner hook
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          # 128-bit fence token, generated before any untrusted output.
+          # Used only in the stop-commands / resume markers; never echoed alone,
+          # and never written to GITHUB_ENV, GITHUB_OUTPUT or the step summary.
+          # The script text the runner echoes contains $fence, not the value.
+          # Do not set -x. Do not ::add-mask:: the token: see the commit notes
+          # (the runner already masks stop-commands tokens longer than 6 chars,
+          # and commands are parsed from raw stdout).
+          fence="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          [[ "$fence" =~ ^[0-9a-f]{32}$ ]] || { echo "failed to generate fence token" >&2; exit 1; }
+          # Merge stderr into stdout before the fence so ci.sh's stderr
+          # cannot appear after the resume marker in the combined log.
+          exec 2>&1
+          resume() { printf '::%s::\n' "$fence"; }
+          trap resume EXIT
+          printf '::stop-commands::%s\n' "$fence"
+          ./ci.sh sandbox-smoke sandbox-s4 e5-hook
+
+      - name: "Example check (M3 S11-ci) - vault-starter-privacy builds, passes dpm test and cdx test; mutation twin exits 1 naming invariant 2"
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          # Same stop-commands fence as the steps above: dpm, sandbox and cdx
+          # output is not trusted to emit workflow commands.
+          fence="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          [[ "$fence" =~ ^[0-9a-f]{32}$ ]] || { echo "failed to generate fence token" >&2; exit 1; }
+          exec 2>&1
+          resume() { printf '::%s::\n' "$fence"; }
+          trap resume EXIT
+          printf '::stop-commands::%s\n' "$fence"
+          export DPM_AUTO_INSTALL=false
+          ./ci.sh example-check
+
+      - name: Detect whether the C-01 two-run golden job can run
+        id: e2-ready
+        run: |
+          set -euo pipefail
+          if ./ci.sh scenario1-golden-twice-ready; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=scenario1-golden-twice::skipped: preconditions not met (cdx test is not registered, or C-01 or its golden is missing, or cdx test --help does not list --report). A skip is not a pass of Criterion M1-E2."
+          fi
+      - name: Run C-01 twice and cmp normalized reports
+        if: steps.e2-ready.outputs.ready == 'true'
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          # 128-bit fence token, generated before any untrusted output.
+          # Used only in the stop-commands / resume markers; never echoed alone,
+          # and never written to GITHUB_ENV, GITHUB_OUTPUT or the step summary.
+          # The script text the runner echoes contains $fence, not the value.
+          # Do not set -x. Do not ::add-mask:: the token: see the commit notes
+          # (the runner already masks stop-commands tokens longer than 6 chars,
+          # and commands are parsed from raw stdout).
+          fence="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          [[ "$fence" =~ ^[0-9a-f]{32}$ ]] || { echo "failed to generate fence token" >&2; exit 1; }
+          exec 2>&1
+          resume() { printf '::%s::\n' "$fence"; }
+          trap resume EXIT
+          printf '::stop-commands::%s\n' "$fence"
+          export DPM_AUTO_INSTALL=false
+          ./ci.sh scenario1-golden-twice
+
+      - name: "Corpus (#89) - dpm build and dpm test for all five packages"
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          # Same stop-commands fence as the C-01 step above: dpm and cdx output
+          # is not trusted to emit workflow commands.
+          fence="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          [[ "$fence" =~ ^[0-9a-f]{32}$ ]] || { echo "failed to generate fence token" >&2; exit 1; }
+          exec 2>&1
+          resume() { printf '::%s::\n' "$fence"; }
+          trap resume EXIT
+          printf '::stop-commands::%s\n' "$fence"
+          export DPM_AUTO_INSTALL=false
+          ./ci.sh corpus-test
+
+      - name: "Corpus - cdx test --golden twice for all five cases, then orphan check"
+        timeout-minutes: 30
+        run: |
+          set -euo pipefail
+          # Same stop-commands fence as the C-01 step above: dpm and cdx output
+          # is not trusted to emit workflow commands.
+          fence="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          [[ "$fence" =~ ^[0-9a-f]{32}$ ]] || { echo "failed to generate fence token" >&2; exit 1; }
+          exec 2>&1
+          resume() { printf '::%s::\n' "$fence"; }
+          trap resume EXIT
+          printf '::stop-commands::%s\n' "$fence"
+          export DPM_AUTO_INSTALL=false
+          ./ci.sh corpus-golden
+
+      - name: "Scaffold - cdx new projects build, pass dpm test and cdx test; planted twin exits 1"
+        timeout-minutes: 20
+        run: |
+          set -euo pipefail
+          # Same stop-commands fence as the steps above: dpm and cdx output
+          # is not trusted to emit workflow commands.
+          fence="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          [[ "$fence" =~ ^[0-9a-f]{32}$ ]] || { echo "failed to generate fence token" >&2; exit 1; }
+          exec 2>&1
+          resume() { printf '::%s::\n' "$fence"; }
+          trap resume EXIT
+          printf '::stop-commands::%s\n' "$fence"
+          export DPM_AUTO_INSTALL=false
+          ./ci.sh scaffold-check
+
+      - name: "Prepare spike (M3 S0) - JSON prepare on an auth-off sandbox, ledger end unchanged, no execute"
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          # Same stop-commands fence as the steps above: sandbox output and
+          # the captured responses are not trusted to emit workflow commands.
+          fence="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          [[ "$fence" =~ ^[0-9a-f]{32}$ ]] || { echo "failed to generate fence token" >&2; exit 1; }
+          exec 2>&1
+          resume() { printf '::%s::\n' "$fence"; }
+          trap resume EXIT
+          printf '::stop-commands::%s\n' "$fence"
+          export DPM_AUTO_INSTALL=false
+          ./ci.sh prepare-spike
+
+      - name: "Dry-run check (M3 S9) - cdx dry-run twice per target on a live sandbox, ledger end unchanged, normalized views equal"
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          # Same stop-commands fence as the steps above: dpm, sandbox and cdx
+          # output is not trusted to emit workflow commands.
+          fence="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          [[ "$fence" =~ ^[0-9a-f]{32}$ ]] || { echo "failed to generate fence token" >&2; exit 1; }
+          exec 2>&1
+          resume() { printf '::%s::\n' "$fence"; }
+          trap resume EXIT
+          printf '::stop-commands::%s\n' "$fence"
+          export DPM_AUTO_INSTALL=false
+          ./ci.sh dry-run-check
+
+      # Refs: CI-RUNNER-KILLS (Fix 5). Always print who sent which signal to whom during this job.
+      - name: Signal-sender trace report (SIGHUP/INT/QUIT/ABRT/KILL/TERM sender, target, ancestry)
+        if: always()
+        timeout-minutes: 3
+        run: bash tooling/ci-signal-trace.sh stop "$RUNNER_TEMP/cdx-jobinfo.txt"
+
+  # Local fail-closed replacement for the dependency-graph compare API, which
+  # returns 403 on a private repository without paid GitHub Code Security
+  # (Spinnaker Wind declined, 2026-11-24). The marketplace
+  # actions/dependency-review-action job was removed after this check ran
+  # green on pull requests #7, #8 and #9. No secrets; no new Actions or
+  # tools. The checker and allowlist are read from the PR base
+  # (see tooling/depcheck.md).
+  depcheck:
+    name: depcheck (policy + govulncheck)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install Go from go.dev (pinned tarball, sha256-checked)
+        run: ./ci.sh go-install
+      - name: Assert Go toolchain
+        run: ./ci.sh go-assert
+      - name: Licence policy on go.mod/go.sum changes, then pinned govulncheck
+        env:
+          DEPCHECK_BASE: ${{ github.event.pull_request.base.sha }}
+          DEPCHECK_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: ./ci.sh depcheck
+

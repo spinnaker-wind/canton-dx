@@ -1,0 +1,28 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+
+// Starlight exposes the current page on Astro.locals.starlightRoute.
+// The homepage entry id is the empty string (or 'index'). The homepage already
+// contains the "Before you install" section from the approved landing copy, and
+// that section holds the same two notes that this footer shows on every page.
+// Rendering the footer notes on the homepage as well would show each sentence
+// twice, back to back, so the note blocks are skipped on the homepage only.
+// Every other page (including 404) keeps the notes exactly as before.
+const routeId = Astro.locals.starlightRoute?.id ?? '';
+const isHomePage = routeId === '' || routeId === 'index';
+---
+<Default {...Astro.props} />
+{!isHomePage && (
+<footer class="cdx-footer" aria-label="Platform and scope notes">
+  <div class="cdx-footer-block">
+    <p>
+      Scenario runs (<code>cdx test</code>, <code>cdx matrix</code>, and <code>cdx dry-run</code>) need Linux x86-64 and a local <code>dpm sandbox</code>. The <a href="/canton-dx/docs/installation/">installation guide</a> lists every prerequisite and platform.
+    </p>
+  </div>
+  <div class="cdx-footer-block">
+    <p>
+      A passing run is a regression test for your Daml model, not an audit. <a href="/canton-dx/docs/what-cdx-does-not-claim/">What <code>cdx</code> does not claim</a> sets out the full scope.
+    </p>
+  </div>
+</footer>
+)}

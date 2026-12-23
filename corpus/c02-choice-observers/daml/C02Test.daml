@@ -1,0 +1,65 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Daml Script sanity test for corpus case C-02 (consuming vs non-consuming exercise).
+-- Role: checks Active Contract Set (ACS) state before Ping, after Ping, and after Close.
+-- Absence: Script cannot inspect exercise informees (which parties the ledger records as seeing the exercise); cdx test and the golden next to the scenario file check those.
+module C02Test where
+
+import Daml.Script
+import DA.Assert
+import DA.Optional (isNone)
+import qualified C02
+
+-- | choiceObserverVisibility checks ACS liveness across Ping and archival on Close, plus non-controller and replay refusals.
+-- Result: Script () finishing when all ACS and authorization checks pass.
+choiceObserverVisibility : Script ()
+choiceObserverVisibility = do
+  -- alice is signatory and controller; Party identifier e.g. "Alice::...". Valid party; creates and exercises choices.
+  alice <- allocateParty "Alice"
+  -- bob is contract observer; Party identifier e.g. "Bob::...". Valid party; sees ACS while active, not controller.
+  bob <- allocateParty "Bob"
+  -- charlie is choice observer; Party identifier e.g. "Charlie::...". Valid party; never gains ACS entry.
+  charlie <- allocateParty "Charlie"
+  -- dave is outsider; Party identifier e.g. "Dave::...". Valid party; queried only after Close, not while the contract is active.
+  dave <- allocateParty "Dave"
+  -- cid identifies Watchable; active ContractId until Close runs.
+  cid <- alice `submit` createCmd C02.Watchable with
+    owner = alice
+    contractObs = bob
+    label = "c02-watch"
+  -- Negative boundary: contract observer bob is not controller of Ping, so exercise must fail.
+  submitMustFail bob do
+    exerciseCmd cid C02.Ping with
+      watcher = charlie
+  -- pingOut captures label returned by non-consuming Ping; Text e.g. "c02-watch". Proves choice ran.
+  pingOut <- alice `submit` exerciseCmd cid C02.Ping with
+    watcher = charlie
+  pingOut === "c02-watch"
+  -- bobAfterPing verifies Watchable stayed active for bob after Ping; expected Some.
+  Some bobAfterPing <- queryContractId bob cid
+  bobAfterPing.label === "c02-watch"
+  -- charlieAfterPing verifies choice observer charlie gained no ACS contract; expected None.
+  charlieAfterPing <- queryContractId charlie cid
+  assertMsg "Choice observer must not gain ACS contract after Ping" (isNone charlieAfterPing)
+  -- closeOut captures label returned by consuming Close; Text e.g. "c02-watch". Proves archival ran.
+  closeOut <- alice `submit` exerciseCmd cid C02.Close with
+    watcher = charlie
+  closeOut === "c02-watch"
+  -- Negative boundary: archived contract cannot be exercised again.
+  submitMustFail alice do
+    exerciseCmd cid C02.Ping with
+      watcher = charlie
+  -- aliceAfterClose verifies alice sees no active contract after Close; expected None.
+  aliceAfterClose <- queryContractId alice cid
+  assertMsg "Archived contract must be absent for alice" (isNone aliceAfterClose)
+  -- bobAfterClose verifies bob sees no active contract after Close; expected None.
+  bobAfterClose <- queryContractId bob cid
+  assertMsg "Archived contract must be absent for bob" (isNone bobAfterClose)
+  -- charlieAfterClose verifies choice observer charlie sees no active contract after Close; expected None.
+  charlieAfterClose <- queryContractId charlie cid
+  assertMsg "Archived contract must be absent for charlie" (isNone charlieAfterClose)
+  -- daveAfterClose verifies outsider dave sees no active contract; expected None.
+  daveAfterClose <- queryContractId dave cid
+  assertMsg "Archived contract must be absent for dave" (isNone daveAfterClose)
+  pure ()

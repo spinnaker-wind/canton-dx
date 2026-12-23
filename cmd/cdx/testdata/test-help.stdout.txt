@@ -1,0 +1,41 @@
+usage: cdx test [--report PATH] [--junit PATH] [--golden PATH] SCENARIO
+
+Build the Daml project that holds SCENARIO, start one local sandbox, run
+the scenario against it, and exit with the result (0 ok, 1 an assertion
+failed, 2 environment, 4 invalid input, 6 inconclusive, 10 internal).
+Progress goes to standard error. SCENARIO is a scenario YAML file inside
+a Daml project (a directory tree with a daml.yaml).
+
+Examples:
+  cdx test corpus/c01-create-observers/c01-create-observers.scenario.yaml
+  cdx test --report out.json corpus/c01-create-observers/c01-create-observers.scenario.yaml
+  cdx test --junit out.xml corpus/c01-create-observers/c01-create-observers.scenario.yaml
+  cdx test --golden corpus/c01-create-observers/c01-create-observers.normalized.golden.json corpus/c01-create-observers/c01-create-observers.scenario.yaml
+
+Flags:
+  --report string   write the normalized report (JSON) to this path
+  --junit string    write the JUnit XML to this path
+  --golden string   compare the normalized report with this golden file
+  -h, --help        show this help
+
+--report PATH must name a file in an existing directory; a file already
+at PATH is replaced. PATH cannot be "." or ".."; contain a ".." element;
+end in a separator or in ".scenario.yaml" in any letter case; or name a
+directory, a symbolic link, another non-regular file, or SCENARIO itself
+(exit 4). If the directory that holds PATH is missing or cannot be
+opened, that is exit 2.
+
+--junit PATH follows the same rules as --report and cannot be the
+--report or --golden file. The XML has one test case per step, named by
+its step id, followed by one test case per assertion, named by its
+assertion id. The flag adds a file only: exit codes and the report are
+the same.
+
+--golden PATH names a committed normalized golden. After the run, the
+normalized report (the bytes --report writes) is compared with it byte
+for byte; any difference is a failed assertion (exit 1), and the first
+changed lines are printed. A golden that is missing, empty, not a
+regular file, too large, or the same file as --report is exit 4,
+before anything runs. The golden file is never written.
+
+@SCOPE@

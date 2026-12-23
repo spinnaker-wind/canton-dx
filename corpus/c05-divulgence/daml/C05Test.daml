@@ -1,0 +1,25 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Daml Script sanity test for C-05: without disclosure the witness cannot use
+-- the Secret; with the Secret's disclosure it can. Visibility is checked by cdx test.
+module C05Test where
+
+import Daml.Script
+import DA.Assert
+import qualified C05
+
+divulgenceNeedsDisclosure : Script ()
+divulgenceNeedsDisclosure = do
+  alice <- allocateParty "Alice"
+  bob <- allocateParty "Bob"
+  secretCid <- alice `submit` createCmd C05.Secret with owner = alice; payload = "c05-payload"
+  gateCid <- alice `submit` createCmd C05.Gate with owner = alice; watcher = bob
+  grantCid <- alice `submit` createCmd C05.Grant with owner = alice; delegate = bob
+  _ <- alice `submit` exerciseCmd gateCid C05.Reveal with secretCid = secretCid
+  submitMustFail bob do
+    exerciseCmd grantCid C05.UseSecret with secretCid = secretCid
+  Some disc <- queryDisclosure alice secretCid
+  got <- submit (actAs bob <> disclose disc) do
+    exerciseCmd grantCid C05.UseSecret with secretCid = secretCid
+  got === "c05-payload"

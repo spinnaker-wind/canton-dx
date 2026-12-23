@@ -1,0 +1,111 @@
+{
+  "schema": "cdx.report.v1",
+  "sensitivity": "cross-party",
+  "meta": {
+    "backend": "sandbox",
+    "tier": "T2",
+    "evidenceClass": "observed",
+    "readInterval": {
+      "before": "$read.before",
+      "after": "$read.after"
+    },
+    "claimsScope": "Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit."
+  },
+  "parties": {
+    "Alice": "Alice",
+    "Bob": "Bob",
+    "Carol": "Carol"
+  },
+  "steps": [
+    {
+      "id": "create-note",
+      "status": "ok",
+      "updateId": "$create-note.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob"
+        ],
+        "witnesses": [
+          "Alice",
+          "Bob"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-note.ObservedNote#1",
+                "template": "C01:ObservedNote"
+              }
+            ],
+            "offset": "$read.after"
+          },
+          "Bob": {
+            "events": [
+              {
+                "contractId": "$create-note.ObservedNote#1",
+                "template": "C01:ObservedNote"
+              }
+            ],
+            "offset": "$read.after"
+          },
+          "Carol": {
+            "offset": "$read.after"
+          }
+        }
+      },
+      "diff": {
+        "created": [
+          {
+            "contractId": "$create-note.ObservedNote#1",
+            "template": "C01:ObservedNote"
+          }
+        ]
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "create-note.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "create-note.expect.visible[Alice][C01:ObservedNote]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "witness",
+        "observed": "present",
+        "party": "Alice",
+        "read": "complete",
+        "step": "committed",
+        "template": "C01:ObservedNote"
+      }
+    },
+    {
+      "id": "create-note.expect.visible[Bob][C01:ObservedNote]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "witness",
+        "observed": "present",
+        "party": "Bob",
+        "read": "complete",
+        "step": "committed",
+        "template": "C01:ObservedNote"
+      }
+    },
+    {
+      "id": "create-note.expect.not_visible[Carol][C01:ObservedNote]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "non-witness",
+        "observed": "absent",
+        "party": "Carol",
+        "read": "complete",
+        "step": "committed",
+        "template": "C01:ObservedNote"
+      }
+    }
+  ]
+}

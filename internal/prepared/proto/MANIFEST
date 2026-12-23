@@ -1,0 +1,18 @@
+# canton-dx vendored proto subset manifest (issue #68). Checked by internal/prepared/vendor_test.go.
+# Every file below is verbatim from the upstream tarball, except the one derived file, whose
+# blocks are verbatim extracts (byte-identical; block hashes below are over the upstream lines).
+source https://github.com/digital-asset/canton/releases/download/v3.7.4/canton-open-source-3.7.4-api.tar.gz
+source-sha256 de0d5968dba1fec983979a63bd9fab2d970a46d44f813ddfecf91745e0dadc8e
+upstream-repo https://github.com/digital-asset/canton
+upstream-tag v3.7.4
+upstream-commit 53625856fac791672754f4bbe308f799172d695c
+# The tag commit's VERSION file reads 3.8.0-SNAPSHOT; the shipped 3.7.4 protos are taken from the
+# release asset above (source, source-sha256), not from the git tree.
+derived com/daml/ledger/api/v2/interactive/prepared_transaction_subset.proto a831426dca80900579c35d282ddf0e88a52392963b17547f6e12c1ce96274221 from protobuf/ledger-api/com/daml/ledger/api/v2/interactive/interactive_submission_service.proto 3451f03ac6c5d29641fe26086361790813b3fcb89a049ae2d9ae19d05f25db4c
+file com/daml/ledger/api/v2/value.proto 5474ef65abe5402ed1720d17031c0339176b3bdf83506b243e0663e2efb9b3f5 upstream protobuf/ledger-api-value/com/daml/ledger/api/v2/value.proto
+file com/daml/ledger/api/v2/interactive/interactive_submission_common_data.proto 72dc504747cb7545b51f3b19ee3567b0835194e599fc8ca194128e7242ebb577 upstream protobuf/ledger-api/com/daml/ledger/api/v2/interactive/interactive_submission_common_data.proto
+file com/daml/ledger/api/v2/interactive/transaction/v1/interactive_submission_data.proto 5e550f8e96f207ca3eb51a7b53a042bdb056c6c61265370f69b60653da91c962 upstream protobuf/ledger-api/com/daml/ledger/api/v2/interactive/transaction/v1/interactive_submission_data.proto
+block HashingSchemeVersion 265-275 8cc3b876d4671c102237dd4c676029351737310cbb33767c96307b34564442ac upstream protobuf/ledger-api/com/daml/ledger/api/v2/interactive/interactive_submission_service.proto
+block PreparedTransaction 559-571 3fae81daa14e331a2a75ebdfa8866b4d7564d52762d2476ec7ea8130e4ab6a3e upstream protobuf/ledger-api/com/daml/ledger/api/v2/interactive/interactive_submission_service.proto
+block Metadata 573-656 947aacdb573e37ad1ca0fab3e675bbbc73a4ac5706fa328ab148c1cf1d5bf908 upstream protobuf/ledger-api/com/daml/ledger/api/v2/interactive/interactive_submission_service.proto
+block DamlTransaction 658-706 81f9f4c45f9ad0be8a0cc24b5218aaf2de9282d50659b073175f14a6cd8e3b9a upstream protobuf/ledger-api/com/daml/ledger/api/v2/interactive/interactive_submission_service.proto

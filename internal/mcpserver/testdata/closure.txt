@@ -1,0 +1,84 @@
+# G1 closure list (docs/design/m4-mcp-readonly.md section 13). Guard-allowlist
+# file: every line is a reviewed fact about the import closure of the guarded
+# packages (./internal/mcp...) over the five targets linux/amd64, linux/arm64,
+# darwin/amd64, darwin/arm64 and windows/amd64, with cgo off and on.
+#   guarded <path>          a guarded package
+#   pkg <path>              a non-standard-library package of the closure
+#   net <importer> <pkg>    a closure package importing net or net/http (since M4-S5a: the SDK, its auth helpers and the standard library)
+#   exec <importer>         a closure package importing os/exec (since M4-S5a: only the SDK's mcp package, a pinned exception)
+#   unsafe <importer>       a non-standard package importing unsafe (since M4-S5a: the SDK's JSON encoder helpers and x/sys/cpu)
+#   ignored <path> <file>   a pinned build-constraint-excluded file of a guarded package (none today)
+# Regenerate only by copying the "expected file body" a failing TestG1Closure
+# prints, after reviewing each changed line. The independent security reviewer reads changes in full.
+exec github.com/modelcontextprotocol/go-sdk/mcp
+guarded github.com/spinnaker-wind/canton-dx/internal/mcpfs
+guarded github.com/spinnaker-wind/canton-dx/internal/mcppolicy
+guarded github.com/spinnaker-wind/canton-dx/internal/mcpserver
+guarded github.com/spinnaker-wind/canton-dx/internal/mcptools
+net crypto/tls net
+net crypto/x509 net
+net github.com/modelcontextprotocol/go-sdk/auth net/http
+net github.com/modelcontextprotocol/go-sdk/internal/util net
+net github.com/modelcontextprotocol/go-sdk/internal/util net/http
+net github.com/modelcontextprotocol/go-sdk/mcp net
+net github.com/modelcontextprotocol/go-sdk/mcp net/http
+net github.com/modelcontextprotocol/go-sdk/oauthex net
+net github.com/modelcontextprotocol/go-sdk/oauthex net/http
+net golang.org/x/oauth2 net/http
+net golang.org/x/oauth2/internal net/http
+net net/http net
+net net/http/httptrace net
+net net/http/internal/http2 net
+net net/textproto net
+net vendor/golang.org/x/net/http/httpguts net
+net vendor/golang.org/x/net/http/httpproxy net
+pkg github.com/google/jsonschema-go/jsonschema
+pkg github.com/modelcontextprotocol/go-sdk/auth
+pkg github.com/modelcontextprotocol/go-sdk/internal/authutil
+pkg github.com/modelcontextprotocol/go-sdk/internal/json
+pkg github.com/modelcontextprotocol/go-sdk/internal/jsonrpc2
+pkg github.com/modelcontextprotocol/go-sdk/internal/mcpgodebug
+pkg github.com/modelcontextprotocol/go-sdk/internal/util
+pkg github.com/modelcontextprotocol/go-sdk/internal/xcontext
+pkg github.com/modelcontextprotocol/go-sdk/jsonrpc
+pkg github.com/modelcontextprotocol/go-sdk/mcp
+pkg github.com/modelcontextprotocol/go-sdk/oauthex
+pkg github.com/segmentio/asm/ascii
+pkg github.com/segmentio/asm/base64
+pkg github.com/segmentio/asm/cpu
+pkg github.com/segmentio/asm/cpu/arm
+pkg github.com/segmentio/asm/cpu/arm64
+pkg github.com/segmentio/asm/cpu/cpuid
+pkg github.com/segmentio/asm/cpu/x86
+pkg github.com/segmentio/asm/internal/unsafebytes
+pkg github.com/segmentio/asm/keyset
+pkg github.com/segmentio/encoding/ascii
+pkg github.com/segmentio/encoding/iso8601
+pkg github.com/segmentio/encoding/json
+pkg github.com/spinnaker-wind/canton-dx/internal/artifact
+pkg github.com/spinnaker-wind/canton-dx/internal/claims
+pkg github.com/spinnaker-wind/canton-dx/internal/errcatalog
+pkg github.com/spinnaker-wind/canton-dx/internal/exitcode
+pkg github.com/spinnaker-wind/canton-dx/internal/mcpfs
+pkg github.com/spinnaker-wind/canton-dx/internal/mcppolicy
+pkg github.com/spinnaker-wind/canton-dx/internal/mcpserver
+pkg github.com/spinnaker-wind/canton-dx/internal/mcptools
+pkg github.com/spinnaker-wind/canton-dx/internal/runmodel
+pkg github.com/spinnaker-wind/canton-dx/internal/safeio
+pkg github.com/spinnaker-wind/canton-dx/internal/sanitize
+pkg github.com/spinnaker-wind/canton-dx/internal/scaffold
+pkg github.com/spinnaker-wind/canton-dx/internal/scenario
+pkg github.com/spinnaker-wind/canton-dx/internal/selector
+pkg github.com/spinnaker-wind/canton-dx/internal/version
+pkg github.com/yosida95/uritemplate/v3
+pkg go.yaml.in/yaml/v3
+pkg golang.org/x/oauth2
+pkg golang.org/x/oauth2/internal
+pkg golang.org/x/sync/errgroup
+pkg golang.org/x/sys/cpu
+pkg golang.org/x/time/rate
+unsafe github.com/segmentio/asm/ascii
+unsafe github.com/segmentio/asm/internal/unsafebytes
+unsafe github.com/segmentio/encoding/iso8601
+unsafe github.com/segmentio/encoding/json
+unsafe golang.org/x/sys/cpu

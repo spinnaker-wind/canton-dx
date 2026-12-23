@@ -1,0 +1,9 @@
+0755 dir .
+0644 cd821c15b3f196a82efdffc6d1de9ef4588f78bcf754fe2b4648dcd2b13bbdf0 .gitignore
+0644 82acce315d246a250c9c96cbf0ae2fd0c1d852aaf561f8637f1e5293bdb0a49e README.md
+0755 dir daml
+0644 cbf56bd193c5be513203fe54eebfb66ac562548ea23c85b3e1bb4bb30c4762a2 daml/Main.daml
+0644 e494fc66f8af27aaab3cd4fa72efebbe6041afbc18c3a19663d9d4f48536fffb daml/MainTest.daml
+0644 6071ce451934e1cdedf887c30bb4ec2b5927ac1f3c7af9ef9570e5fadd48a64f daml.yaml
+0755 dir scenarios
+0644 a89fbe361395d4fb84c28d2a0b505335b878fd5d7b26ff96b7c1372c47eedf95 scenarios/main.scenario.yaml

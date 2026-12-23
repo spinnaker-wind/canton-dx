@@ -1,0 +1,28 @@
+# Corpus case C-11: design note row C11-1.
+# Observers [Bob]: Carol is not a stakeholder and the not_visible passes.
+# The dars path is a dpm build output and is not committed.
+version: "1"
+name: c11-mutation
+dars:
+  - .daml/dist/c11-mutation-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: create-guarded
+    actAs:
+      - Alice
+    create:
+      template: "#c11-mutation:C11:Guarded"
+      args:
+        owner: $Alice
+        watchers:
+          - $Bob
+    expect:
+      visible:
+        Bob:
+          - "C11:Guarded"
+      not_visible:
+        Carol:
+          - "C11:Guarded"

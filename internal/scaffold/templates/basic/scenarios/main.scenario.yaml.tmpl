@@ -1,0 +1,38 @@
+# cdx scenario for the __CDX_PROJECT_NAME__ project (template: basic).
+#
+# Alice (signatory) creates one Note and names Bob as its contract
+# observer. Carol is a declared outsider and does not act.
+# Run it from the project directory with:
+#   cdx test scenarios/main.scenario.yaml
+# cdx test runs dpm build in the project directory first; the dars path
+# below is that build's output and is not committed.
+version: "1"
+name: __CDX_PROJECT_NAME__
+dars:
+  - .daml/dist/__CDX_PROJECT_NAME__-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: create-note
+    actAs:
+      - Alice
+    create:
+      template: "#__CDX_PROJECT_NAME__:Main:Note"
+      args:
+        owner: $Alice
+        reader: $Bob
+        label: "first-note"
+    expect:
+      visible:
+        Alice:
+          - "Main:Note"
+        Bob:
+          - "Main:Note"
+      not_visible:
+        Carol:
+          - "Main:Note"
+      authorizers:
+        exactly:
+          - Alice

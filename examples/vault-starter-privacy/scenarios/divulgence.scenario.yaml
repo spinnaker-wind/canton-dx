@@ -1,0 +1,70 @@
+# cdx scenario for the divulged nested-node case of the vault-starter-privacy
+# example (M3 slice S11; the case the independent security reviewer recorded as INFO-7 on PR #311 and
+# assigned to S11 as N-1). Run it from the example directory with:
+#   cdx test scenarios/divulgence.scenario.yaml
+# The dars path is a dpm build output and is not committed.
+#
+# Operator creates a ConsumingMarket (the funders and the borrower are its
+# contract observers). The Borrower exercises its CONSUMING ConsumingBorrow,
+# which creates a DivulgedPosition. The Funder is an informee of that
+# consuming exercise, so it WITNESSES the nested create without being a
+# stakeholder of it (divulgence). The Funder is not in the ACS of the
+# position, but the ledger-effects stream sent to it holds the create.
+#
+# Expected outcomes, written from SPEC section 5 (witness closure and the
+# consuming-exercise informee rule) before any live run, all "pass", exit 0:
+#   create-consuming-market.expect.visible[Funder][Divulgence:ConsumingMarket]
+#     pass: a create informs its signatories and observers.
+#   consuming-borrow.expect.visible[Borrower][Divulgence:DivulgedPosition]
+#     pass: the borrower is a signatory of the position.
+#   consuming-borrow.expect.visible[Funder][Divulgence:DivulgedPosition]
+#     pass, evidence derived "witness" and observed "present": the funder is
+#     an informee of the consuming exercise (contract observer), so it
+#     witnesses the nested create. This is the divulged nested-node assertion
+#     that no committed corpus case made before (PR #311 INFO-7).
+#   consuming-borrow.expect.authorizers
+#     pass: the controller of the root exercise is the borrower.
+# C-05 (divulgence) is verified on the pinned SDK, so a divulgence assertion
+# is decided, not inconclusive. The failing twin is
+# scenarios/divulgence-never-twin.scenario.yaml (exit 1).
+version: "1"
+name: vault-starter-privacy-divulgence
+dars:
+  - .daml/dist/vault-starter-privacy-0.0.1.dar
+parties:
+  - Operator
+  - Borrower
+  - Funder
+steps:
+  - id: create-consuming-market
+    actAs:
+      - Operator
+    create:
+      template: "#vault-starter-privacy:Divulgence:ConsumingMarket"
+      args:
+        operator: $Operator
+        funders:
+          - $Funder
+        borrower: $Borrower
+        rateBps: 500
+    expect:
+      visible:
+        Funder:
+          - "Divulgence:ConsumingMarket"
+  - id: consuming-borrow
+    actAs:
+      - Borrower
+    exercise:
+      contract: "$create-consuming-market.created[Divulgence:ConsumingMarket]"
+      choice: ConsumingBorrow
+      args:
+        amount: 1000
+    expect:
+      visible:
+        Borrower:
+          - "Divulgence:DivulgedPosition"
+        Funder:
+          - "Divulgence:DivulgedPosition"
+      authorizers:
+        exactly:
+          - Borrower

@@ -1,0 +1,156 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Main module of the vault-starter-privacy example (M3 slice S11, SPEC
+-- section 23.1). A deliberately tiny, vault-shaped privacy model: one
+-- market, one borrower, one funder. It is NOT a lending protocol: interest
+-- is a fixed simple charge added when a loan opens, and nothing is ever
+-- liquidated.
+--
+-- Terms: a signatory authorizes creation and archival of a contract; a
+-- contract observer sees the contract without authorizing it; a
+-- controller may exercise a choice; an informee is a party the ledger
+-- records as seeing an event; a witness is an informee of a node or of
+-- any ancestor of that node.
+--
+-- PINNED DESIGN DECISION (do not change without changing the scenario,
+-- the README and docs/design/m3-s11-vault-starter-privacy.md in the same
+-- commit): Market.Deposit and Market.Borrow are NON-CONSUMING.
+--
+-- Why it matters: the ledger records the contract observers of the
+-- exercised contract as informees of a CONSUMING exercise, and every
+-- informee of an exercise witnesses everything created below it. Market
+-- has the funders as contract observers. If Borrow were consuming, each
+-- funder would be an informee of the Borrow exercise and would therefore
+-- witness (be sent) the BorrowPosition that Borrow creates, although no
+-- funder is a stakeholder of it. The Daml Script ACS query would still
+-- show nothing, so only a ledger-effects check such as cdx test finds it.
+-- The same holds for Deposit and the borrower. A non-consuming exercise
+-- informs only the signatories, the actors and the choice observers, so
+-- neither party learns of the other's contract. The second scenario in
+-- scenarios/divulgence.scenario.yaml and the module Divulgence show the
+-- consuming variant on purpose.
+module Main where
+
+-- | The market both sides trade in.
+--
+-- Signatories: operator.
+-- Observers: the funders and the borrower, so each can see the market and
+-- exercise its choice. They are contract observers only: they do not see
+-- each other's contracts (invariants INV-1 and INV-2 in the scenario).
+-- Who sees it: on create, operator, funders and borrower.
+template Market
+  with
+    operator : Party
+      -- ^ Signatory that runs the market. Format: Canton Party identifier, e.g. "Operator::...".
+    funders : [Party]
+      -- ^ Parties allowed to deposit. Contract observers. Format: list of Canton Party identifiers.
+    borrower : Party
+      -- ^ Party allowed to borrow. Contract observer and Borrow controller. Format: Canton Party identifier.
+    asset : Text
+      -- ^ Name of the asset, for display only. Format: UTF-8 string, e.g. "USDC".
+    rateBps : Int
+      -- ^ Simple interest charged once on a loan, in basis points (1 bp = 0.01%). Range: 0 and up, e.g. 500 = 5%.
+    lltvBps : Int
+      -- ^ Loan-to-value limit in basis points: amount * 10000 may not exceed collateral * lltvBps. Range: 1 to 10000, e.g. 7500 = 75%.
+  where
+    signatory operator
+    observer (funders ++ [borrower])
+    ensure rateBps >= 0 && lltvBps > 0 && lltvBps <= 10000
+
+    -- | Deposit records a funder's shares.
+    nonconsuming choice Deposit : ContractId FunderDeposit
+      -- ^ Creates a FunderDeposit for the acting funder.
+      -- Controller: the funder named in the argument.
+      -- Consuming: NO (pinned). The Market stays active, and the only
+      -- informees are the operator and the acting funder, so the borrower
+      -- never witnesses the FunderDeposit (invariant INV-1).
+      -- Fails when: the funder is not in the funders list.
+      with
+        funder : Party
+          -- ^ The depositing funder. Format: Canton Party identifier, must be in the funders list.
+        shares : Int
+          -- ^ Shares credited. Range: 1 and up.
+      controller funder
+      do
+        assertMsg "funder is not listed on this market" (funder `elem` funders)
+        create FunderDeposit with
+          operator = operator
+          funder = funder
+          shares = shares
+
+    -- | Borrow opens a loan against posted collateral.
+    nonconsuming choice Borrow : ContractId BorrowPosition
+      -- ^ Creates a BorrowPosition for the borrower.
+      -- Controller: the market's borrower.
+      -- Consuming: NO (pinned). The Market stays active, and the only
+      -- informees are the operator and the borrower, so no funder ever
+      -- witnesses the BorrowPosition (invariant INV-2). A consuming Borrow
+      -- would make every funder an informee and divulge the position to it.
+      -- Fails when: the loan is above the loan-to-value limit.
+      with
+        collateral : Int
+          -- ^ Collateral posted. Range: 1 and up.
+        amount : Int
+          -- ^ Amount borrowed. Range: 1 and up, and amount * 10000 <= collateral * lltvBps.
+      controller borrower
+      do
+        assertMsg "loan is above the loan-to-value limit" (amount * 10000 <= collateral * lltvBps)
+        create BorrowPosition with
+          operator = operator
+          borrower = borrower
+          funders = funders
+          collateral = collateral
+          debt = amount + (amount * rateBps) / 10000
+
+-- | A funder's deposit.
+--
+-- Signatories: funder and operator.
+-- Observers: none, so the borrower never sees it (INV-1).
+-- Who sees it: on create, funder and operator.
+template FunderDeposit
+  with
+    operator : Party
+      -- ^ Signatory. Format: Canton Party identifier.
+    funder : Party
+      -- ^ Signatory that owns the shares. Format: Canton Party identifier.
+    shares : Int
+      -- ^ Shares credited to the funder. Range: 1 and up.
+  where
+    signatory funder, operator
+    ensure shares > 0
+
+-- | A borrower's open loan.
+--
+-- Signatories: borrower and operator.
+-- Observers: none. The funders field is DATA only (the funders that backed
+-- the market when the loan opened); it is deliberately not an observer, so
+-- naming a party in a field gives it no visibility. The mutation twin in
+-- mutations/ adds the single line "observer funders" under the signatory
+-- line, and invariant INV-2 must then fail.
+-- Who sees it: on create, borrower and operator; funders see nothing.
+template BorrowPosition
+  with
+    operator : Party
+      -- ^ Signatory. Format: Canton Party identifier.
+    borrower : Party
+      -- ^ Signatory that owes the debt. Format: Canton Party identifier.
+    funders : [Party]
+      -- ^ Funders of the market at open time. Data only, never an observer. Format: list of Canton Party identifiers.
+    collateral : Int
+      -- ^ Collateral posted. Range: 1 and up.
+    debt : Int
+      -- ^ Amount owed, including the simple interest. Range: 1 and up.
+  where
+    signatory borrower, operator
+    ensure collateral > 0 && debt > 0
+
+    -- | Repay closes the loan.
+    choice Repay : Int
+      -- ^ Archives the BorrowPosition and returns the debt that was owed.
+      -- Controller: borrower.
+      -- Consuming: yes, so the loan can be repaid once. The informees are the
+      -- stakeholders (borrower, operator), so no funder is informed.
+      controller borrower
+      do
+        pure debt

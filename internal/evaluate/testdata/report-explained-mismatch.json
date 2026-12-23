@@ -1,0 +1,39 @@
+{
+  "schema": "cdx.report.v1",
+  "sensitivity": "cross-party",
+  "meta": {
+    "backend": "sandbox",
+    "tier": "T2",
+    "evidenceClass": "observed+derived",
+    "claimsScope": "Scope: ledger-model visibility for this scenario, party set, API query and read interval."
+  },
+  "parties": {"Alice": "Alice", "Bob": "Bob", "Charlie": "Charlie"},
+  "steps": [],
+  "assertions": [
+    {
+      "id": "s1.expect.not_visible[Bob][Iou:Iou]",
+      "outcome": "inconclusive",
+      "reason": "DERIVED-MISMATCH",
+      "evidence": {
+        "derived": "witness",
+        "diagnostics": [
+          {
+            "case": "C-03",
+            "code": "CDX-W-DERIVED-MISMATCH",
+            "derived": "witness",
+            "divergence": "DV-001",
+            "observed": "absent",
+            "party": "Bob",
+            "step": "s1",
+            "template": "Iou:Iou"
+          }
+        ],
+        "observed": "absent",
+        "party": "Bob",
+        "read": "complete",
+        "step": "committed",
+        "template": "Iou:Iou"
+      }
+    }
+  ]
+}

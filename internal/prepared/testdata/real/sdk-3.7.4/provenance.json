@@ -1,0 +1,39 @@
+{
+ "capturedAtUtc": "2026-12-13T23:42:55Z",
+ "dar": {
+  "name": "m0-smoke-test-0.0.1.dar",
+  "sha256": "069e568750fcdd44c70fa3c1d090964bf78d0a51f2259c67896a689f741f6728"
+ },
+ "dpmVersion": "1.1.3",
+ "endpoint": "POST /v2/interactive-submission/prepare",
+ "exit": 0,
+ "files": {
+  "interp-fail-contract-not-found.request.json": "ce8f951381cbb23a4a2e855f0579a04b19db8fb66d286772970f494f982d8211",
+  "interp-fail-contract-not-found.response.json": "2f6c98d9d4c4658a98d6a50a856891a22baa1b785b95b998faee031dd1390b20",
+  "interp-fail-missing-authorization.request.json": "c1732ad3022111a78f072f0259050d1bd7bba21cce76c17227f2fe94cf63526c",
+  "interp-fail-missing-authorization.response.json": "c36cf27e6c4c245188d3f5c9cf8e1131e3f23058105b2e2beeac2c61a8571ff1",
+  "multi-actas-v2.request.json": "fc526035413974c2cc3522f1d8d45c0ef67870a235ddf8aa81646eaa20b78414",
+  "multi-actas-v2.response.json": "2632aa34f09b7e8123caf3d1f2673392aa52b89910b3d1c567a04a5f20420719",
+  "results.json": "ab63bddc5da7e2cefd4e449fce8ee24e8b6fc34f4b6bcbbaab9ae9182b9cddd0",
+  "single-actas-default-scheme.request.json": "bf2289acae702c29928ad924e3bc4bcd0a2cd0f36ee13df993cf8814f81e8304",
+  "single-actas-default-scheme.response.json": "0a6b98b371d680521631c8c1f87697aa1373ebad4982c9a5ee67864ebfec13bf",
+  "single-actas-v2.request.json": "ac14db7c9501597f9595a81bee52edcaf57467365e0e9b7b8dd1113bb5499b94",
+  "single-actas-v2.response.json": "d3fdb89d93163e16c1e77a93a465257ed154ff22a2e12a96cd97412bd8da14d6",
+  "single-actas-v3.request.json": "6ab60d0c1b0880c6496a14dbe426230ea1e8ced8d61ec8578f950414939917ed",
+  "single-actas-v3.response.json": "e901bb47cba0c2725f8b52b3c58487b59d0bcc2e90a0daf8e3ea4812245dcb80",
+  "single-actas-v4.request.json": "363a638e9fee9c088c316a274a941c163c59a58c63275fb55572ad69db22410f",
+  "single-actas-v4.response.json": "d0a902b9bcb6b2ae980b115121573f029a2110e90a971002f8e602674fae33d3"
+ },
+ "parties": {
+  "Alice": "S0Alice::122072fc211ee6a7b72b47d99937238792216fa1204b2c82987c1863a6189df5dbe7",
+  "Bob": "S0Bob::122072fc211ee6a7b72b47d99937238792216fa1204b2c82987c1863a6189df5dbe7"
+ },
+ "prepareUser": "cdx-s0-prepare",
+ "sandboxAuth": "off",
+ "sandboxCommand": "CANTON_AUTOMATIC_PROTOCOL_VERSION=1 DPM_AUTO_INSTALL=false dpm sandbox --ledger-api-port 18901 --admin-api-port 18902 --sequencer-public-port 18903 --sequencer-admin-port 18904 --mediator-admin-port 18905 --json-api-port 18906 --canton-port-file <tmp> (cwd daml/m0-smoke/test, dpm 1.1.3, sdk 3.7.4, auth off)",
+ "schema": "cdx-s0-prepare-spike/v1",
+ "sdkVersion": "3.7.4",
+ "spikeCommand": "python3 -I -B tooling/spike/prepare_spike.py --base-url http://127.0.0.1:18906 --dar daml/m0-smoke/test/.daml/dist/m0-smoke-test-0.0.1.dar --out '<out>' --sdk-version 3.7.4 --dpm-version 1.1.3 --sandbox-cmd 'CANTON_AUTOMATIC_PROTOCOL_VERSION=1 DPM_AUTO_INSTALL=false dpm sandbox --ledger-api-port 18901 --admin-api-port 18902 --sequencer-public-port 18903 --sequencer-admin-port 18904 --mediator-admin-port 18905 --json-api-port 18906 --canton-port-file <tmp> (cwd daml/m0-smoke/test, dpm 1.1.3, sdk 3.7.4, auth off)'",
+ "synchronizerId": "synchronizer-1::122081cb6caef44f178cc040db308a76ccd99b8848519f58a20913e102eca10d9ab4",
+ "template": "#m0-smoke-main:Smoke:Note"
+}

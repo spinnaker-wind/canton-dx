@@ -1,0 +1,24 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Corpus case C-01: contract creation visibility with a contract observer.
+-- Role: Daml model checking who sees a newly created contract.
+-- Terms: signatory authorizes creation and archival; contract observer sees both without authorizing; stakeholder is either role; an informee is a party the ledger records as seeing an event.
+module C01 where
+
+-- | A short note created by one signatory and shared with one contract observer.
+--
+-- Signatories: owner, because the owner creates and vouches for the note.
+-- Observers: reader, because the reader receives read visibility on create.
+-- Who sees it: on create, informees are owner and reader; outsiders see nothing.
+template ObservedNote
+  with
+    owner : Party
+      -- ^ Authorizing party on the ledger. Format: Canton Party identifier, e.g. "Alice::...". Non-empty active party; holds creation authority.
+    reader : Party
+      -- ^ Disclosed non-authorizing viewer. Format: Canton Party identifier, e.g. "Bob::...". Non-empty active party; tests observer create visibility.
+    label : Text
+      -- ^ Short text payload for read checks. Format: UTF-8 string, e.g. "c01-note". Non-empty; lets tests confirm field values.
+  where
+    signatory owner
+    observer reader

@@ -1,0 +1,5 @@
+cdx: test: using dpm "@TMP@/bin/dpm" (version 1.1.3)
+cdx: test: found the Daml project in "@TMP@/proj"
+cdx: test: the Daml project is not safe to use: "@TMP@/proj/daml.yaml" is writable by other users. Remove write access for other users (chmod go-w), or copy the project to a directory only you can write to.
+
+@SCOPE@

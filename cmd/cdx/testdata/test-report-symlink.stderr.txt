@@ -1,0 +1,3 @@
+cdx: test: could not write the report to "@TMP@/link.json": it is a symbolic link, and cdx does not write through links. Choose a regular file path.
+
+@SCOPE@

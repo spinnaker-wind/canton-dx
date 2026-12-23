@@ -1,0 +1,182 @@
+/* ==========================================================================
+   canton-dx Design Tokens (OKLCH, Light & Dark)
+   WCAG 2.2 AA verified: >= 4.5:1 text contrast, >= 3:1 UI & focus contrast.
+   System fonts only (zero web fonts, zero remote requests).
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --cdx-font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --cdx-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco,
+    Consolas, "Liberation Mono", "Courier New", monospace;
+
+  /* Modular Type Scale */
+  --cdx-text-xs: 0.78125rem;   /* 12.5px */
+  --cdx-text-sm: 0.875rem;     /* 14px */
+  --cdx-text-base: 1rem;       /* 16px */
+  --cdx-text-md: 1.0625rem;    /* 17px */
+  --cdx-text-lg: 1.25rem;      /* 20px */
+  --cdx-text-xl: 1.5rem;       /* 24px */
+  --cdx-text-2xl: clamp(1.75rem, 3vw, 2.25rem);
+  --cdx-text-hero: clamp(2.125rem, 4.4vw, 3.25rem);
+
+  /* Spacing Scale (4/8 base) */
+  --cdx-space-1: 0.25rem;
+  --cdx-space-2: 0.5rem;
+  --cdx-space-3: 0.75rem;
+  --cdx-space-4: 1rem;
+  --cdx-space-5: 1.25rem;
+  --cdx-space-6: 1.5rem;
+  --cdx-space-8: 2rem;
+  --cdx-space-10: 2.5rem;
+  --cdx-space-12: 3rem;
+  --cdx-space-16: 4rem;
+
+  /* Radii */
+  --cdx-radius-sm: 6px;
+  --cdx-radius-md: 10px;
+  --cdx-radius-lg: 14px;
+  --cdx-radius-pill: 999px;
+
+  /* Motion */
+  --cdx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cdx-dur-fast: 140ms;
+  --cdx-dur-base: 220ms;
+
+  /* ------------------------------------------------------------------------
+     DARK THEME (Default in Starlight: :root / [data-theme="dark"])
+     Deep Ledger Slate
+     ------------------------------------------------------------------------ */
+  --cdx-bg: oklch(0.155 0.016 255);
+  --cdx-surface: oklch(0.20 0.018 255);
+  --cdx-surface-raised: oklch(0.24 0.02 255);
+  --cdx-surface-code: oklch(0.13 0.015 255);
+
+  --cdx-border: oklch(0.33 0.02 255);
+  --cdx-border-strong: oklch(0.49 0.025 255);
+
+  --cdx-ink: oklch(0.955 0.008 250);
+  --cdx-ink-secondary: oklch(0.80 0.015 250);
+  --cdx-ink-muted: oklch(0.71 0.015 250);
+
+  /* Primary Accent: Ledger Cobalt-Sky */
+  --cdx-accent: oklch(0.76 0.135 245);
+  --cdx-accent-strong: oklch(0.64 0.16 250);
+  --cdx-accent-ink: oklch(0.13 0.02 255);
+  --cdx-accent-soft: oklch(0.25 0.055 250);
+  --cdx-accent-border: oklch(0.55 0.12 248);
+
+  /* Semantic: OK / Safe (Emerald) */
+  --cdx-ok-ink: oklch(0.82 0.13 155);
+  --cdx-ok-soft: oklch(0.23 0.045 155);
+  --cdx-ok-border: oklch(0.56 0.11 155);
+
+  /* Semantic: Leak / Danger (Crimson) */
+  --cdx-leak-ink: oklch(0.78 0.15 22);
+  --cdx-leak-soft: oklch(0.25 0.06 22);
+  --cdx-leak-border: oklch(0.60 0.16 22);
+
+  /* Semantic: Warn / Disagreement (Amber) */
+  --cdx-warn-ink: oklch(0.84 0.13 78);
+  --cdx-warn-soft: oklch(0.25 0.05 72);
+  --cdx-warn-border: oklch(0.63 0.13 74);
+
+  /* Focus Ring */
+  --cdx-focus: oklch(0.80 0.14 245);
+
+  /* Shadow */
+  --cdx-shadow-sm: 0 1px 2px oklch(0.05 0.01 255 / 0.45);
+  --cdx-shadow-md: 0 8px 24px -8px oklch(0.05 0.01 255 / 0.6);
+
+  /* Starlight Variable Mapping (Dark) */
+  --sl-font: var(--cdx-font-sans);
+  --sl-font-mono: var(--cdx-font-mono);
+  --sl-color-bg: var(--cdx-bg);
+  --sl-color-bg-nav: oklch(0.175 0.017 255);
+  --sl-color-bg-sidebar: oklch(0.17 0.017 255);
+  --sl-color-bg-inline-code: var(--cdx-surface-raised);
+  --sl-color-hairline-light: var(--cdx-border);
+  --sl-color-hairline: var(--cdx-border);
+  --sl-color-white: var(--cdx-ink);
+  --sl-color-gray-1: oklch(0.92 0.01 250);
+  --sl-color-gray-2: var(--cdx-ink-secondary);
+  --sl-color-gray-3: var(--cdx-ink-muted);
+  --sl-color-gray-4: oklch(0.54 0.018 250);
+  --sl-color-gray-5: var(--cdx-border);
+  --sl-color-gray-6: var(--cdx-surface);
+  --sl-color-black: oklch(0.12 0.015 255);
+  --sl-color-accent-low: var(--cdx-accent-soft);
+  --sl-color-accent: var(--cdx-accent-strong);
+  --sl-color-accent-high: var(--cdx-accent);
+  --sl-color-text-accent: var(--cdx-accent);
+  --sl-content-width: 50rem;
+}
+
+/* --------------------------------------------------------------------------
+   LIGHT THEME ([data-theme="light"])
+   Crisp Technical Paper
+   -------------------------------------------------------------------------- */
+:root[data-theme='light'] {
+  --cdx-bg: oklch(0.992 0.003 250);
+  --cdx-surface: oklch(0.966 0.006 250);
+  --cdx-surface-raised: oklch(1 0 0);
+  --cdx-surface-code: oklch(0.955 0.008 250);
+
+  --cdx-border: oklch(0.84 0.012 250);
+  --cdx-border-strong: oklch(0.60 0.018 250);
+
+  --cdx-ink: oklch(0.18 0.02 255);
+  --cdx-ink-secondary: oklch(0.36 0.02 255);
+  --cdx-ink-muted: oklch(0.45 0.02 255);
+
+  /* Primary Accent: Deep Canton Cobalt */
+  --cdx-accent: oklch(0.44 0.165 256);
+  --cdx-accent-strong: oklch(0.39 0.165 256);
+  --cdx-accent-ink: oklch(0.995 0.002 250);
+  --cdx-accent-soft: oklch(0.945 0.028 252);
+  --cdx-accent-border: oklch(0.62 0.12 255);
+
+  /* Semantic: OK / Safe (Forest Emerald) */
+  --cdx-ok-ink: oklch(0.37 0.12 155);
+  --cdx-ok-soft: oklch(0.95 0.032 155);
+  --cdx-ok-border: oklch(0.58 0.11 155);
+
+  /* Semantic: Leak / Danger (Crimson) */
+  --cdx-leak-ink: oklch(0.42 0.18 22);
+  --cdx-leak-soft: oklch(0.955 0.032 22);
+  --cdx-leak-border: oklch(0.58 0.16 22);
+
+  /* Semantic: Warn / Disagreement (Ochre) */
+  --cdx-warn-ink: oklch(0.41 0.125 65);
+  --cdx-warn-soft: oklch(0.96 0.038 76);
+  --cdx-warn-border: oklch(0.60 0.125 68);
+
+  /* Focus Ring */
+  --cdx-focus: oklch(0.44 0.17 256);
+
+  /* Shadow */
+  --cdx-shadow-sm: 0 1px 2px oklch(0.2 0.02 255 / 0.06);
+  --cdx-shadow-md: 0 10px 28px -10px oklch(0.2 0.02 255 / 0.12);
+
+  /* Starlight Variable Mapping (Light) */
+  --sl-color-bg: var(--cdx-bg);
+  --sl-color-bg-nav: oklch(0.985 0.004 250);
+  --sl-color-bg-sidebar: oklch(0.975 0.005 250);
+  --sl-color-bg-inline-code: oklch(0.945 0.008 250);
+  --sl-color-hairline-light: var(--cdx-border);
+  --sl-color-hairline: var(--cdx-border);
+  --sl-color-white: var(--cdx-ink);
+  --sl-color-gray-1: var(--cdx-ink);
+  --sl-color-gray-2: var(--cdx-ink-secondary);
+  --sl-color-gray-3: var(--cdx-ink-muted);
+  --sl-color-gray-4: oklch(0.52 0.018 250);
+  --sl-color-gray-5: var(--cdx-border);
+  --sl-color-gray-6: var(--cdx-surface);
+  --sl-color-gray-7: var(--cdx-surface-raised);
+  --sl-color-black: oklch(1 0 0);
+  --sl-color-accent-low: var(--cdx-accent-soft);
+  --sl-color-accent: var(--cdx-accent);
+  --sl-color-accent-high: var(--cdx-accent-strong);
+  --sl-color-text-accent: var(--cdx-accent);
+}

@@ -1,0 +1,52 @@
+# Corpus case C-09: multi-actAs submission (design note rows C09-1, C09-2).
+# An authorizers block holds one of exactly or includes, so row C09-2 is
+# checked on two exercises of the same non-consuming choice: includes
+# [Alice] on both, exactly [Alice, Bob] on both-again.
+# The dars path is a dpm build output and is not committed.
+version: "1"
+name: c09-multi-actas
+dars:
+  - .daml/dist/c09-multi-actas-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+steps:
+  - id: create-joint
+    actAs:
+      - Alice
+      - Bob
+    create:
+      template: "#c09-multi-actas:C09:Joint"
+      args:
+        a: $Alice
+        b: $Bob
+    expect:
+      authorizers:
+        exactly:
+          - Alice
+          - Bob
+  - id: both
+    actAs:
+      - Alice
+      - Bob
+    exercise:
+      contract: "$create-joint.created[C09:Joint]"
+      choice: Both
+      args: {}
+    expect:
+      authorizers:
+        includes:
+          - Alice
+  - id: both-again
+    actAs:
+      - Alice
+      - Bob
+    exercise:
+      contract: "$create-joint.created[C09:Joint]"
+      choice: Both
+      args: {}
+    expect:
+      authorizers:
+        exactly:
+          - Alice
+          - Bob

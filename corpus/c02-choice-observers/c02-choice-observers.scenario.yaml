@@ -1,0 +1,73 @@
+# Corpus case C-02: consuming vs non-consuming exercise with a choice observer.
+#
+# Alice (signatory and controller) creates one Watchable and names Bob
+# as its contract observer. She then exercises the non-consuming Ping
+# and the consuming Close, each naming Charlie as the choice observer
+# (the "watcher" argument). Dave is a declared outsider and does not act.
+# Bob is a contract observer but is not an informee of Ping.
+# Assertions (expect blocks, issue #292 slice 2) are checked by cdx test;
+# their expected outcomes come from docs/design/m2-test-runner-corpus.md.
+# Expected results live in the sibling normalized golden, not in this
+# file. They were written by hand, and a live run matches them byte
+# for byte (cdx test --golden).
+# There is no fails step: negative cases stay in the Daml Script test.
+#
+# The dars path is a dpm build output and is not committed.
+# This scenario can be run only after a dpm build in this
+# directory produces the archive at that path. If the archive
+# is missing after the build, cdx reports that the DAR is
+# missing after dpm build and tells you to check the path
+# in this file.
+version: "1"
+name: c02-choice-observers
+dars:
+  - .daml/dist/c02-choice-observers-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Charlie
+  - Dave
+steps:
+  - id: create-watchable
+    actAs:
+      - Alice
+    create:
+      template: "#c02-choice-observers:C02:Watchable"
+      args:
+        owner: $Alice
+        contractObs: $Bob
+        label: "c02-watch"
+  - id: ping
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-watchable.created[C02:Watchable]"
+      choice: Ping
+      args:
+        watcher: $Charlie
+    expect:
+      visible:
+        Charlie:
+          - "C02:Watchable"
+      not_visible:
+        Bob:
+          - "C02:Watchable"
+        Dave:
+          - "C02:Watchable"
+  - id: close
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-watchable.created[C02:Watchable]"
+      choice: Close
+      args:
+        watcher: $Charlie
+    expect:
+      visible:
+        Bob:
+          - "C02:Watchable"
+        Charlie:
+          - "C02:Watchable"
+      not_visible:
+        Dave:
+          - "C02:Watchable"

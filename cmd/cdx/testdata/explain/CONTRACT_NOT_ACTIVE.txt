@@ -1,0 +1,24 @@
+CONTRACT_NOT_ACTIVE
+category: interpretation
+canton category: InvalidGivenCurrentSystemStateResourceMissing (11, gRPC NOT_FOUND)
+
+summary:
+  The transaction fetches or exercises a contract it already consumed earlier
+  in the same transaction.
+
+cause:
+  During interpretation, an exercise or fetch reached a contract that a
+  previous node of the same transaction already archived. This is a flaw in
+  how the command or choice body is composed, not a conflict with another
+  user.
+
+remediation:
+  1. Look at the order of nodes in the transaction: do not use a contract
+     after a consuming choice on it.
+  2. Use the contract id returned by the earlier choice, or a non-consuming
+     choice, where the model needs the contract again.
+  3. Fix the choice body or the command list; a retry without a change fails
+     the same way.
+
+docs: https://docs.canton.network/appdev/troubleshooting-guide/error-code-reference
+source: https://github.com/digital-asset/canton/blob/v3.7.4/community/ledger/ledger-api-core/src/main/scala/com/digitalasset/canton/ledger/error/groups/CommandExecutionErrors.scala

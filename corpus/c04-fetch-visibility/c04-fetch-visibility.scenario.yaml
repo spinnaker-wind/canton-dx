@@ -1,0 +1,63 @@
+# Corpus case C-04: fetch by a non-stakeholder actor, with explicit disclosure.
+#
+# Alice (signatory) creates a Target and names Bob as its contract
+# observer. She then creates a FetchGate and names Charlie as its
+# actor. Charlie is not a stakeholder of the Target, so he cannot
+# fetch it unless the Target is disclosed to him: the read-target step
+# lists it under disclose, and the runner sends its created-event blob.
+# Bob sees the Target create but is not informed of the fetch.
+# Assertions (expect blocks, issue #292 slice 2) are checked by cdx test;
+# their expected outcomes come from docs/design/m2-test-runner-corpus.md.
+# Expected results live in the sibling normalized golden, not in this
+# file.
+# There is no fails step: negative cases stay in the Daml Script test.
+#
+# The dars path is a dpm build output and is not committed.
+version: "1"
+name: c04-fetch-visibility
+dars:
+  - .daml/dist/c04-fetch-visibility-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Charlie
+steps:
+  - id: create-target
+    actAs:
+      - Alice
+    create:
+      template: "#c04-fetch-visibility:C04:Target"
+      args:
+        owner: $Alice
+        contractObs: $Bob
+        secret: "c04-secret"
+    expect:
+      visible:
+        Bob:
+          - "C04:Target"
+  - id: create-gate
+    actAs:
+      - Alice
+    create:
+      template: "#c04-fetch-visibility:C04:FetchGate"
+      args:
+        owner: $Alice
+        actor: $Charlie
+  - id: read-target
+    actAs:
+      - Charlie
+    disclose:
+      - "$create-target.created[C04:Target]"
+    exercise:
+      contract: "$create-gate.created[C04:FetchGate]"
+      choice: ReadTarget
+      args:
+        targetCid: "$create-target.created[C04:Target]"
+    expect:
+      visible:
+        Charlie:
+          - "C04:FetchGate"
+      not_visible:
+        Bob:
+          - "C04:Target"
+          - "C04:FetchGate"

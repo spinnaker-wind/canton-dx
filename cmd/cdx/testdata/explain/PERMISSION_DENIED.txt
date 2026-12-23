@@ -1,0 +1,23 @@
+PERMISSION_DENIED
+category: authorization
+canton category: InsufficientPermission (7, gRPC PERMISSION_DENIED)
+
+summary:
+  The token is valid but does not authorize this command or read.
+
+cause:
+  The authenticated user lacks the rights the request needs, for example
+  CanActAs for a submitting party or CanReadAs for a party whose data is read.
+  Canton redacts the exact reason in the API response; the full reason is only
+  in the participant log.
+
+remediation:
+  1. Check that the user has a CanActAs right for every party in actAs, and
+     CanReadAs or CanActAs for every party it reads as.
+  2. Grant the missing right to the user through the participant user
+     management, or use a token for a user that has it.
+  3. Ask the participant operator for the reason in the participant log,
+     matching the correlation id of the failed request.
+
+docs: https://docs.canton.network/appdev/troubleshooting-guide/ledger-api-errors
+source: https://github.com/digital-asset/canton/blob/v3.7.4/community/base/src/main/scala/com/digitalasset/canton/auth/AuthorizationChecksErrors.scala

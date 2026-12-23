@@ -1,0 +1,13 @@
+# Daml SDK 3.7.4 OCI manifest digests in europe-docker.pkg.dev/da-images/public.
+# Format: <repository>:<tag> <sha256 digest>. First seen 2026-11-22 15:29 UTC.
+# CI resolves every tag anonymously and fails on any mismatch, before install.
+sdk-manifests/open-source:3.7.4 sha256:8fddc986a93126298f62eebc8dca46687fbe87337bee68ea92bd8c42c9c36884
+components/canton-open-source:3.7.4 sha256:010c49a01524790ecdd908d7b8b83baf6b1d41943c9a878b6d3e26bc06a41c8a
+components/damlc:3.7.3 sha256:e0956f705ac9c423da0ed39ebab65e4e8881f61099a9a22045a38c47163c37e2
+components/daml-script:3.7.3 sha256:9170ccaa33c50caa8b1f8c117ba1f1af870f12c12782d7e83527a48a505394c9
+components/codegen:3.7.3 sha256:627b26ef516516af5eae26e9a0bdb312ba58aed2b2bc243a93eaa099c01c096d
+components/daml-new:3.7.3 sha256:3e9bb7971f7a56e2fb77ec9aeedfef5e6010e35b455a492047064ef66b7d8e3a
+components/daml-shell:3.7.0 sha256:04228cc2ab6ba76b5b3fa5963cb4dc45bb3899f82660a646e88f06b1d45a9588
+components/scribe:3.7.2 sha256:f15cca3d7b1f20233362112fc114870145d307932d1617cc785bfd0449e337f3
+components/upgrade-check:3.7.3 sha256:0f6b8af182ae5ce28549a11f468e7474f20f21a3502b17acba58744de0ca9be1
+components/dpm:1.1.2 sha256:88bfbe7143cb891dcfb871de4e5ffaafba4d88dd09f6baee8eb40bcc380ae0c4

@@ -1,0 +1,17 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+module C12Test where
+
+import Daml.Script
+import DA.Optional (isNone)
+import qualified C12
+
+noteVisibility : Script ()
+noteVisibility = do
+  alice <- allocateParty "Alice"
+  bob <- allocateParty "Bob"
+  carol <- allocateParty "Carol"
+  cid <- alice `submit` createCmd C12.Note with owner = alice; reader = bob
+  c <- queryContractId carol cid
+  assertMsg "Carol must not see the Note" (isNone c)

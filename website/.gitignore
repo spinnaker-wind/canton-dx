@@ -1,0 +1,7 @@
+node_modules
+dist/
+.astro/
+public/llms.txt
+src/content/docs/*
+!src/content/docs/index.mdx
+!src/content/docs/404.mdx

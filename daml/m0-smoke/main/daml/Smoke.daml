@@ -1,0 +1,14 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+module Smoke where
+
+-- A note created by its owner and disclosed to exactly one reader.
+template Note
+  with
+    owner : Party
+    reader : Party
+    body : Text
+  where
+    signatory owner
+    observer reader

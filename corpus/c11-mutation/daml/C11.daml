@@ -1,0 +1,16 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Corpus case C-11: mutation (SPEC section 15). The observer list is a
+-- contract argument, so the mutant adds Carol with the same DAR.
+module C11 where
+
+template Guarded
+  with
+    owner : Party
+      -- ^ Signatory, for example "Alice::...".
+    watchers : [Party]
+      -- ^ Contract observers: [Bob] unmutated, [Bob, Carol] in the mutant.
+  where
+    signatory owner
+    observer watchers

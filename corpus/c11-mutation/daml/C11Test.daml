@@ -1,0 +1,20 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+module C11Test where
+
+import Daml.Script
+import DA.Optional (isNone, isSome)
+import qualified C11
+
+mutation : Script ()
+mutation = do
+  alice <- allocateParty "Alice"
+  bob <- allocateParty "Bob"
+  carol <- allocateParty "Carol"
+  cid <- alice `submit` createCmd C11.Guarded with owner = alice; watchers = [bob]
+  c <- queryContractId carol cid
+  assertMsg "unmutated: Carol must not see Guarded" (isNone c)
+  mid <- alice `submit` createCmd C11.Guarded with owner = alice; watchers = [bob, carol]
+  m <- queryContractId carol mid
+  assertMsg "mutant: Carol sees Guarded" (isSome m)

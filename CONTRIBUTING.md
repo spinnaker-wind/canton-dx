@@ -1,0 +1,132 @@
+# Contributing to canton-dx
+
+canton-dx is licensed under Apache-2.0. There is no CLA. Instead, every commit
+must carry a Developer Certificate of Origin (DCO) sign-off.
+
+## Sign-off
+
+Add a `Signed-off-by` trailer whose email matches the commit author email:
+
+```sh illustrative
+git commit -s
+```
+
+which appends:
+
+```text
+Signed-off-by: Your Name <you@example.com>
+```
+
+CI (`./ci.sh dco`) rejects any commit without a matching sign-off. It also
+rejects `Co-authored-by` trailers; list only the human author who signs off.
+
+## Checks
+
+Run `./ci.sh all-go` before opening a pull request. New direct Go
+dependencies must be Apache-2.0, MIT, BSD or ISC licensed (no AGPL) and need
+review before they are added.
+
+## Code blocks in documentation
+
+The snippet harness in `internal/docscheck` (part of `go test ./...`) reads
+every user-facing Markdown page: this file, README.md, the pages under
+`docs/` and `examples/`, except design notes, ADRs, spikes and
+`docs/quickstart.md`, which quickstart-verify runs as written. On those
+pages:
+
+- every fenced code block names its language, one of `sh`, `text`,
+  `json`, `yaml` or `go` (write `sh`, not `bash` or `console`);
+- every `sh` block is either run by a harness test, listed in
+  `snippetRuns` in `internal/docscheck/snippets_test.go`, or tagged
+  illustrative: write `sh illustrative` after the opening fence, or start
+  the block with a `# illustrative: <reason>` comment line;
+- `snippetRuns` records the exact body of every run block, so adding,
+  removing or changing a line of a run block fails until its entry (and
+  the test that runs it) is updated in the same change;
+- `json` and `yaml` blocks must parse, and `go` blocks must parse and be
+  gofmt-formatted, whether or not they are tagged illustrative;
+- a `text` block that shows the output of a `cdx` command listed in
+  `cdxCases` in `internal/docscheck/docscheck_test.go` must match the real
+  output of that command; other `text` blocks are not compared with any
+  output.
+
+## Other documentation checks
+
+The same package checks every tracked Markdown page, design notes and
+ADRs included:
+
+- links: every relative link, image and reference definition must point
+  at a file or directory inside the repository, and every `#anchor` at a
+  heading of the target page, spelled as GitHub spells it (lower case,
+  punctuation removed, spaces as `-`, `-1`, `-2` for repeated headings);
+  see `internal/docscheck/links_test.go`.
+- commands, flags and keys: on the user-facing pages and
+  `docs/quickstart.md`, every `cdx <command>` and `--flag` in an inline
+  code span or an `sh` block must exist in `cdx help` (or be a spelling
+  from the dispatch table in `cmd/cdx/main.go`, such as `--version`), and
+  every key of a scenario in a `yaml` block, or of a report or policy
+  file in a `json` block, must exist in its schema under `schemas/`; see
+  `internal/docscheck/lint_flags_keys_test.go`.
+
+## Commit trailers
+
+When a commit addresses an issue in this repository, fully or in part,
+add a `Refs` trailer for that issue, on its own line, after the commit
+body:
+
+```text
+Refs: #12
+```
+
+Use the issue number only, with a leading `#`. If one commit addresses
+two issues, use two `Refs` lines. If the issue should stay open for
+remaining work, do not use a closing keyword such as `Fixes`, `Closes` or
+`Resolves`; GitHub closes the issue when a commit with one of those
+keywords reaches the default branch.
+
+A commit may also carry an optional trailer that names the contributing
+group making the change. It matters most on pull requests that more than
+one contributing group works on.
+
+`Refs` and that optional trailer are conventions. `./ci.sh` and `.github/workflows/ci.yml`
+do not check for them. The required trailer remains `Signed-off-by` (see
+[Sign-off](#sign-off)).
+
+## Developer Certificate of Origin
+
+```text
+Developer Certificate of Origin
+Version 1.1
+
+Copyright (C) 2004, 2006 The Linux Foundation and its contributors.
+
+Everyone is permitted to copy and distribute verbatim copies of this
+license document, but changing it is not allowed.
+
+
+Developer's Certificate of Origin 1.1
+
+By making a contribution to this project, I certify that:
+
+(a) The contribution was created in whole or in part by me and I
+    have the right to submit it under the open source license
+    indicated in the file; or
+
+(b) The contribution is based upon previous work that, to the best
+    of my knowledge, is covered under an appropriate open source
+    license and I have the right under that license to submit that
+    work with modifications, whether created in whole or in part
+    by me, under the same open source license (unless I am
+    permitted to submit under a different license), as indicated
+    in the file; or
+
+(c) The contribution was provided directly to me by some other
+    person who certified (a), (b) or (c) and I have not modified
+    it.
+
+(d) I understand and agree that this project and the contribution
+    are public and that a record of the contribution (including all
+    personal information I submit with it, including my sign-off) is
+    maintained indefinitely and may be redistributed consistent with
+    this project or the open source license(s) involved.
+```

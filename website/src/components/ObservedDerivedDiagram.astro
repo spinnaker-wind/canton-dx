@@ -1,0 +1,10 @@
+---
+import svgMarkup from '../diagrams/02-observed-vs-derived-visibility.svg?raw';
+---
+<figure class="cdx-diagram">
+  <div class="cdx-diagram-frame" set:html={svgMarkup} />
+  <figcaption>
+    <strong>Figure 2 — Observed vs. derived visibility.</strong>
+    <code>cdx</code> compares each party's actual ledger read against the model derived from the prepared transaction. Disagreements are marked <code>*</code> (<code>CDX-W-DERIVED-MISMATCH</code>) and fail closed rather than passing quietly.
+  </figcaption>
+</figure>

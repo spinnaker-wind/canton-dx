@@ -1,0 +1,109 @@
+# cdx scenario for the vault-starter-privacy example (M3 slice S11,
+# SPEC section 23.1). Run it from the example directory with:
+#   cdx test scenarios/main.scenario.yaml
+# cdx test runs dpm build in the project directory first; the dars path
+# below is that build's output and is not committed.
+#
+# Operator creates the Market (funders and borrower are its contract
+# observers). Funder deposits (Market.Deposit, NON-CONSUMING). Borrower
+# borrows (Market.Borrow, NON-CONSUMING) and repays (BorrowPosition.Repay).
+#
+# The two invariants are named by their report assertion ids, which are
+# stable because the report names an invariant by its position in the
+# list below. Do not reorder, insert before or delete these entries
+# without updating the README, the design note and the Go test:
+#   INV-1  id "invariants[0].never"  Borrower never sees a FunderDeposit
+#          (and sees their own BorrowPosition: the "borrow" step below).
+#   INV-2  id "invariants[1].never"  Funder never sees any BorrowPosition
+#          at any step (created-event visibility, including witnessing).
+#
+# Expected outcome, written from SPEC section 5 before any live run: every
+# assertion passes, exit 0. The mutation twin (mutations/) adds
+# "observer funders" to BorrowPosition and invariants[1].never must then
+# fail, exit 1. Negative visibility lives in the invariants only, so a
+# mutation names exactly one assertion.
+version: "1"
+name: vault-starter-privacy
+dars:
+  - .daml/dist/vault-starter-privacy-0.0.1.dar
+parties:
+  - Operator
+  - Borrower
+  - Funder
+steps:
+  - id: create-market
+    actAs:
+      - Operator
+    create:
+      template: "#vault-starter-privacy:Main:Market"
+      args:
+        operator: $Operator
+        funders:
+          - $Funder
+        borrower: $Borrower
+        asset: "USDC"
+        rateBps: 500
+        lltvBps: 7500
+    expect:
+      visible:
+        Funder:
+          - "Main:Market"
+        Borrower:
+          - "Main:Market"
+      authorizers:
+        exactly:
+          - Operator
+  - id: deposit
+    actAs:
+      - Funder
+    exercise:
+      contract: "$create-market.created[Main:Market]"
+      choice: Deposit
+      args:
+        funder: $Funder
+        shares: 1000
+    expect:
+      visible:
+        Funder:
+          - "Main:FunderDeposit"
+        Operator:
+          - "Main:FunderDeposit"
+      authorizers:
+        exactly:
+          - Funder
+  - id: borrow
+    actAs:
+      - Borrower
+    exercise:
+      contract: "$create-market.created[Main:Market]"
+      choice: Borrow
+      args:
+        collateral: 2000
+        amount: 1000
+    expect:
+      visible:
+        Borrower:
+          - "Main:BorrowPosition"
+        Operator:
+          - "Main:BorrowPosition"
+      authorizers:
+        exactly:
+          - Borrower
+  - id: repay
+    actAs:
+      - Borrower
+    exercise:
+      contract: "$borrow.created[Main:BorrowPosition]"
+      choice: Repay
+      args: {}
+    expect:
+      authorizers:
+        exactly:
+          - Borrower
+invariants:
+  - never:
+      party: Borrower
+      sees: "Main:FunderDeposit"
+  - never:
+      party: Funder
+      sees: "Main:BorrowPosition"

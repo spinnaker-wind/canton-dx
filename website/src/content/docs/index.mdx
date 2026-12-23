@@ -1,0 +1,153 @@
+---
+title: canton-dx
+description: Catch Daml privacy bugs before your contracts ship.
+template: splash
+editUrl: false
+prev: false
+next: false
+---
+
+import LeakCatchDiagram from '../../components/LeakCatchDiagram.astro';
+
+<div id="_top" class="cdx-home not-content">
+
+  <section class="cdx-hero" aria-labelledby="hero-heading">
+    <h1 id="hero-heading">Catch Daml privacy bugs before your contracts ship.</h1>
+    <p class="cdx-hero-lead">
+      <code>canton-dx</code> turns your privacy expectations into tests that fail when a party sees something it shouldn't.
+    </p>
+    <div class="cdx-hero-actions">
+      <a class="cdx-btn cdx-btn-primary" href="/canton-dx/docs/tutorials/02-catch-a-privacy-leak/">
+        Catch a privacy leak
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M3.5 8h9m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+      <a class="cdx-btn cdx-btn-secondary" href="/canton-dx/docs/tour/">
+        Take the two-minute tour
+      </a>
+    </div>
+  </section>
+
+  <section class="cdx-section" aria-labelledby="leak-section-heading">
+    <div class="cdx-section-head">
+      <h2 id="leak-section-heading">One edit, one leak, caught</h2>
+      <p>
+        On Canton, a transaction can succeed even when a contract becomes visible to a party who should never see it. <code>cdx</code> checks who actually saw what, so a change like this fails your test instead of shipping.
+      </p>
+      <p>
+        The before-and-after visual shows the <code>C11:Guarded</code> row of the visibility matrix, with Carol <code>not visible</code> before and <code>visible</code> after one edit adds her to the contract's watchers.
+      </p>
+    </div>
+
+    <LeakCatchDiagram />
+
+    <div class="cdx-notice-bar" role="note">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M10 2.5 18 17H2L10 2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M10 8v4m0 2.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <strong>Notice Carol's column.</strong> The create still commits in both cases, which is why a test that only checks outcomes would stay green. Because the scenario says Carol must not see <code>C11:Guarded</code>, <code>cdx test</code> fails the run after the edit.
+      </div>
+    </div>
+  </section>
+
+  <section class="cdx-tour-banner" aria-label="Two-minute tour">
+    <div class="cdx-tour-banner-copy">
+      <span class="cdx-badge-inline">No install needed.</span>
+      <p>
+        See a leak being caught, step by step, with captured output.
+      </p>
+    </div>
+    <a class="cdx-btn cdx-btn-primary" href="/canton-dx/docs/tour/">
+      Take the two-minute tour →
+    </a>
+  </section>
+
+  <section class="cdx-section" aria-labelledby="entry-cards-heading">
+    <div class="cdx-section-head">
+      <h2 id="entry-cards-heading">Start from what you want to do</h2>
+    </div>
+
+    <div class="cdx-card-grid">
+      <article class="cdx-entry-card">
+        <span class="cdx-card-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M3 10s2.8-5 7-5 7 5 7 5-2.8 5-7 5-7-5-7-5Z" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="10" cy="10" r="2.2" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+        </span>
+        <h3>Learn the basics.</h3>
+        <p>
+          New to <code>cdx</code>? Take the <a href="/canton-dx/docs/tour/">two-minute tour</a>, then <a href="/canton-dx/docs/quickstart/">install and run your first scenario</a>.
+        </p>
+      </article>
+
+      <article class="cdx-entry-card">
+        <span class="cdx-card-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 14.5v-9Z" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M8 7.5 12.5 10 8 12.5v-5Z" fill="currentColor"/>
+          </svg>
+        </span>
+        <h3>Follow a tutorial.</h3>
+        <p>
+          Write your own visibility checks, then <a href="/canton-dx/docs/tutorials/02-catch-a-privacy-leak/">catch a planted privacy leak</a> in the vault example.
+        </p>
+      </article>
+
+      <article class="cdx-entry-card">
+        <span class="cdx-card-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M4.5 10.5 8 14l7.5-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <h3>Solve a task.</h3>
+        <p>
+          Add <a href="/canton-dx/docs/how-to/run-in-ci/"><code>cdx</code> to CI</a>, read a visibility matrix, or look up a ledger error with the how-to guides.
+        </p>
+      </article>
+
+      <article class="cdx-entry-card">
+        <span class="cdx-card-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="M5 4.5h10M5 8.5h10M5 12.5h6M5 16h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <h3>Look something up.</h3>
+        <p>
+          Consult the <a href="/canton-dx/docs/reference/cli/">command-line reference</a>, the <a href="/canton-dx/docs/scenario-format/">scenario format</a>, or the <a href="/canton-dx/docs/cdx-test-exit-codes/">exit codes</a>.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="cdx-why-dx" aria-labelledby="why-dx-heading">
+    <div>
+      <h2 id="why-dx-heading">Why "DX"?</h2>
+      <p>
+        <code>DX</code> stands for Developer Experience, with a light nod to "Developer Extra". The <a href="/canton-dx/docs/about/">About page</a> tells the story of how <code>canton-dx</code> came to be, with a little history and trivia.
+      </p>
+    </div>
+  </section>
+
+  <section class="cdx-section" aria-labelledby="before-install-heading">
+    <div class="cdx-section-head">
+      <h2 id="before-install-heading">Before you install</h2>
+    </div>
+    <div class="cdx-before-install-grid">
+      <div class="cdx-before-install-card">
+        <p>
+          Scenario runs (<code>cdx test</code>, <code>cdx matrix</code>, and <code>cdx dry-run</code>) need Linux x86-64 and a local <code>dpm sandbox</code>. The <a href="/canton-dx/docs/installation/">installation guide</a> lists every prerequisite and platform.
+        </p>
+      </div>
+      <div class="cdx-before-install-card">
+        <p>
+          A passing run is a regression test for your Daml model, not an audit. <a href="/canton-dx/docs/what-cdx-does-not-claim/">What <code>cdx</code> does not claim</a> sets out the full scope.
+        </p>
+      </div>
+    </div>
+  </section>
+
+</div>

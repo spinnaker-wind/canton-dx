@@ -1,0 +1,22 @@
+{
+ "actAs": [
+  "S0Alice::122072fc211ee6a7b72b47d99937238792216fa1204b2c82987c1863a6189df5dbe7"
+ ],
+ "commandId": "cdx-s0-07-single-actas-v4",
+ "commands": [
+  {
+   "CreateCommand": {
+    "createArguments": {
+     "body": "cdx-s0-spike",
+     "owner": "S0Alice::122072fc211ee6a7b72b47d99937238792216fa1204b2c82987c1863a6189df5dbe7",
+     "reader": "S0Bob::122072fc211ee6a7b72b47d99937238792216fa1204b2c82987c1863a6189df5dbe7"
+    },
+    "templateId": "#m0-smoke-main:Smoke:Note"
+   }
+  }
+ ],
+ "hashingSchemeVersion": "HASHING_SCHEME_VERSION_V4",
+ "packageIdSelectionPreference": [],
+ "synchronizerId": "synchronizer-1::122081cb6caef44f178cc040db308a76ccd99b8848519f58a20913e102eca10d9ab4",
+ "userId": "cdx-s0-prepare"
+}

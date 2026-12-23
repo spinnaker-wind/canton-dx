@@ -1,0 +1,197 @@
+{
+  "schema": "cdx.report.v1",
+  "sensitivity": "cross-party",
+  "meta": {
+    "backend": "sandbox",
+    "tier": "T2",
+    "evidenceClass": "observed",
+    "readInterval": {
+      "before": "$read.before",
+      "after": "$read.after"
+    },
+    "claimsScope": "Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit."
+  },
+  "parties": {
+    "Alice": "Alice",
+    "Bob": "Bob"
+  },
+  "steps": [
+    {
+      "id": "create-joint",
+      "status": "ok",
+      "updateId": "$create-joint.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob"
+        ],
+        "witnesses": [
+          "Alice",
+          "Bob"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-joint.Joint#1",
+                "template": "C09:Joint"
+              }
+            ],
+            "offset": "$create-joint.Alice.offset"
+          },
+          "Bob": {
+            "events": [
+              {
+                "contractId": "$create-joint.Joint#1",
+                "template": "C09:Joint"
+              }
+            ],
+            "offset": "$create-joint.Alice.offset"
+          }
+        }
+      },
+      "diff": {
+        "created": [
+          {
+            "contractId": "$create-joint.Joint#1",
+            "template": "C09:Joint"
+          }
+        ]
+      }
+    },
+    {
+      "id": "both",
+      "status": "ok",
+      "updateId": "$both.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob"
+        ],
+        "witnesses": [
+          "Alice",
+          "Bob"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-joint.Joint#1",
+                "template": "C09:Joint"
+              }
+            ],
+            "offset": "$both.Alice.offset"
+          },
+          "Bob": {
+            "events": [
+              {
+                "contractId": "$create-joint.Joint#1",
+                "template": "C09:Joint"
+              }
+            ],
+            "offset": "$both.Alice.offset"
+          }
+        }
+      }
+    },
+    {
+      "id": "both-again",
+      "status": "ok",
+      "updateId": "$both-again.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob"
+        ],
+        "witnesses": [
+          "Alice",
+          "Bob"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-joint.Joint#1",
+                "template": "C09:Joint"
+              }
+            ],
+            "offset": "$read.after"
+          },
+          "Bob": {
+            "events": [
+              {
+                "contractId": "$create-joint.Joint#1",
+                "template": "C09:Joint"
+              }
+            ],
+            "offset": "$read.after"
+          }
+        }
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "create-joint.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "both.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "both-again.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "create-joint.expect.authorizers",
+      "outcome": "pass",
+      "evidence": {
+        "exactly": [
+          "Alice",
+          "Bob"
+        ],
+        "observed": [
+          "Alice",
+          "Bob"
+        ],
+        "step": "committed"
+      }
+    },
+    {
+      "id": "both.expect.authorizers",
+      "outcome": "pass",
+      "evidence": {
+        "includes": [
+          "Alice"
+        ],
+        "observed": [
+          "Alice",
+          "Bob"
+        ],
+        "step": "committed"
+      }
+    },
+    {
+      "id": "both-again.expect.authorizers",
+      "outcome": "pass",
+      "evidence": {
+        "exactly": [
+          "Alice",
+          "Bob"
+        ],
+        "observed": [
+          "Alice",
+          "Bob"
+        ],
+        "step": "committed"
+      }
+    }
+  ]
+}

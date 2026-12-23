@@ -1,0 +1,40 @@
+-- | Daml Script test for the __CDX_PROJECT_NAME__ project (template: basic).
+-- Role: checks what each party can read from the Active Contract Set (ACS)
+-- after a Note is created. `dpm test` runs it. The per-party visibility of
+-- the create event itself is checked by `cdx test` with the scenario in
+-- scenarios/main.scenario.yaml.
+module MainTest where
+
+import Daml.Script
+import DA.Assert
+import DA.Optional (isNone)
+import Main
+
+-- | noteVisibility checks that owner and reader see the Note, that an
+-- outsider does not, and that the reader alone cannot create it.
+noteVisibility : Script ()
+noteVisibility = do
+  -- alice is the owner (signatory).
+  alice <- allocateParty "Alice"
+  -- bob is the reader (contract observer).
+  bob <- allocateParty "Bob"
+  -- carol is an outsider who must see nothing.
+  carol <- allocateParty "Carol"
+  -- The reader has no signatory authority, so this create must fail.
+  submitMustFail bob do
+    createCmd Note with
+      owner = alice
+      reader = bob
+      label = "first-note"
+  -- noteCid identifies the created Note.
+  noteCid <- alice `submit` createCmd Note with
+    owner = alice
+    reader = bob
+    label = "first-note"
+  Some aliceView <- queryContractId alice noteCid
+  aliceView.label === "first-note"
+  Some bobView <- queryContractId bob noteCid
+  bobView.owner === alice
+  carolView <- queryContractId carol noteCid
+  assertMsg "Carol must not see the Note" (isNone carolView)
+  pure ()

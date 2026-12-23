@@ -1,0 +1,37 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+module SmokeTest where
+
+import Daml.Script
+import DA.Assert
+import DA.Optional (isNone)
+import qualified Smoke
+
+-- One create, then per-party reads: the signatory and the observer see the
+-- contract; a party that is neither does not.
+smoke : Script ()
+smoke = do
+  alice <- allocateParty "Alice"
+  bob <- allocateParty "Bob"
+  carol <- allocateParty "Carol"
+
+  cid <- alice `submit` createCmd Smoke.Note with
+    owner = alice
+    reader = bob
+    body = "m0-smoke"
+
+  Some forAlice <- queryContractId alice cid
+  forAlice.body === "m0-smoke"
+
+  Some forBob <- queryContractId bob cid
+  forBob.owner === alice
+
+  forCarol <- queryContractId carol cid
+  assertMsg "Carol must not see the Note" (isNone forCarol)
+
+  bobNotes <- query @Smoke.Note bob
+  length bobNotes === 1
+  carolNotes <- query @Smoke.Note carol
+  length carolNotes === 0
+  pure ()

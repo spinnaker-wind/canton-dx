@@ -1,0 +1,3 @@
+cdx: test: the report path "@TMP@/proj/s/x.scenario.yaml" is the scenario file. Choose a different path for --report.
+
+@SCOPE@

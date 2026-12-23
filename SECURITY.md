@@ -1,0 +1,79 @@
+# Security policy
+
+**Who this is for / You will need.** Anyone who finds a security problem
+in `cdx` or in this repository and wants to report it. Nothing on this
+page contacts a network by itself; opening the reporting form needs a
+GitHub account and access to the repository.
+
+## Reporting a vulnerability
+
+Please report security vulnerabilities **privately** through GitHub Security Advisories,
+using GitHub's private vulnerability reporting:
+
+<https://github.com/spinnaker-wind/canton-dx/security/advisories/new>
+
+On GitHub, the same form opens from the repository's **Security** tab with
+**Report a vulnerability**. A report opened this way is visible only to
+you and the repository maintainers.
+
+If that form is not available to you, for example because private
+vulnerability reporting is not enabled for the repository or because you
+cannot see the repository, report the problem privately to the repository
+maintainer through a private channel you already use to reach the
+maintainer.
+
+Please **do not** open an issue, pull request, discussion or other
+shared thread for a security vulnerability: such threads are visible to
+everyone who can read the repository, and the details could spread before
+a fix exists.
+
+## What to include
+
+A useful report has as much of this as you can give:
+
+- the commit SHA or version of `cdx` you used (`cdx version`);
+- the operating system and architecture, and the Go, dpm and Daml SDK
+  versions if they matter for the problem;
+- the command you ran, or the input file (scenario, policy, report) that
+  triggers the problem;
+- what happened, and what you expected to happen;
+- the effect you think an attacker could achieve;
+- steps to reproduce, or a small example, if you have them.
+
+Please leave out secrets, tokens, passwords and private data that are
+not needed to understand the problem.
+
+## What to expect
+
+- The maintainer confirms that the report was received, in the private
+  advisory thread on GitHub when the report came through that form.
+- The maintainer looks at the report, decides whether it is a security
+  problem, and works on a fix if it is.
+- You are told the outcome. If the report is a security problem, the fix
+  is recorded in the repository history, and a GitHub Security Advisory
+  can be published once a fix is available.
+
+No fixed response times are promised while the project is pre-release.
+Please give the maintainer a chance to fix the problem before sharing
+details with anyone else.
+
+## Supported versions
+
+`cdx` is pre-release software. There are no released versions and no
+release tags yet, so there are no maintained release branches. Security
+fixes are made on the `main` branch only. Please check a report against
+the current `main` before sending it, if you can.
+
+| Version | Supported |
+|---|---|
+| `main` (pre-release) | yes |
+| any released version | none exists yet |
+
+## Scope
+
+This policy covers the `cdx` source code, the files it reads and
+writes, and the build and CI scripts of this repository. Problems in
+third-party software that `cdx` uses, such as the Go toolchain, the
+Go modules, dpm, the Daml SDK or the Canton sandbox, should also be
+reported to their own maintainers; telling the `cdx` maintainer as well
+helps decide whether `cdx` is affected.

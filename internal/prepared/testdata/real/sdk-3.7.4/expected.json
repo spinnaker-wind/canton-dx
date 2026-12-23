@@ -1,0 +1,290 @@
+{
+ "//": "Hand-written from the submitted commands (tooling/spike/prepare_spike.py rows) and the Daml/Canton spec, NOT copied from decoder output. Party names Alice/Bob map to provenance.json parties; $synchronizerId to provenance.json synchronizerId. Smoke.Note has 'signatory owner' and 'observer reader', so signatories = [owner], stakeholders = signatories + observers. A create-only command yields exactly one root Create node. decoded.* is the oracle for the S5 decoder (M-7, plan section 4.1 item 9); the byte-level checks in tooling/spike/prepare_spike_test.py only cover the strings.",
+ "schema": "cdx-s0-expected/v1",
+ "rows": {
+  "single-actas-v2": {
+   "commandId": "cdx-s0-01-single-actas-v2",
+   "actAs": [
+    "Alice"
+   ],
+   "requestedHashingScheme": "HASHING_SCHEME_VERSION_V2",
+   "expectHttp": 200,
+   "expectedHashingScheme": "HASHING_SCHEME_VERSION_V2",
+   "verdict": "PASS",
+   "command": {
+    "kind": "CreateCommand",
+    "templateRef": "#m0-smoke-main:Smoke:Note",
+    "arguments": {
+     "owner": "Alice",
+     "reader": "Bob",
+     "body": "cdx-s0-spike"
+    }
+   },
+   "decoded": {
+    "hashingSchemeVersion": "HASHING_SCHEME_VERSION_V2",
+    "metadata": {
+     "submitterInfo": {
+      "actAs": [
+       "Alice"
+      ],
+      "commandId": "cdx-s0-01-single-actas-v2"
+     },
+     "synchronizerId": "$synchronizerId"
+    },
+    "roots": 1,
+    "nodes": [
+     {
+      "kind": "Create",
+      "packageName": "m0-smoke-main",
+      "module": "Smoke",
+      "entity": "Note",
+      "signatories": [
+       "Alice"
+      ],
+      "stakeholders": [
+       "Alice",
+       "Bob"
+      ],
+      "arguments": {
+       "owner": "Alice",
+       "reader": "Bob",
+       "body": "cdx-s0-spike"
+      }
+     }
+    ]
+   }
+  },
+  "multi-actas-v2": {
+   "commandId": "cdx-s0-02-multi-actas-v2",
+   "actAs": [
+    "Alice",
+    "Bob"
+   ],
+   "requestedHashingScheme": "HASHING_SCHEME_VERSION_V2",
+   "expectHttp": 200,
+   "expectedHashingScheme": "HASHING_SCHEME_VERSION_V2",
+   "verdict": "PASS",
+   "command": {
+    "kind": "CreateCommand",
+    "templateRef": "#m0-smoke-main:Smoke:Note",
+    "arguments": {
+     "owner": "Alice",
+     "reader": "Bob",
+     "body": "cdx-s0-spike"
+    }
+   },
+   "decoded": {
+    "hashingSchemeVersion": "HASHING_SCHEME_VERSION_V2",
+    "metadata": {
+     "submitterInfo": {
+      "actAs": [
+       "Alice",
+       "Bob"
+      ],
+      "commandId": "cdx-s0-02-multi-actas-v2"
+     },
+     "synchronizerId": "$synchronizerId"
+    },
+    "roots": 1,
+    "nodes": [
+     {
+      "kind": "Create",
+      "packageName": "m0-smoke-main",
+      "module": "Smoke",
+      "entity": "Note",
+      "signatories": [
+       "Alice"
+      ],
+      "stakeholders": [
+       "Alice",
+       "Bob"
+      ],
+      "arguments": {
+       "owner": "Alice",
+       "reader": "Bob",
+       "body": "cdx-s0-spike"
+      }
+     }
+    ]
+   }
+  },
+  "interp-fail-missing-authorization": {
+   "commandId": "cdx-s0-03-interp-fail-missing-authorization",
+   "actAs": [
+    "Bob"
+   ],
+   "requestedHashingScheme": "HASHING_SCHEME_VERSION_V2",
+   "expectHttp": 400,
+   "expectedErrorCode": "DAML_AUTHORIZATION_ERROR",
+   "verdict": "PASS",
+   "why": "Note requires its signatory (owner = Alice) as authorizer; only Bob acts."
+  },
+  "interp-fail-contract-not-found": {
+   "commandId": "cdx-s0-04-interp-fail-contract-not-found",
+   "actAs": [
+    "Alice"
+   ],
+   "requestedHashingScheme": "HASHING_SCHEME_VERSION_V2",
+   "expectHttp": 400,
+   "expectedErrorCode": "COMMAND_PREPROCESSING_FAILED",
+   "verdict": "PASS",
+   "why": "The exercised id 00 + 32 x 0x11 is a non-suffixed V1 contract id; the participant forbids it during command preprocessing, before any contract lookup. This row does NOT exercise CONTRACT_NOT_FOUND."
+  },
+  "single-actas-v3": {
+   "commandId": "cdx-s0-05-single-actas-v3",
+   "actAs": [
+    "Alice"
+   ],
+   "requestedHashingScheme": "HASHING_SCHEME_VERSION_V3",
+   "expectHttp": 200,
+   "expectedHashingScheme": "HASHING_SCHEME_VERSION_V3",
+   "verdict": "OBSERVED",
+   "command": {
+    "kind": "CreateCommand",
+    "templateRef": "#m0-smoke-main:Smoke:Note",
+    "arguments": {
+     "owner": "Alice",
+     "reader": "Bob",
+     "body": "cdx-s0-spike"
+    }
+   },
+   "decoded": {
+    "hashingSchemeVersion": "HASHING_SCHEME_VERSION_V3",
+    "metadata": {
+     "submitterInfo": {
+      "actAs": [
+       "Alice"
+      ],
+      "commandId": "cdx-s0-05-single-actas-v3"
+     },
+     "synchronizerId": "$synchronizerId"
+    },
+    "roots": 1,
+    "nodes": [
+     {
+      "kind": "Create",
+      "packageName": "m0-smoke-main",
+      "module": "Smoke",
+      "entity": "Note",
+      "signatories": [
+       "Alice"
+      ],
+      "stakeholders": [
+       "Alice",
+       "Bob"
+      ],
+      "arguments": {
+       "owner": "Alice",
+       "reader": "Bob",
+       "body": "cdx-s0-spike"
+      }
+     }
+    ]
+   }
+  },
+  "single-actas-default-scheme": {
+   "commandId": "cdx-s0-06-single-actas-default-scheme",
+   "actAs": [
+    "Alice"
+   ],
+   "requestedHashingScheme": null,
+   "expectHttp": 200,
+   "expectedHashingScheme": "HASHING_SCHEME_VERSION_V2",
+   "verdict": "OBSERVED",
+   "command": {
+    "kind": "CreateCommand",
+    "templateRef": "#m0-smoke-main:Smoke:Note",
+    "arguments": {
+     "owner": "Alice",
+     "reader": "Bob",
+     "body": "cdx-s0-spike"
+    }
+   },
+   "decoded": {
+    "hashingSchemeVersion": "HASHING_SCHEME_VERSION_V2",
+    "metadata": {
+     "submitterInfo": {
+      "actAs": [
+       "Alice"
+      ],
+      "commandId": "cdx-s0-06-single-actas-default-scheme"
+     },
+     "synchronizerId": "$synchronizerId"
+    },
+    "roots": 1,
+    "nodes": [
+     {
+      "kind": "Create",
+      "packageName": "m0-smoke-main",
+      "module": "Smoke",
+      "entity": "Note",
+      "signatories": [
+       "Alice"
+      ],
+      "stakeholders": [
+       "Alice",
+       "Bob"
+      ],
+      "arguments": {
+       "owner": "Alice",
+       "reader": "Bob",
+       "body": "cdx-s0-spike"
+      }
+     }
+    ]
+   }
+  },
+  "single-actas-v4": {
+   "commandId": "cdx-s0-07-single-actas-v4",
+   "actAs": [
+    "Alice"
+   ],
+   "requestedHashingScheme": "HASHING_SCHEME_VERSION_V4",
+   "expectHttp": 200,
+   "expectedHashingScheme": "HASHING_SCHEME_VERSION_V4",
+   "verdict": "OBSERVED",
+   "command": {
+    "kind": "CreateCommand",
+    "templateRef": "#m0-smoke-main:Smoke:Note",
+    "arguments": {
+     "owner": "Alice",
+     "reader": "Bob",
+     "body": "cdx-s0-spike"
+    }
+   },
+   "decoded": {
+    "hashingSchemeVersion": "HASHING_SCHEME_VERSION_V4",
+    "metadata": {
+     "submitterInfo": {
+      "actAs": [
+       "Alice"
+      ],
+      "commandId": "cdx-s0-07-single-actas-v4"
+     },
+     "synchronizerId": "$synchronizerId"
+    },
+    "roots": 1,
+    "nodes": [
+     {
+      "kind": "Create",
+      "packageName": "m0-smoke-main",
+      "module": "Smoke",
+      "entity": "Note",
+      "signatories": [
+       "Alice"
+      ],
+      "stakeholders": [
+       "Alice",
+       "Bob"
+      ],
+      "arguments": {
+       "owner": "Alice",
+       "reader": "Bob",
+       "body": "cdx-s0-spike"
+      }
+     }
+    ]
+   }
+  }
+ }
+}

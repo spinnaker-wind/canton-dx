@@ -1,0 +1,4 @@
+cdx: version: option "--format" needs a value (text or json).
+Run "cdx version --help" for options.
+
+@SCOPE@

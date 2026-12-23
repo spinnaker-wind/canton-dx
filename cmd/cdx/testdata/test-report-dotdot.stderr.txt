@@ -1,0 +1,3 @@
+cdx: test: could not write the report to "@TMP@/proj/../r.json": the path contains "..". Use a path without "..".
+
+@SCOPE@

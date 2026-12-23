@@ -1,0 +1,38 @@
+# Pinned exported API of internal/mcpfs (docs/design/m4-mcp-readonly.md section
+# 13, M4 slice S5a, independent security review LOW-A of the review of PR 353). Guard-allowlist
+# file: one line per exported function, method, type (with its exported struct
+# fields), variable and constant of the package, printed from the syntax tree.
+# Since M4-S5b (independent security review LOW-1 of PRs 354 and 355) the listing also names every
+# embedded field of a struct ("struct{embedded T}"), every exported method of
+# EVERY receiver type including unexported ones ("method (zzInner) Name(...)"),
+# and every unexported struct or interface type that declares an exported
+# field, an embedded field or a method, because embedding such a type in an
+# exported struct promotes its whole method and field set (probe A3: a method
+# of an embedded unexported type wrapped Open(dir, SafeReader) and passed G2).
+# Today none of these exists in internal/mcpfs, so no API line below changed.
+# Why: internal/mcpfs holds the two names that choose the directory the server
+# reads from (Open and SafeReader). Guard G2 refuses them outside mcpfs by
+# name; a new exported wrapper or alias inside mcpfs would pass G2 with no
+# allowlist diff, so any change of this API is a diff of this file instead and
+# needs [GUARD-ALLOWLIST] in the title and body and the independent security reviewer's review.
+# Regenerate only by copying the "expected file body" that a failing
+# TestMcpfsExportsPinned prints, after reviewing each changed line.
+const MaxPathLen = 200
+func CheckPath(rel string) error
+func Open(dir string, read Reader) (*Workspace, error)
+func ParseWorkspaceFlag(set bool, value string) (string, error)
+func StartExitCode(err error) int
+method (*Workspace) ReadFile(rel string, maxBytes int64) ([]byte, error)
+type Reader func(root, rel string, maxBytes int64) ([]byte, error)
+type Workspace struct{}
+var ErrNoReader = errors.New("mcpfs: reader is required")
+var ErrNotFound = errors.New("mcpfs: file not found")
+var ErrPath = errors.New("mcpfs: path refused")
+var ErrRead = errors.New("mcpfs: read failed")
+var ErrTooLarge = errors.New("mcpfs: file too large")
+var ErrWorkspaceChanged = errors.New("mcpfs: workspace changed")
+var ErrWorkspaceMissing = errors.New("mcpfs: --workspace is required")
+var ErrWorkspaceNotDir = errors.New("mcpfs: --workspace is not an existing directory")
+var ErrWorkspaceRelative = errors.New("mcpfs: --workspace must be an absolute path")
+var ErrWorkspaceRoot = errors.New("mcpfs: --workspace must not be the file-system root")
+var SafeReader Reader = safeio.ReadFileNoHardLink

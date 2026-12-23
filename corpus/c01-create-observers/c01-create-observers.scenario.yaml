@@ -1,0 +1,44 @@
+# Corpus case C-01: create with a contract observer.
+#
+# Alice (signatory) creates one ObservedNote and names Bob as its
+# contract observer. Carol is a declared outsider and does not act.
+# Assertions (expect blocks, issue #292 slice 2) are checked by cdx test;
+# their expected outcomes come from docs/design/m2-test-runner-corpus.md.
+# Expected results live in the sibling normalized golden, not in this
+# file. They were written by hand, and a live run matches them byte
+# for byte (cdx test --golden).
+# There is no fails step.
+#
+# The dars path is a dpm build output and is not committed.
+# This scenario can be run only after a dpm build in this
+# directory produces the archive at that path. If the archive
+# is missing after the build, cdx reports that the DAR is
+# missing after dpm build and tells you to check the path
+# in this file.
+version: "1"
+name: c01-create-observers
+dars:
+  - .daml/dist/c01-create-observers-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: create-note
+    actAs:
+      - Alice
+    create:
+      template: "#c01-create-observers:C01:ObservedNote"
+      args:
+        owner: $Alice
+        reader: $Bob
+        label: "c01-note"
+    expect:
+      visible:
+        Alice:
+          - "C01:ObservedNote"
+        Bob:
+          - "C01:ObservedNote"
+      not_visible:
+        Carol:
+          - "C01:ObservedNote"

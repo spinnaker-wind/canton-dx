@@ -1,0 +1,5 @@
+cdx: test: using dpm "@TMP@/bin/dpm" (version 1.1.3)
+cdx: test: found the Daml project in "@TMP@/proj"
+cdx: test: dpm build stopped at the time limit (200ms) in "@TMP@/proj". Run "dpm build" in that directory to see whether it finishes.
+---- dpm build output (tail) ----
+started

@@ -1,0 +1,8 @@
+cdx: test: dpm not found: it is not on PATH and CDX_DPM is not set. Install dpm 1.1.3, or set CDX_DPM to its path.
+cdx: test: dpm not found: "@TMP@/x" (from CDX_DPM) does not exist. Set CDX_DPM to the dpm program, or unset it to use PATH.
+cdx: test: dpm not found: "@TMP@/x" (from PATH) does not exist. Reinstall dpm 1.1.3, or set CDX_DPM to its path.
+cdx: test: dpm not found: "@TMP@" (from CDX_DPM) is not a regular file. Set CDX_DPM to the dpm program, or unset it to use PATH.
+cdx: test: dpm not found: "@TMP@/n" (from CDX_DPM) is not executable. Set CDX_DPM to the dpm program, or unset it to use PATH.
+cdx: test: dpm version is not usable: running "@TMP@/d" --version failed: exit status 3. Check that it is dpm 1.1.3, or set CDX_DPM to one that is.
+cdx: test: dpm version is not usable: running "@TMP@/d" --version failed: it did not finish within 10 seconds. Check that it is dpm 1.1.3, or set CDX_DPM to one that is.
+cdx: test: dpm version is not usable: "@TMP@/d" reports version "2.0.0"; cdx needs dpm 1.1.x. Install dpm 1.1.3, or set CDX_DPM to a 1.1.x dpm.

@@ -1,0 +1,23 @@
+LOCAL_VERDICT_LOCKED_CONTRACTS
+category: contention
+canton category: ContentionOnSharedResources (2, gRPC ABORTED)
+
+summary:
+  The transaction uses contracts that another transaction is still creating,
+  reassigning or archiving.
+
+cause:
+  At least one input contract is locked by an in-flight transaction. If that
+  transaction fails, the contract becomes usable again, so this transaction
+  may succeed on a later attempt.
+
+remediation:
+  1. Retry the command after a short delay, with exponential backoff and a
+     bounded number of attempts.
+  2. Reuse the same command id when retrying so command deduplication prevents
+     a double submit.
+  3. If it happens constantly, redesign the workflow so concurrent commands do
+     not compete for the same contract.
+
+docs: https://docs.canton.network/appdev/reference/error-codes
+source: https://github.com/digital-asset/canton/blob/v3.7.4/community/base/src/main/scala/com/digitalasset/canton/protocol/LocalRejectError.scala

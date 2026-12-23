@@ -1,0 +1,65 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Daml Script sanity test for corpus case C-04 (fetch by non-stakeholder actor).
+-- Role: checks explicit disclosure requirement and Active Contract Set (ACS) isolation.
+-- Absence: Script cannot verify contractObs was not an informee of the fetch (a party the ledger records as seeing it); checked by cdx test and the golden next to the scenario file.
+module C04Test where
+
+import Daml.Script
+import DA.Assert
+import DA.Optional (isNone)
+import qualified C04
+
+-- | fetchVisibility verifies actor needs explicit disclosure for ReadTarget, gets secret, and stays absent from Target ACS.
+-- Result: Script () finishing when all ACS and authorization checks pass.
+fetchVisibility : Script ()
+fetchVisibility = do
+  -- alice is Target and FetchGate signatory; Party identifier e.g. "Alice::...". Authorizes both contracts.
+  alice <- allocateParty "Alice"
+  -- bob is Target contract observer only; Party identifier e.g. "Bob::...". Never sees FetchGate.
+  bob <- allocateParty "Bob"
+  -- charlie is non-stakeholder FetchGate actor; Party identifier e.g. "Charlie::...". Exercises ReadTarget via disclosure.
+  charlie <- allocateParty "Charlie"
+  -- dave is outsider; Party identifier e.g. "Dave::...". Valid party; Target ACS isolation is checked, FetchGate ACS is not queried.
+  dave <- allocateParty "Dave"
+  -- targetCid identifies Target; active ContractId held by alice and bob.
+  targetCid <- alice `submit` createCmd C04.Target with
+    owner = alice
+    contractObs = bob
+    secret = "c04-secret"
+  -- gateCid identifies FetchGate; active ContractId held by alice and charlie.
+  gateCid <- alice `submit` createCmd C04.FetchGate with
+    owner = alice
+    actor = charlie
+  -- Negative boundary: Target observer bob is not controller of FetchGate.
+  submitMustFail bob do
+    exerciseCmd gateCid C04.ReadTarget with
+      targetCid = targetCid
+  -- Negative boundary: without explicit disclosure, non-stakeholder charlie cannot resolve targetCid.
+  submitMustFail charlie do
+    exerciseCmd gateCid C04.ReadTarget with
+      targetCid = targetCid
+  -- targetDisc holds alice's explicit Disclosure blob for targetCid; required for charlie's submission.
+  Some targetDisc <- queryDisclosure alice targetCid
+  -- fetchedSecret holds Target.secret returned by ReadTarget; expected "c04-secret".
+  fetchedSecret <- submit (actAs charlie <> disclose targetDisc) do
+    exerciseCmd gateCid C04.ReadTarget with
+      targetCid = targetCid
+  fetchedSecret === "c04-secret"
+  -- aliceTarget verifies Target stays active for alice; expected Some.
+  Some aliceTarget <- queryContractId alice targetCid
+  aliceTarget.secret === "c04-secret"
+  -- bobTarget verifies Target stays active for bob; expected Some.
+  Some bobTarget <- queryContractId bob targetCid
+  bobTarget.owner === alice
+  -- charlieTarget verifies actor charlie gained no Target ACS entry after fetch; expected None.
+  charlieTarget <- queryContractId charlie targetCid
+  assertMsg "Non-stakeholder actor must not see Target in ACS" (isNone charlieTarget)
+  -- bobGate verifies Target observer bob cannot see FetchGate; expected None.
+  bobGate <- queryContractId bob gateCid
+  assertMsg "Target observer must not see FetchGate" (isNone bobGate)
+  -- daveTarget verifies outsider dave cannot see Target; expected None.
+  daveTarget <- queryContractId dave targetCid
+  assertMsg "Outsider must not see Target" (isNone daveTarget)
+  pure ()

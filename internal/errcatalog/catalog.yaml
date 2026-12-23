@@ -1,0 +1,188 @@
+# canton-dx error catalog (SPEC-cdx-v0.3 section 9), product v0.1.0: 10 entries.
+#
+# This file is embedded in the cdx binary (internal/errcatalog/catalog.yaml)
+# and mirrored byte for byte at errors/catalog.yaml, the SPEC section 14
+# location. A unit test fails if the two copies differ: edit one, then copy
+# it over the other.
+#
+# Every code is a real Canton 3.x error id. The category, gRPC status and
+# explanation of each entry come from the Canton source at the pinned tag
+# (source_url) and the Canton documentation (docs_url). docs_url and
+# source_url are static text. cdx never fetches them.
+#
+# The loader (internal/errcatalog) is strict: one document, no anchors,
+# aliases, merge keys or tags, no unknown or repeated keys, ASCII only, at
+# most 256 KiB. Fields:
+#   code               Canton error id (also the lookup key).
+#   category           cdx category: input, environment, authorization,
+#                      contention, not_found, interpretation, policy, internal.
+#   canton_category    Canton ErrorCategory name; canton_category_id and
+#                      grpc_status must agree with it.
+#   summary            One line shown first.
+#   cause              The likely Daml or system cause.
+#   remediation        What to try, in order.
+#   docs_url           Link to the documentation (https, allowlisted host).
+#   source_url         Link to the Canton source that defines the code.
+#   signals            Literal phrases of the server text that identify the
+#                      code when the code itself is absent. Never patterns.
+#   corpus             Corpus cases in this repository that show the code.
+version: 1
+errors:
+  - code: UNAUTHENTICATED
+    category: authorization
+    canton_category: AuthInterceptorInvalidAuthenticationCredentials
+    canton_category_id: 6
+    grpc_status: UNAUTHENTICATED
+    summary: "The request has no usable JWT on a participant that enforces JWT authentication."
+    cause: "The Ledger API request carried no bearer token, or the token could not be accepted as valid credentials, on a participant that requires authentication. Canton redacts the exact reason in the API response; the full reason is only in the participant log."
+    remediation:
+      - "Send a valid JWT in the Authorization: Bearer header of every Ledger API request."
+      - "Check that the token has not expired and that it was issued by an identity provider the participant trusts."
+      - "Ask the participant operator for the reason in the participant log, matching the correlation id of the failed request."
+    docs_url: "https://docs.canton.network/appdev/reference/error-codes"
+    source_url: "https://github.com/digital-asset/canton/blob/v3.7.4/community/base/src/main/scala/com/digitalasset/canton/auth/AuthorizationChecksErrors.scala"
+    signals:
+      - "The command is missing a (valid) JWT token"
+    corpus: []
+  - code: PERMISSION_DENIED
+    category: authorization
+    canton_category: InsufficientPermission
+    canton_category_id: 7
+    grpc_status: PERMISSION_DENIED
+    summary: "The token is valid but does not authorize this command or read."
+    cause: "The authenticated user lacks the rights the request needs, for example CanActAs for a submitting party or CanReadAs for a party whose data is read. Canton redacts the exact reason in the API response; the full reason is only in the participant log."
+    remediation:
+      - "Check that the user has a CanActAs right for every party in actAs, and CanReadAs or CanActAs for every party it reads as."
+      - "Grant the missing right to the user through the participant user management, or use a token for a user that has it."
+      - "Ask the participant operator for the reason in the participant log, matching the correlation id of the failed request."
+    docs_url: "https://docs.canton.network/appdev/troubleshooting-guide/ledger-api-errors"
+    source_url: "https://github.com/digital-asset/canton/blob/v3.7.4/community/base/src/main/scala/com/digitalasset/canton/auth/AuthorizationChecksErrors.scala"
+    signals:
+      - "The provided authorization token is not sufficient to authorize the intended command"
+    corpus: []
+  - code: DAML_AUTHORIZATION_ERROR
+    category: authorization
+    canton_category: InvalidIndependentOfSystemState
+    canton_category_id: 8
+    grpc_status: INVALID_ARGUMENT
+    summary: "The Daml model needs authority from parties that were not in actAs."
+    cause: "Interpretation computed a different set of required authorizers than the parties that submitted the command. Typically a create needs the signatories of the new contract, or a choice needs its controllers, and one of those parties is missing from actAs."
+    remediation:
+      - "Read the error text: it names the node, the authorizers the model requires and the parties that were given."
+      - "Add the missing parties to actAs, or change the model so the step does not need their authority, for example by using a propose and accept pattern."
+      - "Re-run the step with exactly the parties the model requires."
+    docs_url: "https://docs.canton.network/appdev/troubleshooting-guide/error-code-reference"
+    source_url: "https://github.com/digital-asset/canton/blob/v3.7.4/community/ledger/ledger-api-core/src/main/scala/com/digitalasset/canton/ledger/error/groups/CommandExecutionErrors.scala"
+    signals:
+      - "requires authorizers"
+    corpus: []
+  - code: CONTRACT_NOT_FOUND
+    category: not_found
+    canton_category: InvalidGivenCurrentSystemStateResourceMissing
+    canton_category_id: 11
+    grpc_status: NOT_FOUND
+    summary: "A contract used by the command is unknown, not visible to the submitters, or already archived."
+    cause: "The Daml engine could not find a contract the command refers to. Either the participant does not know it, none of the submitting parties may see it (it was only divulged, never disclosed), or it was already archived. It also appears when another party archives the contract between your read and your use."
+    remediation:
+      - "Check that the contract id is current: read the active contract set for the submitting party again before using it."
+      - "If the party only witnessed the contract through a nested fetch, pass the contract as a disclosed contract with its created event blob."
+      - "If another workflow may archive the contract, treat this as expected contention and re-read before retrying."
+    docs_url: "https://docs.canton.network/appdev/reference/error-codes"
+    source_url: "https://github.com/digital-asset/canton/blob/v3.7.4/community/ledger/ledger-api-core/src/main/scala/com/digitalasset/canton/ledger/error/groups/ConsistencyErrors.scala"
+    signals:
+      - "Contract could not be found with id"
+    corpus:
+      - "c05-divulgence"
+  - code: LOCAL_VERDICT_LOCKED_CONTRACTS
+    category: contention
+    canton_category: ContentionOnSharedResources
+    canton_category_id: 2
+    grpc_status: ABORTED
+    summary: "The transaction uses contracts that another transaction is still creating, reassigning or archiving."
+    cause: "At least one input contract is locked by an in-flight transaction. If that transaction fails, the contract becomes usable again, so this transaction may succeed on a later attempt."
+    remediation:
+      - "Retry the command after a short delay, with exponential backoff and a bounded number of attempts."
+      - "Reuse the same command id when retrying so command deduplication prevents a double submit."
+      - "If it happens constantly, redesign the workflow so concurrent commands do not compete for the same contract."
+    docs_url: "https://docs.canton.network/appdev/reference/error-codes"
+    source_url: "https://github.com/digital-asset/canton/blob/v3.7.4/community/base/src/main/scala/com/digitalasset/canton/protocol/LocalRejectError.scala"
+    signals:
+      - "Rejected transaction is referring to locked contracts"
+    corpus: []
+  - code: CONTRACT_NOT_ACTIVE
+    category: interpretation
+    canton_category: InvalidGivenCurrentSystemStateResourceMissing
+    canton_category_id: 11
+    grpc_status: NOT_FOUND
+    summary: "The transaction fetches or exercises a contract it already consumed earlier in the same transaction."
+    cause: "During interpretation, an exercise or fetch reached a contract that a previous node of the same transaction already archived. This is a flaw in how the command or choice body is composed, not a conflict with another user."
+    remediation:
+      - "Look at the order of nodes in the transaction: do not use a contract after a consuming choice on it."
+      - "Use the contract id returned by the earlier choice, or a non-consuming choice, where the model needs the contract again."
+      - "Fix the choice body or the command list; a retry without a change fails the same way."
+    docs_url: "https://docs.canton.network/appdev/troubleshooting-guide/error-code-reference"
+    source_url: "https://github.com/digital-asset/canton/blob/v3.7.4/community/ledger/ledger-api-core/src/main/scala/com/digitalasset/canton/ledger/error/groups/CommandExecutionErrors.scala"
+    signals: []
+    corpus: []
+  - code: TEMPLATE_PRECONDITION_VIOLATED
+    category: interpretation
+    canton_category: InvalidIndependentOfSystemState
+    canton_category_id: 8
+    grpc_status: INVALID_ARGUMENT
+    summary: "A create broke the ensure clause of the template."
+    cause: "The contract arguments of a create do not satisfy the ensure clause (precondition) of the template, so the contract cannot be created."
+    remediation:
+      - "Read the template's ensure clause and compare it with the arguments of the create."
+      - "Correct the arguments in the command or scenario so the clause holds."
+      - "If the clause rejects a case the workflow should allow, change the template."
+    docs_url: "https://docs.canton.network/appdev/troubleshooting-guide/error-code-reference"
+    source_url: "https://github.com/digital-asset/canton/blob/v3.7.4/community/ledger/ledger-api-core/src/main/scala/com/digitalasset/canton/ledger/error/groups/CommandExecutionErrors.scala"
+    signals:
+      - "Template precondition violated"
+    corpus: []
+  - code: UNHANDLED_EXCEPTION
+    category: interpretation
+    canton_category: InvalidGivenCurrentSystemStateOther
+    canton_category_id: 9
+    grpc_status: FAILED_PRECONDITION
+    summary: "Daml code threw an exception, such as a failed assertion or abort, that nothing caught."
+    cause: "A choice body or a helper threw a Daml exception (for example from assert, abort or error) and no try-catch handled it, so the whole transaction was rejected."
+    remediation:
+      - "Find the assert, abort or error call that fired; the error text names the exception."
+      - "Check whether the arguments or the state of the contracts violate an assumption the choice body makes."
+      - "Fix the arguments, or make the choice body handle the case explicitly."
+    docs_url: "https://docs.canton.network/appdev/troubleshooting-guide/error-code-reference"
+    source_url: "https://github.com/digital-asset/canton/blob/v3.7.4/community/ledger/ledger-api-core/src/main/scala/com/digitalasset/canton/ledger/error/groups/CommandExecutionErrors.scala"
+    signals: []
+    corpus: []
+  - code: PACKAGE_SELECTION_FAILED
+    category: environment
+    canton_category: InvalidGivenCurrentSystemStateOther
+    canton_category_id: 9
+    grpc_status: FAILED_PRECONDITION
+    summary: "No usable set of vetted package versions exists for the submitters and informees."
+    cause: "Topology-aware package selection could not choose package versions that every submitting and informee participant has vetted, so the command cannot be prepared. The usual cause is a package or version that is not vetted on one of the participants involved."
+    remediation:
+      - "Upload the DAR that holds the package to every participant involved and confirm that it is vetted there."
+      - "Check that the command's package name, or package id, matches a version that all of those participants have vetted."
+      - "Read the full error text for the package names involved."
+    docs_url: "https://docs.canton.network/appdev/reference/error-codes"
+    source_url: "https://github.com/digital-asset/canton/blob/v3.7.4/community/ledger/ledger-api-core/src/main/scala/com/digitalasset/canton/ledger/error/groups/CommandExecutionErrors.scala"
+    signals: []
+    corpus: []
+  - code: PACKAGE_NOT_FOUND
+    category: environment
+    canton_category: InvalidGivenCurrentSystemStateResourceMissing
+    canton_category_id: 11
+    grpc_status: NOT_FOUND
+    summary: "The request names a package that is not on the ledger."
+    cause: "A read or interpretation step refers to a package id that the participant does not have, because the DAR was never uploaded to this participant."
+    remediation:
+      - "Build the project and upload its DAR to the participant, then confirm the package appears in the package list."
+      - "Check that the package id or package name in the request matches the DAR that was uploaded."
+      - "After the upload, retry the command."
+    docs_url: "https://docs.canton.network/appdev/troubleshooting-guide/ledger-api-errors"
+    source_url: "https://github.com/digital-asset/canton/blob/v3.7.4/community/ledger/ledger-api-core/src/main/scala/com/digitalasset/canton/ledger/error/groups/RequestValidationErrors.scala"
+    signals:
+      - "Could not find package"
+    corpus: []

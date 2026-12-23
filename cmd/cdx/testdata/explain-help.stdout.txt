@@ -1,0 +1,44 @@
+usage: cdx explain <code|file|->
+
+Explain a Canton or Daml ledger error from the error catalog built into
+cdx.
+
+The one argument is one of:
+  code   a Canton error id, for example CONTRACT_NOT_FOUND (case and
+         surrounding spaces do not matter)
+  file   a file in the current directory holding a saved JSON Ledger API
+         error body (JsCantonError), a bare code, or raw error text such
+         as a log line; at most 256 KiB. The path is relative to the
+         current directory; absolute paths, "..", symbolic links and
+         non-regular files are refused
+  -      read the same content from standard input, at most 256 KiB
+
+An argument that is a well-formed code (letters, digits and "_", 3 to 64
+characters, starting with a letter) is looked up as a code; any other
+argument is read as a file. To read a file whose name is a well-formed
+code, write it with "./", for example "./CONTRACT_NOT_FOUND".
+
+The output is catalog text only. The server's own message text is never
+repeated. A code the catalog does not hold is shown sanitized, capped
+and quoted, with a generic message, and the command still exits 0.
+
+cdx explain reads the catalog built into the binary, a local file or
+standard input. It contacts no ledger or network and runs no other
+program. The remote lookup flags --endpoint and --command-id are not
+supported until #72 and are refused with exit 4.
+
+Exit codes: 0 explained, unknown code reported, or help printed; 4
+invalid input (missing or extra argument, unknown flag, remote flag,
+malformed, oversized, unreadable or refused file or standard input,
+malformed JSON); 2 standard output cannot be written; 10 the built-in
+catalog is broken.
+
+Examples:
+  cdx explain CONTRACT_NOT_FOUND
+  cdx explain error.json
+  cdx explain - < error.log
+
+Flags:
+  -h, --help   show this help
+
+@SCOPE@

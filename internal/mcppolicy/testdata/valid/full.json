@@ -1,0 +1,1 @@
+{"version":1,"tools":["cdx_explain_error","cdx_get_schema"],"limits":{"maxCallSeconds":5,"maxOutputBytes":4096},"roots":["scenarios","reports/run1"]}

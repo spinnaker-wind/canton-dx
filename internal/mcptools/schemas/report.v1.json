@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/spinnaker-wind/canton-dx/schemas/report.v1.json",
+  "title": "cdx report v1",
+  "description": "Full cdx report: run metadata, the party table, each step's outcome with its derived and observed visibility, and each assertion's outcome. The normalized view used for goldens is the same document with volatile fields omitted (meta.timestamps, durations, tool versions, costEstimation) and with contract IDs, party IDs, update IDs and offsets replaced by symbolic names. Those values differ on every run, so replacing them lets two equivalent runs compare byte for byte.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "sensitivity", "meta", "parties", "steps", "assertions"],
+  "properties": {
+    "schema": { "const": "cdx.report.v1" },
+    "sensitivity": { "const": "cross-party" },
+    "teardown": {
+      "type": "string",
+      "enum": ["LOOPBACK-VIOLATION"],
+      "description": "Run-level reason code, present only when the sandbox did not stop cleanly after the run (the report is still written, and cdx test exits 2). Left out when teardown succeeded. A fixed code, never free text. LOOPBACK-VIOLATION: the loopback-only check made immediately before the sandbox was stopped found a socket that was not bound to loopback. Kept in the normalized view. A new code requires updating the schema contract first."
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["backend", "tier", "evidenceClass", "claimsScope"],
+      "properties": {
+        "cdx": { "type": "string", "description": "Tool version. Omitted from the normalized view." },
+        "sdk": { "type": "string", "description": "SDK version. Omitted from the normalized view." },
+        "dpm": { "type": "string", "description": "dpm version. Omitted from the normalized view." },
+        "backend": { "type": "string" },
+        "tier": { "type": "string", "enum": ["T1", "T2", "T3"] },
+        "evidenceClass": { "type": "string" },
+        "readInterval": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "before": { "type": "string" },
+            "after": { "type": "string" }
+          }
+        },
+        "claimsScope": { "type": "string" },
+        "timestamps": {
+          "type": "object",
+          "description": "UTC timestamps. Omitted from the normalized view.",
+          "additionalProperties": false,
+          "properties": {
+            "started": { "type": "string" },
+            "ended": { "type": "string" }
+          }
+        }
+      }
+    },
+    "parties": {
+      "type": "object",
+      "description": "Symbolic party name to ledger hint.",
+      "additionalProperties": { "type": "string" }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status"],
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "type": "string" },
+          "updateId": { "type": "string" },
+          "normalizedTree": true,
+          "derived": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "informees": { "type": "array", "items": { "type": "string" } },
+              "witnesses": { "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "observed": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "byParty": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "events": { "type": "array" },
+                    "offset": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "diff": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "created": { "type": "array", "items": { "$ref": "#/$defs/contractRef" } },
+              "archived": { "type": "array", "items": { "$ref": "#/$defs/contractRef" } }
+            }
+          },
+          "costEstimation": {
+            "description": "Omitted from the normalized view."
+          },
+          "duration": {
+            "type": "string",
+            "description": "Omitted from the normalized view."
+          }
+        }
+      }
+    },
+    "assertions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "outcome"],
+        "properties": {
+          "id": { "type": "string" },
+          "outcome": { "type": "string", "enum": ["pass", "fail", "inconclusive"] },
+          "evidence": true,
+          "reason": { "type": "string" },
+          "location": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "contractRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contractId": { "type": "string" },
+        "template": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+-- | Daml Script test for the __CDX_PROJECT_NAME__ project (template: multi-party).
+-- Role: checks consent and Active Contract Set (ACS) visibility across
+-- Proposal create, Accept, and Agreement create. `dpm test` runs it. The
+-- per-party visibility of each event is checked by `cdx test` with the
+-- scenario in scenarios/main.scenario.yaml.
+module MainTest where
+
+import Daml.Script
+import DA.Assert
+import DA.Optional (isNone)
+import Main
+
+-- | proposeAccept checks the workflow end to end.
+proposeAccept : Script ()
+proposeAccept = do
+  -- alice proposes, bob accepts, carol is an outsider.
+  alice <- allocateParty "Alice"
+  bob <- allocateParty "Bob"
+  carol <- allocateParty "Carol"
+  -- Alice cannot create the Agreement without Bob's consent.
+  submitMustFail alice do
+    createCmd Agreement with
+      proposer = alice
+      accepter = bob
+      terms = "first-terms"
+  propCid <- alice `submit` createCmd Proposal with
+    proposer = alice
+    accepter = bob
+    terms = "first-terms"
+  Some bobProp <- queryContractId bob propCid
+  bobProp.proposer === alice
+  carolProp <- queryContractId carol propCid
+  assertMsg "Carol must not see the Proposal" (isNone carolProp)
+  -- Only the accepter controls Accept.
+  submitMustFail alice do
+    exerciseCmd propCid Accept
+  agrCid <- bob `submit` exerciseCmd propCid Accept
+  propAfter <- queryContractId alice propCid
+  assertMsg "The accepted Proposal must be archived" (isNone propAfter)
+  Some aliceAgr <- queryContractId alice agrCid
+  aliceAgr.terms === "first-terms"
+  carolAgr <- queryContractId carol agrCid
+  assertMsg "Carol must not see the Agreement" (isNone carolAgr)
+  pure ()

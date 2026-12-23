@@ -1,0 +1,13 @@
+{
+  "preparedTransaction": "Y2R4LWhhbmQtd3JpdHRlbi1wcmVwYXJlZC10cmFuc2FjdGlvbi1ieXRlcwABAv8=",
+  "preparedTransactionHash": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+  "hashingSchemeVersion": "HASHING_SCHEME_VERSION_V4",
+  "hashingDetails": null,
+  "costEstimation": {
+    "estimationTimestamp": "2026-01-01T00:00:00.000000Z",
+    "confirmationRequestTrafficCostEstimation": 0,
+    "confirmationResponseTrafficCostEstimation": 0,
+    "totalTrafficCostEstimation": 0,
+    "reassignmentCosts": []
+  }
+}

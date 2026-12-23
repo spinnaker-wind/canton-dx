@@ -1,0 +1,99 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Daml Script tests for the vault-starter-privacy example.
+-- Role: checks the business rules and the Active Contract Set (ACS)
+-- visibility of the model. `dpm test` runs them. Who the ledger records as
+-- an informee or witness of each event is NOT visible to Daml Script: that
+-- is checked by `cdx test` with the scenarios in scenarios/.
+module MainTest where
+
+import Daml.Script
+import DA.Assert
+import DA.Optional (isNone)
+import Main
+import Divulgence
+
+-- | privacyScript checks the rules and the ACS visibility of Main.
+privacyScript : Script ()
+privacyScript = do
+  -- operator runs the market, borrower borrows, funder deposits.
+  operator <- allocateParty "Operator"
+  borrower <- allocateParty "Borrower"
+  funder <- allocateParty "Funder"
+  marketCid <- operator `submit` createCmd Market with
+    operator = operator
+    funders = [funder]
+    borrower = borrower
+    asset = "USDC"
+    rateBps = 500
+    lltvBps = 7500
+  -- Both sides see the market (contract observers).
+  Some _ <- queryContractId funder marketCid
+  Some _ <- queryContractId borrower marketCid
+  -- Only a listed funder may deposit.
+  submitMustFail borrower do
+    exerciseCmd marketCid Deposit with
+      funder = borrower
+      shares = 1000
+  depositCid <- funder `submit` exerciseCmd marketCid Deposit with
+    funder = funder
+    shares = 1000
+  -- Only the borrower may borrow, and only within the loan-to-value limit.
+  submitMustFail funder do
+    exerciseCmd marketCid Borrow with
+      collateral = 2000
+      amount = 1000
+  submitMustFail borrower do
+    exerciseCmd marketCid Borrow with
+      collateral = 100
+      amount = 1000
+  positionCid <- borrower `submit` exerciseCmd marketCid Borrow with
+    collateral = 2000
+    amount = 1000
+  -- Both non-consuming choices leave the market active.
+  Some _ <- queryContractId operator marketCid
+  -- INV-1 in ACS terms: the borrower never sees the funder's deposit.
+  Some deposit <- queryContractId funder depositCid
+  deposit.shares === 1000
+  borrowerDeposit <- queryContractId borrower depositCid
+  assertMsg "Borrower must not see the FunderDeposit" (isNone borrowerDeposit)
+  -- INV-2 in ACS terms: the funder never sees the borrow position. Daml
+  -- Script cannot show who witnessed the Borrow exercise; cdx test does.
+  Some position <- queryContractId borrower positionCid
+  position.debt === 1050
+  funderPosition <- queryContractId funder positionCid
+  assertMsg "Funder must not see the BorrowPosition" (isNone funderPosition)
+  -- Repay returns the debt and archives the position.
+  owed <- borrower `submit` exerciseCmd positionCid Repay
+  owed === 1050
+  positionAfter <- queryContractId borrower positionCid
+  assertMsg "The repaid BorrowPosition must be archived" (isNone positionAfter)
+  pure ()
+
+-- | divulgenceScript checks the consuming variant. The nested position is
+-- divulged to the funder, which Daml Script cannot see: the funder's ACS
+-- query returns nothing, exactly as in the privacy-safe model. Only the
+-- ledger-effects scenario scenarios/divulgence.scenario.yaml shows the
+-- difference.
+divulgenceScript : Script ()
+divulgenceScript = do
+  operator <- allocateParty "Operator"
+  borrower <- allocateParty "Borrower"
+  funder <- allocateParty "Funder"
+  marketCid <- operator `submit` createCmd ConsumingMarket with
+    operator = operator
+    funders = [funder]
+    borrower = borrower
+    rateBps = 500
+  positionCid <- borrower `submit` exerciseCmd marketCid ConsumingBorrow with
+    amount = 1000
+  -- The consuming borrow archived the market.
+  marketAfter <- queryContractId operator marketCid
+  assertMsg "The consuming borrow must archive the market" (isNone marketAfter)
+  Some position <- queryContractId borrower positionCid
+  position.debt === 1050
+  -- Divulged, not an ACS member: the funder's ACS does not hold it.
+  funderPosition <- queryContractId funder positionCid
+  assertMsg "A divulged contract is not in the funder's ACS" (isNone funderPosition)
+  pure ()

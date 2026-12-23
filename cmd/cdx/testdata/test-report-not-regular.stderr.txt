@@ -1,0 +1,3 @@
+cdx: test: could not write the report to "@TMP@/out/pipe": it is not a regular file. Choose a regular file path.
+
+@SCOPE@

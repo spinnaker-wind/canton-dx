@@ -1,0 +1,50 @@
+usage: cdx mcp --workspace DIR [--policy FILE]
+
+Serve a read-only Model Context Protocol (MCP) server on standard input and
+standard output, so that an AI agent (an MCP client) can ask cdx for help. You
+do not run this command in a terminal: an MCP client starts it and talks to it.
+
+The server offers five tools and nothing else:
+  cdx_explain_error       explain a cdx error code from the built-in catalog
+  cdx_scaffold_plan       list the files "cdx new" would create (creates none)
+  cdx_validate_scenario   check a scenario file in the workspace
+  cdx_inspect_step        summarize one step of a "cdx test --report" file
+  cdx_get_schema          print a JSON schema that ships with cdx
+It has no tool that writes a file, runs a program or connects to a network.
+The agent never gets a path outside the workspace. Run "cdx test" yourself,
+then let the agent inspect the report it wrote.
+
+Flags:
+  --workspace DIR   the directory the tools may read. Required. It must be an
+                    absolute path to an existing directory and must not be
+                    "/". There is no default.
+  --policy FILE     a policy file that narrows the server: it can remove
+                    tools, lower limits or restrict reads to sub-directories
+                    of the workspace, and can never widen anything. Optional.
+                    FILE must be an absolute path to a regular file. A
+                    missing or rejected file stops the server (exit 4).
+  -h, --help        show this help
+
+The environment variable MCPGODEBUG must not be set: cdx mcp refuses to start
+with it (exit 4), because it can change the behaviour of the MCP library.
+
+Standard error carries only fixed lines that start with "cdx mcp: " and never
+a path or your input. Standard output carries only the protocol.
+
+Exit codes: 0 the client closed standard input; 2 the workspace is not an
+existing directory, or the process could not be confined (see below);
+4 invalid input (missing, relative or "/" workspace, another flag or an
+operand, a missing or rejected policy file, MCPGODEBUG set, an oversized
+message, a protocol error); 10 internal error.
+
+Confinement: on Linux/amd64 the server limits itself with an operating-system
+filter (seccomp) before it reads any input, and refuses to start (exit 2) if
+it cannot. On other Linux architectures it refuses to start (exit 2). On
+macOS and Windows there is no such filter: it says so on standard error
+("cdx mcp: confinement: unavailable") and continues.
+
+Example client configuration (the JSON format most MCP clients use):
+  {"mcpServers": {"cdx": {"command": "cdx",
+    "args": ["mcp", "--workspace", "/absolute/path/to/your/project"]}}}
+
+@SCOPE@

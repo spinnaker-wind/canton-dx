@@ -1,0 +1,261 @@
+{
+  "schema": "cdx.report.v1",
+  "sensitivity": "cross-party",
+  "meta": {
+    "backend": "sandbox",
+    "tier": "T2",
+    "evidenceClass": "observed",
+    "readInterval": {
+      "before": "$read.before",
+      "after": "$read.after"
+    },
+    "claimsScope": "Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit."
+  },
+  "parties": {
+    "Alice": "Alice",
+    "Bob": "Bob",
+    "Charlie": "Charlie",
+    "Dave": "Dave"
+  },
+  "steps": [
+    {
+      "id": "create-watchable",
+      "status": "ok",
+      "updateId": "$create-watchable.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob"
+        ],
+        "witnesses": [
+          "Alice",
+          "Bob"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-watchable.Watchable#1",
+                "template": "C02:Watchable"
+              }
+            ],
+            "offset": "$create-watchable.Alice.offset"
+          },
+          "Bob": {
+            "events": [
+              {
+                "contractId": "$create-watchable.Watchable#1",
+                "template": "C02:Watchable"
+              }
+            ],
+            "offset": "$create-watchable.Alice.offset"
+          },
+          "Charlie": {
+            "offset": "$create-watchable.Alice.offset"
+          },
+          "Dave": {
+            "offset": "$create-watchable.Alice.offset"
+          }
+        }
+      },
+      "diff": {
+        "created": [
+          {
+            "contractId": "$create-watchable.Watchable#1",
+            "template": "C02:Watchable"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ping",
+      "status": "ok",
+      "updateId": "$ping.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Charlie"
+        ],
+        "witnesses": [
+          "Alice",
+          "Charlie"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-watchable.Watchable#1",
+                "template": "C02:Watchable"
+              }
+            ],
+            "offset": "$ping.Alice.offset"
+          },
+          "Bob": {
+            "offset": "$ping.Alice.offset"
+          },
+          "Charlie": {
+            "events": [
+              {
+                "contractId": "$create-watchable.Watchable#1",
+                "template": "C02:Watchable"
+              }
+            ],
+            "offset": "$ping.Alice.offset"
+          },
+          "Dave": {
+            "offset": "$ping.Alice.offset"
+          }
+        }
+      }
+    },
+    {
+      "id": "close",
+      "status": "ok",
+      "updateId": "$close.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob",
+          "Charlie"
+        ],
+        "witnesses": [
+          "Alice",
+          "Bob",
+          "Charlie"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-watchable.Watchable#1",
+                "template": "C02:Watchable"
+              }
+            ],
+            "offset": "$read.after"
+          },
+          "Bob": {
+            "events": [
+              {
+                "contractId": "$create-watchable.Watchable#1",
+                "template": "C02:Watchable"
+              }
+            ],
+            "offset": "$read.after"
+          },
+          "Charlie": {
+            "events": [
+              {
+                "contractId": "$create-watchable.Watchable#1",
+                "template": "C02:Watchable"
+              }
+            ],
+            "offset": "$read.after"
+          },
+          "Dave": {
+            "offset": "$read.after"
+          }
+        }
+      },
+      "diff": {
+        "archived": [
+          {
+            "contractId": "$create-watchable.Watchable#1",
+            "template": "C02:Watchable"
+          }
+        ]
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "create-watchable.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "ping.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "close.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "ping.expect.visible[Charlie][C02:Watchable]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "witness",
+        "observed": "present",
+        "party": "Charlie",
+        "read": "complete",
+        "step": "committed",
+        "template": "C02:Watchable"
+      }
+    },
+    {
+      "id": "ping.expect.not_visible[Bob][C02:Watchable]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "non-witness",
+        "observed": "absent",
+        "party": "Bob",
+        "read": "complete",
+        "step": "committed",
+        "template": "C02:Watchable"
+      }
+    },
+    {
+      "id": "ping.expect.not_visible[Dave][C02:Watchable]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "non-witness",
+        "observed": "absent",
+        "party": "Dave",
+        "read": "complete",
+        "step": "committed",
+        "template": "C02:Watchable"
+      }
+    },
+    {
+      "id": "close.expect.visible[Bob][C02:Watchable]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "witness",
+        "observed": "present",
+        "party": "Bob",
+        "read": "complete",
+        "step": "committed",
+        "template": "C02:Watchable"
+      }
+    },
+    {
+      "id": "close.expect.visible[Charlie][C02:Watchable]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "witness",
+        "observed": "present",
+        "party": "Charlie",
+        "read": "complete",
+        "step": "committed",
+        "template": "C02:Watchable"
+      }
+    },
+    {
+      "id": "close.expect.not_visible[Dave][C02:Watchable]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "non-witness",
+        "observed": "absent",
+        "party": "Dave",
+        "read": "complete",
+        "step": "committed",
+        "template": "C02:Watchable"
+      }
+    }
+  ]
+}

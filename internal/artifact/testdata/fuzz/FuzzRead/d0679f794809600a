@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"schema\":\"cdx.report.v1\",\"sensitivity\":\"cross-party\",\"meta\":{\"backend\":\"\",\"tier\":\"T1\",\"evidenceClass\":\"\",\"claimsScope\":\"\"},\"parties\":{},\"steps\":[],\"assertions\":[]}")

@@ -1,0 +1,219 @@
+{
+  "schema": "cdx.report.v1",
+  "sensitivity": "cross-party",
+  "meta": {
+    "backend": "sandbox",
+    "tier": "T2",
+    "evidenceClass": "observed",
+    "readInterval": {
+      "before": "$read.before",
+      "after": "$read.after"
+    },
+    "claimsScope": "Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit."
+  },
+  "parties": {
+    "Alice": "Alice",
+    "Bob": "Bob",
+    "Charlie": "Charlie"
+  },
+  "steps": [
+    {
+      "id": "create-target",
+      "status": "ok",
+      "updateId": "$create-target.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob"
+        ],
+        "witnesses": [
+          "Alice",
+          "Bob"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-target.Target#1",
+                "template": "C04:Target"
+              }
+            ],
+            "offset": "$create-target.Alice.offset"
+          },
+          "Bob": {
+            "events": [
+              {
+                "contractId": "$create-target.Target#1",
+                "template": "C04:Target"
+              }
+            ],
+            "offset": "$create-target.Alice.offset"
+          },
+          "Charlie": {
+            "offset": "$create-target.Alice.offset"
+          }
+        }
+      },
+      "diff": {
+        "created": [
+          {
+            "contractId": "$create-target.Target#1",
+            "template": "C04:Target"
+          }
+        ]
+      }
+    },
+    {
+      "id": "create-gate",
+      "status": "ok",
+      "updateId": "$create-gate.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Charlie"
+        ],
+        "witnesses": [
+          "Alice",
+          "Charlie"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-gate.FetchGate#1",
+                "template": "C04:FetchGate"
+              }
+            ],
+            "offset": "$create-gate.Alice.offset"
+          },
+          "Bob": {
+            "offset": "$create-gate.Alice.offset"
+          },
+          "Charlie": {
+            "events": [
+              {
+                "contractId": "$create-gate.FetchGate#1",
+                "template": "C04:FetchGate"
+              }
+            ],
+            "offset": "$create-gate.Alice.offset"
+          }
+        }
+      },
+      "diff": {
+        "created": [
+          {
+            "contractId": "$create-gate.FetchGate#1",
+            "template": "C04:FetchGate"
+          }
+        ]
+      }
+    },
+    {
+      "id": "read-target",
+      "status": "ok",
+      "updateId": "$read-target.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Charlie"
+        ],
+        "witnesses": [
+          "Alice",
+          "Charlie"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-gate.FetchGate#1",
+                "template": "C04:FetchGate"
+              }
+            ],
+            "offset": "$read.after"
+          },
+          "Bob": {
+            "offset": "$read.after"
+          },
+          "Charlie": {
+            "events": [
+              {
+                "contractId": "$create-gate.FetchGate#1",
+                "template": "C04:FetchGate"
+              }
+            ],
+            "offset": "$read.after"
+          }
+        }
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "create-target.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "create-gate.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "read-target.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "create-target.expect.visible[Bob][C04:Target]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "witness",
+        "observed": "present",
+        "party": "Bob",
+        "read": "complete",
+        "step": "committed",
+        "template": "C04:Target"
+      }
+    },
+    {
+      "id": "read-target.expect.visible[Charlie][C04:FetchGate]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "witness",
+        "observed": "present",
+        "party": "Charlie",
+        "read": "complete",
+        "step": "committed",
+        "template": "C04:FetchGate"
+      }
+    },
+    {
+      "id": "read-target.expect.not_visible[Bob][C04:Target]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "non-witness",
+        "observed": "absent",
+        "party": "Bob",
+        "read": "complete",
+        "step": "committed",
+        "template": "C04:Target"
+      }
+    },
+    {
+      "id": "read-target.expect.not_visible[Bob][C04:FetchGate]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "non-witness",
+        "observed": "absent",
+        "party": "Bob",
+        "read": "complete",
+        "step": "committed",
+        "template": "C04:FetchGate"
+      }
+    }
+  ]
+}

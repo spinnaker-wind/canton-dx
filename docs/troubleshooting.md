@@ -1,0 +1,152 @@
+# Troubleshooting
+
+When a `cdx` command does not do what you expected, start with its exit code, then look at the message on standard error and, for a scenario run, at the report written with `--report`. This page lists each exit code and what to do about it, the reason codes that appear in reports and matrices, the ledger error codes, and some behaviors that surprise people the first time. The [command-line reference](reference/cli.md) lists the flags of every command.
+
+## 1. Find the exit code
+
+`cdx` reports its result as the exit code of the process. In a shell, read it right after the command:
+
+```sh illustrative
+cdx test scenarios/main.scenario.yaml
+echo "exit $?"
+```
+
+## 2. Exit codes
+
+`cdx help` prints this table and the precedence line.
+
+| Exit | Meaning | Produced by |
+|---|---|---|
+| `0` | ok | every command |
+| `1` | assertion failed | `cdx test`: an assertion failed, or the normalized report differs from the `--golden` file. `cdx matrix`: an unexplained disagreement between the observed and derived views is flagged. |
+| `2` | environment or prerequisite | dpm, the JDK, the build, the sandbox, a report write, a missing output directory, a `cdx mcp` workspace that is not an existing directory, or a `cdx mcp` process that could not be confined |
+| `3` | ledger rejected when success was expected | only `cdx dry-run --expect-success`. `cdx test` does not produce `3`: an unexpected ledger rejection there is a failed assertion, exit `1`. |
+| `4` | invalid input | the command line, the scenario file, the Daml project, an output or golden path, a `cdx new` name, or a `cdx mcp` policy file |
+| `5` | policy denied | `cdx test` and `cdx matrix`, in one case: `OBSERVER-RIGHTS`, a reader user whose rights are not exactly `CanReadAs` for its own party. No report is written and no read is made. |
+| `6` | inconclusive | nothing failed, but a result could not be trusted, or no assertion was evaluated. Inconclusive is a failure, not a warning or a skip, and there is no option to downgrade it. |
+| `10` | internal error | a bug in `cdx` itself |
+
+When more than one code applies, the highest in this order wins:
+
+```text
+10 > 2 > 4 > 5 > 1 > 3 > 6 > 0
+```
+
+Two results follow from that order. An environment problem (`2`) is reported ahead of invalid input (`4`), so fix the environment first and run again. A failed assertion (`1`) is reported ahead of an inconclusive result (`6`). See [`cdx test` exit codes and precedence](cdx-test-exit-codes.md).
+
+## 3. What to do for each exit code
+
+### Exit 0
+
+The command succeeded. For `cdx test`, at least one assertion ran and every assertion passed, and the golden matched if `--golden` was given. A passing run is a regression test for the Daml model, not an audit; see [What `cdx` does not claim](what-cdx-does-not-claim.md).
+
+`cdx explain` also exits `0` for a well-formed code that the catalog does not hold. It then reports the code as unknown.
+
+### Exit 1: an assertion failed, or the golden differs
+
+1. Write the report: `cdx test --report out/run.json SCENARIO`. The directory of the report path must exist (`mkdir -p out`).
+2. In the report, look at the `assertions` list for entries whose `outcome` is `fail`. The `id` names the assertion, for example `create-proposal.expect.not_visible[Carol][Main:Proposal]` or `invariants[1].never`.
+3. Remember that a failed invariant belongs to no single step. In that case every step line can still read `pass`, so read the exit code and the report, not only the step lines.
+4. If the message says the normalized report does not match the golden, it lists the changed lines, with `-` for the golden and `+` for this run.
+
+[Tutorial 3: debug a failing run](tutorials/03-debug-a-failing-run.md) walks through a failing run, including the observed and derived views from `cdx matrix` and `cdx matrix --derived`.
+
+### Exit 2: environment or prerequisite
+
+Check the tools that the [installation guide](installation.md) installs: Go, JDK 21 (`java -version`), dpm, and the Daml SDK, and that they are on `PATH`. A missing directory for `--report` or `--junit` is also exit `2`. For `cdx mcp`, exit `2` means the workspace is not an existing directory, or the process could not be confined: on Linux architectures other than amd64, `cdx mcp` refuses to start.
+
+If `cdx test` reports that `dpm build` failed and the build output says `SDK_NOT_INSTALLED`, dpm cannot find the installed Daml SDK. When the SDK lives outside the default `~/.dpm` directory, set `DPM_HOME` to the directory that holds it, and run again. This failure exits `4`, not `2`.
+
+### Exit 3: ledger rejected when success was expected
+
+Only `cdx dry-run --expect-success` produces exit `3`, when the participant rejects the prepared command. Without `--expect-success`, a rejection is an answer and the dry-run exits `0`. Use `cdx explain` on the rejection code to read what it means.
+
+### Exit 4: invalid input
+
+The message on standard error names the problem. Common cases:
+
+| Message or case | Fix |
+|---|---|
+| `scenario: unknown YAML key` | A key is misspelled or in the wrong place. The message lists the keys allowed there and the line. See [Scenario file format](scenario-format.md). |
+| `scenario: unsupported feature: authorizers.minimalActAs is not supported yet` | Remove `minimalActAs: true` and use `exactly` or `includes`. |
+| `scenario: unknown party` | Declare the party in `parties`, or fix the spelling. |
+| A selector refers to a step that is not an earlier step | A selector such as `$step.created[Module:Template]` must name a step above the one that uses it. |
+| A `--report`, `--junit`, or `--golden` path is refused | See the path rules in [How to run `cdx` in CI](how-to/run-in-ci.md) and [Output paths](output-paths.md). |
+| `cdx new`: the name is invalid or already exists | Choose another name. `cdx new` changes nothing in that case. See [`cdx new`](cdx-new.md). |
+| `cdx dry-run`: a setup step failed | An earlier step in the scenario failed. This includes an earlier step with `expect.fails`, which `cdx dry-run` still treats as a failed setup step. Preview a step whose earlier steps all succeed. |
+| `cdx mcp: policy file rejected` | The policy file must be an absolute path to a regular file and must follow [`schemas/policy.v1.json`](../schemas/policy.v1.json). |
+| `cdx mcp` and `MCPGODEBUG` | Unset `MCPGODEBUG`. `cdx mcp` refuses to start while it is set. |
+
+### Exit 5: policy denied
+
+`OBSERVER-RIGHTS` means a reader user holds more than `CanReadAs` for its own party. `cdx` refuses to observe anything, makes no read, writes no report, and exits `5`.
+
+### Exit 6: inconclusive
+
+Nothing failed, but at least one result could not be trusted, or no assertion was evaluated at all. A scenario without `expect` and without `invariants` evaluates no assertion, so it exits `6` unless a golden decides the run. Read the `reason` of each inconclusive assertion in the report (section 4). An expected failure that ends with a ledger code `cdx` does not map to a category, such as `DAML_FAILURE`, is one common cause; see [Ledger error codes](#5-ledger-error-codes).
+
+### Exit 10: internal error
+
+A bug in `cdx` itself. Keep the command line, the exit code, and the message. Remove any secrets from them, and include them when you report the problem.
+
+## 4. Reason codes in reports and matrices
+
+An assertion that is not `pass` carries a `reason`. `cdx matrix` shows the same reasons in cells marked `inconclusive (<reason>)`.
+
+| Reason | Meaning | Where to read more |
+|---|---|---|
+| `OBSERVED-PRESENT` | The party saw a template it must not see. | [Scenario file format](scenario-format.md#what-cdx-test-does-with-assertions-today) |
+| `OBSERVED-ABSENT` | The party did not see a template it must see, and the ledger model agrees. | same |
+| `AUTHORIZERS-MISMATCH` | The root authorizer set differs from `exactly`, or does not contain `includes`. | same |
+| `STEP-COMMITTED`, `CATEGORY-MISMATCH` | A step with `expect.fails` committed, or was rejected for another category. | same |
+| `CATEGORY-UNKNOWN` | A step with `expect.fails` was rejected with a ledger code that `cdx` does not map to a category. Inconclusive. | same |
+| `DERIVED-MISMATCH` | The party's read and the ledger model disagree. Inconclusive. | [How `cdx` decides visibility](concepts/how-cdx-decides-visibility.md) |
+| `CDX-W-DERIVED-MISMATCH` | A diagnostic on an assertion, and the `*` mark in a matrix, when the two views disagree. | [`cdx matrix` reference](cdx-matrix.md) |
+| `INCOMPLETE-READ:<why>` | The party's read did not complete, so absence cannot be trusted. | [`cdx matrix` reference](cdx-matrix.md) |
+| `UNCONFIRMED-COMMIT` | The commit was not confirmed. | same |
+| `DERIVED-UNMAPPED`, `DERIVED-UNAVAILABLE` | The prepared transaction of a step did not map onto its committed events, or no derived view exists. The report gets an inconclusive `<step>.derived` assertion, so the run exits `6`. | [Scenario file format](scenario-format.md) |
+| `AMBIGUOUS-TEMPLATE` | A template could not be matched to one candidate. | [`cdx matrix` reference](cdx-matrix.md) |
+| `UNVERIFIED-SEMANTICS:<case>` | Semantics that are not verified for that kind of case. | [Scenario file format](scenario-format.md#what-cdx-test-does-with-assertions-today) |
+| `STEP-NOT-RUN` | The step did not run; its matrix cells are inconclusive. | [`cdx matrix` reference](cdx-matrix.md) |
+| `OBSERVER-RIGHTS` | See exit `5`. | above |
+
+## 5. Ledger error codes
+
+Ledger error codes come from Canton or Daml when the ledger rejects a command. They are not the same as the reason codes above, which come from `cdx`. `cdx explain <code|file|->` explains a ledger error code from the catalog built into `cdx`. It does not explain a failed visibility assertion.
+
+The catalog holds 10 codes:
+
+| Code | `cdx` category |
+|---|---|
+| `UNAUTHENTICATED` | authorization |
+| `PERMISSION_DENIED` | authorization |
+| `DAML_AUTHORIZATION_ERROR` | authorization |
+| `CONTRACT_NOT_FOUND` | not_found |
+| `LOCAL_VERDICT_LOCKED_CONTRACTS` | contention |
+| `CONTRACT_NOT_ACTIVE` | interpretation |
+| `TEMPLATE_PRECONDITION_VIOLATED` | interpretation |
+| `UNHANDLED_EXCEPTION` | interpretation |
+| `PACKAGE_SELECTION_FAILED` | environment |
+| `PACKAGE_NOT_FOUND` | environment |
+
+The cause and the fix for each code are in the [error catalog reference](reference/error-catalog.md). See also [How to explain a ledger error](how-to/explain-an-error.md) and [`cdx explain`](cdx-explain.md).
+
+For a step with `expect.fails`, `cdx` uses a separate, smaller table to map the rejection code to a category: `DAML_AUTHORIZATION_ERROR` is `authorization`; `CONTRACT_NOT_FOUND` and `CONTRACT_NOT_ACTIVE` are `not_found`; and `DAML_INTERPRETATION_ERROR`, `UNHANDLED_EXCEPTION`, `INTERPRETATION_USER_ERROR`, and `TEMPLATE_PRECONDITION_VIOLATED` are `interpretation`. A rejected step whose code is outside that table gives `CATEGORY-UNKNOWN`, which is inconclusive (exit `6`). Two other codes are not counted as ledger rejections at all: `DAML_FAILURE`, which a failed `assertMsg`, a violated `ensure` clause, or a numeric overflow can return, and `LOCAL_VERDICT_INACTIVE_CONTRACTS`, which a command on an archived contract can return. For a step with `expect.fails`, the report then marks `<step>.fails` inconclusive and quotes the ledger answer, including `code=DAML_FAILURE` or `code=LOCAL_VERDICT_INACTIVE_CONTRACTS`, and marks `<step>.expect.fails` inconclusive with `STEP-NOT-RUN`. The run exits `6`, and the report does not say `CATEGORY-UNKNOWN` for these two codes. No code in the table maps to `contention`. Test those negative paths with Daml Script instead.
+
+## 6. Behaviors that surprise first-time users
+
+- **A selector names a template, not one contract.** `$step.created[Module:Template]` refers to the contract of that template created by the step. If one step creates several contracts of the same template, add an index to pick one: `$step.created[Module:Template]#N`.
+- **`never` covers a whole template.** A `never` rule fails if the party sees any contract of that template anywhere in the scenario, including one it signed itself. If you need to say that a party does not see another party's contract of a template it also holds itself, check the step where the other party tries to act, with `expect.fails` and category `authorization`, or use `not_visible` on single steps.
+- **Scenarios cannot move ledger time.** There is no scenario key for time, so test time-dependent behavior, such as interest accrual, with Daml Script and `passTime`.
+- **Dry-run JSON changes when the DAR changes.** The `normalized` JSON of `cdx dry-run --format json` records each `templateId` with its package id. After a rebuild that changes the package id, compare the output and check whether only package ids differ before you update a saved copy.
+- **A dry-run stops at an earlier expected failure.** The steps before the target run as required successes, even when one of them carries `expect.fails`. Choose a target whose earlier steps all succeed.
+
+## 7. Installation messages
+
+The installation guide lists its own messages in [Troubleshooting](installation.md#troubleshooting), for example `DPM_REGISTRY` set to a different value, or `java` not found. The [quickstart](quickstart.md#if-it-does-not-work) lists more.
+
+## Where to go next
+
+- **Walk through a failing run:** [Tutorial 3: debug a failing run](tutorials/03-debug-a-failing-run.md).
+- **Keep the report when CI fails:** [How to run `cdx` in CI](how-to/run-in-ci.md).
+- **Common questions:** the [FAQ](faq.md).

@@ -1,0 +1,20 @@
+TEMPLATE_PRECONDITION_VIOLATED
+category: interpretation
+canton category: InvalidIndependentOfSystemState (8, gRPC INVALID_ARGUMENT)
+
+summary:
+  A create broke the ensure clause of the template.
+
+cause:
+  The contract arguments of a create do not satisfy the ensure clause
+  (precondition) of the template, so the contract cannot be created.
+
+remediation:
+  1. Read the template's ensure clause and compare it with the arguments of
+     the create.
+  2. Correct the arguments in the command or scenario so the clause holds.
+  3. If the clause rejects a case the workflow should allow, change the
+     template.
+
+docs: https://docs.canton.network/appdev/troubleshooting-guide/error-code-reference
+source: https://github.com/digital-asset/canton/blob/v3.7.4/community/ledger/ledger-api-core/src/main/scala/com/digitalasset/canton/ledger/error/groups/CommandExecutionErrors.scala

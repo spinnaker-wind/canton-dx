@@ -1,0 +1,55 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Corpus case C-10: two-step propose-accept workflow visibility.
+-- Role: Daml model tracking visibility across Proposal create, Accept choice, and Agreement create.
+-- Terms: a signatory authorizes creation and archival; a contract observer sees both without authorizing; an informee is a party the ledger records as seeing an event.
+module C10 where
+
+-- | A bilateral agreement signed by both proposer and accepter after Proposal.Accept runs.
+--
+-- Signatories: proposer and accepter, because neither party may be bound without consent.
+-- Observers: none.
+-- Who sees it: on create, informees are proposer and accepter; outsiders see nothing.
+template Agreement
+  with
+    proposer : Party
+      -- ^ Initiating co-signatory. Format: Canton Party identifier, e.g. "Alice::...". Active party; originated the proposal.
+    accepter : Party
+      -- ^ Accepting co-signatory. Format: Canton Party identifier, e.g. "Bob::...". Active party; authorized Agreement by exercising Accept.
+    terms : Text
+      -- ^ Agreed text carried from Proposal. Format: UTF-8 string, e.g. "c10-terms". Non-empty; confirms accepted terms.
+  where
+    signatory proposer, accepter
+
+-- | A proposal contract using the Propose-Accept (Daml) pattern so accepter consents before Agreement is created.
+--
+-- Pattern: Propose-Accept (Daml) — proposer creates Proposal as sole signatory and grants accepter the consuming Accept choice, so neither party is bound without consent.
+-- Signatories: proposer, because proposer initiates the offer.
+-- Observers: accepter, so accepter can see Proposal and exercise Accept.
+-- Who sees it: on create, informees are proposer and accepter; Accept informs both of archival and Agreement creation (checked by cdx test and the golden).
+-- Choices: Accept (consuming, archives Proposal and creates Agreement).
+template Proposal
+  with
+    proposer : Party
+      -- ^ Authorizing proposer. Format: Canton Party identifier, e.g. "Alice::...". Active party; creates Proposal.
+    accepter : Party
+      -- ^ Contract observer and Accept controller. Format: Canton Party identifier, e.g. "Bob::...". Active party; decides whether to accept.
+    terms : Text
+      -- ^ Proposed text copied into Agreement on Accept. Format: UTF-8 string, e.g. "c10-terms". Non-empty; identifies offer payload.
+  where
+    signatory proposer
+    observer accepter
+
+    choice Accept : ContractId Agreement
+      -- ^ Accept archives Proposal and creates Agreement with both proposer and accepter as signatories.
+      -- Controller: accepter, because accepter must consent to join Agreement.
+      -- Consuming: yes, archives Proposal so it can be accepted once. Choice observers: none.
+      -- Returns: ContractId Agreement for the newly created bilateral contract. Fails when: non-accepter submits or Proposal is already archived.
+      -- Who sees it: proposer and accepter (checked by cdx test and the golden).
+      controller accepter
+      do
+        create Agreement with
+          proposer = proposer
+          accepter = accepter
+          terms = terms

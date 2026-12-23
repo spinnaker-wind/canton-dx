@@ -1,0 +1,5 @@
+# buf workspace for the vendored Canton 3.7.4 proto subset (issue #68).
+# Local files only: this config must never name a dependency or a registry (ci.sh proto-gen static gate).
+version: v2
+modules:
+  - path: proto

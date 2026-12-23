@@ -1,0 +1,3 @@
+cdx: test: could not write the report to "@TMP@/proj": it is a directory. Choose a file path.
+
+@SCOPE@

@@ -1,0 +1,20 @@
+{
+ "actAs": [
+  "S0Alice::122072fc211ee6a7b72b47d99937238792216fa1204b2c82987c1863a6189df5dbe7"
+ ],
+ "commandId": "cdx-s0-04-interp-fail-contract-not-found",
+ "commands": [
+  {
+   "ExerciseCommand": {
+    "choice": "Archive",
+    "choiceArgument": {},
+    "contractId": "001111111111111111111111111111111111111111111111111111111111111111",
+    "templateId": "#m0-smoke-main:Smoke:Note"
+   }
+  }
+ ],
+ "hashingSchemeVersion": "HASHING_SCHEME_VERSION_V2",
+ "packageIdSelectionPreference": [],
+ "synchronizerId": "synchronizer-1::122081cb6caef44f178cc040db308a76ccd99b8848519f58a20913e102eca10d9ab4",
+ "userId": "cdx-s0-prepare"
+}

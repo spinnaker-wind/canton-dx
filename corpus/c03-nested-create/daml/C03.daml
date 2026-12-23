@@ -1,0 +1,52 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Corpus case C-03: nested exercise creating a child contract under witness closure.
+-- Role: Daml model testing whether an outer exercise witness sees descendant child creates.
+-- Terms: a signatory authorizes creation and archival; a choice observer sees one exercise without becoming a stakeholder; an informee is a party the ledger records as seeing an event; a witness is an informee of a node or of an ancestor exercise.
+module C03 where
+
+-- | A child contract owned solely by owner, created inside Parent.SpawnChild.
+--
+-- Signatories: owner, because owner creates and controls the child contract.
+-- Observers: none.
+-- Who sees it: on create, the sole informee is owner; an outer SpawnChild witness sees the create event via witness closure (checked by cdx test and the golden) without becoming a stakeholder.
+template Child
+  with
+    owner : Party
+      -- ^ Authorizing signatory of Child. Format: Canton Party identifier, e.g. "Alice::...". Active party; sole stakeholder of Child.
+    payload : Text
+      -- ^ Short text stored in Child. Format: UTF-8 string, e.g. "c03-child". Non-empty; lets tests confirm Child fields.
+  where
+    signatory owner
+
+-- | A parent contract whose non-consuming choice spawns a Child contract.
+--
+-- Signatories: owner, because owner owns Parent and authorizes Child creation inside SpawnChild.
+-- Observers: none.
+-- Who sees it: on create, the sole informee is owner.
+-- Choices: SpawnChild (non-consuming, informs owner and outerWatcher, creates Child; witness closure checked by cdx test and the golden).
+template Parent
+  with
+    owner : Party
+      -- ^ Authorizing signatory and controller of Parent. Format: Canton Party identifier, e.g. "Alice::...". Active party; creates Parent and exercises SpawnChild.
+  where
+    signatory owner
+
+    nonconsuming choice SpawnChild : ContractId Child
+      -- ^ SpawnChild creates a Child contract inside an outer exercise observed by outerWatcher.
+      -- Controller: owner, because owner authorizes creating Child.
+      -- Consuming: no; Parent stays active. Choice observers: outerWatcher.
+      -- Returns: ContractId Child for the newly created Child contract. Fails when: submitted by any party other than owner.
+      -- Who sees it: owner and outerWatcher see SpawnChild and witness the nested Child create (checked by cdx test and the golden).
+      with
+        outerWatcher : Party
+          -- ^ Choice observer on SpawnChild. Format: Canton Party identifier, e.g. "Bob::...". Active party; witnesses descendant Child create without gaining Child stakeholdership.
+        childText : Text
+          -- ^ Payload copied into the spawned Child contract. Format: UTF-8 string, e.g. "c03-child". Non-empty; identifies the created Child.
+      observer outerWatcher
+      controller owner
+      do
+        create Child with
+          owner = owner
+          payload = childText

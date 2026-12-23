@@ -1,0 +1,54 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Daml Script sanity test for corpus case C-03 (nested exercise to child create).
+-- Role: checks Active Contract Set (ACS) visibility of Parent and Child and controller authorization.
+-- Absence: Script cannot inspect witness closure on ledger events (which parties are informees or witnesses the ledger records as seeing the child create); cdx test and the golden next to the scenario file check those.
+module C03Test where
+
+import Daml.Script
+import DA.Assert
+import DA.Optional (isNone)
+import qualified C03
+
+-- | nestedCreateVisibility checks SpawnChild authorization and verifies outer choice observer bob gains no ACS entry for Parent or Child.
+-- Result: Script () finishing when all ACS and authorization checks pass.
+nestedCreateVisibility : Script ()
+nestedCreateVisibility = do
+  -- alice is Parent and Child signatory; Party identifier e.g. "Alice::...". Valid party; owns both contracts.
+  alice <- allocateParty "Alice"
+  -- bob is SpawnChild choice observer; Party identifier e.g. "Bob::...". Valid party; outer exercise witness with no ACS entry.
+  bob <- allocateParty "Bob"
+  -- carol is outsider; Party identifier e.g. "Carol::...". Valid party; isolated from Parent and Child.
+  carol <- allocateParty "Carol"
+  -- parentCid identifies Parent; active ContractId owned by alice.
+  parentCid <- alice `submit` createCmd C03.Parent with
+    owner = alice
+  -- Negative boundary: outerWatcher bob cannot see or control Parent, so SpawnChild must fail.
+  submitMustFail bob do
+    exerciseCmd parentCid C03.SpawnChild with
+      outerWatcher = bob
+      childText = "c03-child"
+  -- childCid identifies the Child created inside SpawnChild; active ContractId owned by alice.
+  childCid <- alice `submit` exerciseCmd parentCid C03.SpawnChild with
+    outerWatcher = bob
+    childText = "c03-child"
+  -- aliceParent verifies Parent stays active in alice's ACS after non-consuming SpawnChild; expected Some.
+  Some aliceParent <- queryContractId alice parentCid
+  aliceParent.owner === alice
+  -- bobParent verifies outerWatcher bob sees no Parent ACS contract; expected None.
+  bobParent <- queryContractId bob parentCid
+  assertMsg "Choice observer must not see Parent in ACS" (isNone bobParent)
+  -- carolParent verifies outsider carol sees no Parent ACS contract; expected None.
+  carolParent <- queryContractId carol parentCid
+  assertMsg "Outsider must not see Parent in ACS" (isNone carolParent)
+  -- aliceChild verifies alice sees the spawned Child in ACS; expected Some.
+  Some aliceChild <- queryContractId alice childCid
+  aliceChild.payload === "c03-child"
+  -- bobChild verifies witness bob gained no Child ACS entry from witness closure; expected None.
+  bobChild <- queryContractId bob childCid
+  assertMsg "Outer exercise witness must not gain Child ACS entry" (isNone bobChild)
+  -- carolChild verifies outsider carol sees no Child ACS contract; expected None.
+  carolChild <- queryContractId carol childCid
+  assertMsg "Outsider must not see Child in ACS" (isNone carolChild)
+  pure ()

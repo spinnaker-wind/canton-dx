@@ -1,0 +1,70 @@
+# G3 SDK symbol allowlist (docs/design/m4-mcp-readonly.md section 13).
+# Guard-allowlist file: every symbol of the official MCP SDK (module
+# github.com/modelcontextprotocol/go-sdk) that the non-test files of
+# internal/mcpserver use, as resolved by the type checker (so a renamed or dot
+# import does not hide one). Line forms:
+#   func <name>             a function or method, "(*mcp.Server).AddTool"
+#   type <pkg>.<Name>       a type
+#   field <pkg>.<Type>.<F>  a struct field, read or set in a literal
+#   var / const <pkg>.<N>   a package-level variable or constant
+# Package names are relative to the SDK module (mcp, jsonrpc;
+# internal/jsonrpc2 is where the alias jsonrpc.Error points).
+# A symbol that matches the hard-deny list in guard_g3_test.go (commands,
+# HTTP, SSE, streamable, OAuth, clients, in-memory and logging transports,
+# resources, prompts, sampling, roots, elicitation) fails the guard even when
+# it is listed. Only mcp.StdioTransport may be a transport (rule 4).
+# Regenerate only by copying the "expected file body" a failing
+# TestG3SDKSymbols prints, after reviewing each changed line.
+const jsonrpc.CodeInternalError
+const jsonrpc.CodeInvalidParams
+const jsonrpc.CodeInvalidRequest
+field internal/jsonrpc2.WireError.Code
+field internal/jsonrpc2.WireError.Message
+field mcp.CallToolParamsRaw.Arguments
+field mcp.CallToolParamsRaw.Name
+field mcp.CallToolResult.Content
+field mcp.CallToolResult.IsError
+field mcp.CallToolResult.StructuredContent
+field mcp.Implementation.Name
+field mcp.Implementation.Version
+field mcp.ListToolsResult.Tools
+field mcp.ServerCapabilities.Tools
+field mcp.ServerOptions.Capabilities
+field mcp.ServerOptions.Logger
+field mcp.ServerRequest.Params
+field mcp.StdioTransport.MaxLineLength
+field mcp.TextContent.Text
+field mcp.Tool.Annotations
+field mcp.Tool.Description
+field mcp.Tool.InputSchema
+field mcp.Tool.Name
+field mcp.Tool.OutputSchema
+field mcp.Tool.Title
+field mcp.ToolAnnotations.IdempotentHint
+field mcp.ToolAnnotations.OpenWorldHint
+field mcp.ToolAnnotations.ReadOnlyHint
+field mcp.ToolAnnotations.Title
+field mcp.ToolCapabilities.ListChanged
+func (*mcp.Server).AddReceivingMiddleware
+func (*mcp.Server).AddTool
+func (*mcp.Server).Run
+func mcp.NewServer
+type jsonrpc.Error
+type mcp.CallToolRequest
+type mcp.CallToolResult
+type mcp.Content
+type mcp.Implementation
+type mcp.ListToolsResult
+type mcp.MethodHandler
+type mcp.Middleware
+type mcp.Request
+type mcp.Result
+type mcp.Server
+type mcp.ServerCapabilities
+type mcp.ServerOptions
+type mcp.StdioTransport
+type mcp.TextContent
+type mcp.Tool
+type mcp.ToolAnnotations
+type mcp.ToolCapabilities
+type mcp.Transport

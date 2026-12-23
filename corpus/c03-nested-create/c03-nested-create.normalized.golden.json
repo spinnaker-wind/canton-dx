@@ -1,0 +1,175 @@
+{
+  "schema": "cdx.report.v1",
+  "sensitivity": "cross-party",
+  "meta": {
+    "backend": "sandbox",
+    "tier": "T2",
+    "evidenceClass": "observed",
+    "readInterval": {
+      "before": "$read.before",
+      "after": "$read.after"
+    },
+    "claimsScope": "Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit."
+  },
+  "parties": {
+    "Alice": "Alice",
+    "Bob": "Bob",
+    "Carol": "Carol"
+  },
+  "steps": [
+    {
+      "id": "create-parent",
+      "status": "ok",
+      "updateId": "$create-parent.update",
+      "derived": {
+        "informees": [
+          "Alice"
+        ],
+        "witnesses": [
+          "Alice"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-parent.Parent#1",
+                "template": "C03:Parent"
+              }
+            ],
+            "offset": "$create-parent.Alice.offset"
+          },
+          "Bob": {
+            "offset": "$create-parent.Alice.offset"
+          },
+          "Carol": {
+            "offset": "$create-parent.Alice.offset"
+          }
+        }
+      },
+      "diff": {
+        "created": [
+          {
+            "contractId": "$create-parent.Parent#1",
+            "template": "C03:Parent"
+          }
+        ]
+      }
+    },
+    {
+      "id": "spawn-child",
+      "status": "ok",
+      "updateId": "$spawn-child.update",
+      "derived": {
+        "informees": [
+          "Alice",
+          "Bob"
+        ],
+        "witnesses": [
+          "Alice",
+          "Bob"
+        ]
+      },
+      "observed": {
+        "byParty": {
+          "Alice": {
+            "events": [
+              {
+                "contractId": "$create-parent.Parent#1",
+                "template": "C03:Parent"
+              },
+              {
+                "contractId": "$spawn-child.Child#1",
+                "template": "C03:Child"
+              }
+            ],
+            "offset": "$read.after"
+          },
+          "Bob": {
+            "events": [
+              {
+                "contractId": "$create-parent.Parent#1",
+                "template": "C03:Parent"
+              },
+              {
+                "contractId": "$spawn-child.Child#1",
+                "template": "C03:Child"
+              }
+            ],
+            "offset": "$read.after"
+          },
+          "Carol": {
+            "offset": "$read.after"
+          }
+        }
+      },
+      "diff": {
+        "created": [
+          {
+            "contractId": "$spawn-child.Child#1",
+            "template": "C03:Child"
+          }
+        ]
+      }
+    }
+  ],
+  "assertions": [
+    {
+      "id": "create-parent.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "spawn-child.fails",
+      "outcome": "pass"
+    },
+    {
+      "id": "spawn-child.expect.visible[Alice][C03:Child]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "witness",
+        "observed": "present",
+        "party": "Alice",
+        "read": "complete",
+        "step": "committed",
+        "template": "C03:Child"
+      }
+    },
+    {
+      "id": "spawn-child.expect.visible[Bob][C03:Parent]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "witness",
+        "observed": "present",
+        "party": "Bob",
+        "read": "complete",
+        "step": "committed",
+        "template": "C03:Parent"
+      }
+    },
+    {
+      "id": "spawn-child.expect.not_visible[Carol][C03:Parent]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "non-witness",
+        "observed": "absent",
+        "party": "Carol",
+        "read": "complete",
+        "step": "committed",
+        "template": "C03:Parent"
+      }
+    },
+    {
+      "id": "spawn-child.expect.not_visible[Carol][C03:Child]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "non-witness",
+        "observed": "absent",
+        "party": "Carol",
+        "read": "complete",
+        "step": "committed",
+        "template": "C03:Child"
+      }
+    }
+  ]
+}

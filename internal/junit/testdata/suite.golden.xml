@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="corpus" tests="6" failures="5">
+  <properties>
+    <property name="claimsScope" value="Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit."></property>
+  </properties>
+  <testcase classname="C-01" name="not_visible Bob">
+    <failure type="fail" message="DERIVED-MISMATCH">DERIVED-MISMATCH</failure>
+  </testcase>
+  <testcase classname="C-01" name="visible Alice"></testcase>
+  <testcase classname="C-02" name="rollback node">
+    <failure type="inconclusive" message="UNVERIFIED-SEMANTICS:C-08">UNVERIFIED-SEMANTICS:C-08</failure>
+  </testcase>
+  <testcase classname="C-03" name="special &lt;&amp;&#34;]]&gt;ANSI">
+    <failure type="fail" message="msg &lt;&amp;&#34;]]&gt;">msg &lt;&amp;&#34;]]&gt;</failure>
+  </testcase>
+  <testcase classname="C-04" name="blank fail">
+    <failure type="fail" message="assertion failed">assertion failed</failure>
+  </testcase>
+  <testcase classname="C-05" name="blank inconclusive">
+    <failure type="inconclusive" message="inconclusive: cdx could not decide">inconclusive: cdx could not decide</failure>
+  </testcase>
+</testsuite>

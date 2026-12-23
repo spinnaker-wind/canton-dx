@@ -1,0 +1,76 @@
+# Changelog
+
+All notable changes to this project are recorded in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project intends to use [Semantic Versioning](https://semver.org/)
+once versions are released.
+
+## [Unreleased]
+
+Changes made after the contents listed for `v0.1.0` below go here. There
+are none yet.
+
+## [0.1.0] - not released yet
+
+`v0.1.0` is the first planned release of `cdx`. It has **not** been
+tagged or released, and there are no release tags yet. This section lists
+what the `main` branch contains for `v0.1.0` today; the full history is
+in the git log. The version gets its release date here only when it is
+actually released.
+
+### Added
+
+- Command-line tool `cdx` with the commands `dry-run`, `explain`,
+  `help`, `matrix`, `mcp`, `new`, `test` and `version` (see the
+  [command-line reference](docs/reference/cli.md)).
+- `cdx test`: runs scenario files against a local `dpm sandbox`, checks
+  visibility and invariant assertions, and writes report JSON and JUnit
+  XML. `cdx matrix` shows, per step and party, what each party sees.
+- `cdx new`: scaffolds a new Daml project from the `basic` or
+  `multi-party` template.
+- `cdx dry-run`: prepares one scenario step on a throw-away local sandbox
+  without committing it (see [docs/cdx-dry-run.md](docs/cdx-dry-run.md)).
+- `cdx explain`: explains a Canton or Daml ledger error code from the
+  built-in, offline error catalog (see
+  [docs/cdx-explain.md](docs/cdx-explain.md)).
+- `cdx mcp`: a read-only Model Context Protocol server for AI agents with
+  five read-only tools (see [docs/mcp.md](docs/mcp.md)).
+- Scenario, report and policy JSON Schemas under `schemas/`, and the
+  curated error catalog used by `cdx explain`.
+- Documentation under [`docs/`](docs/README.md), including the
+  [quickstart](docs/quickstart.md) and
+  [distribution](docs/distribution.md) pages.
+- Documentation checks in `internal/docscheck`: a snippet harness, an
+  internal link and anchor check, a flag and key linter, and a
+  public-safety grep.
+- An offline, reproducible release dry-run
+  (`tooling/release-dry-run.sh`, `./ci.sh release-dry-run`) that builds
+  `linux/amd64` and `darwin/arm64` archives with third-party licence
+  texts, a CycloneDX SBOM for each archive, and `SHA256SUMS`, without
+  publishing anything. See
+  [Verifying release archives](docs/distribution.md#verifying-release-archives).
+- A pre-publish audit command for maintainers (`go run ./cmd/prepublish-audit`)
+  that checks content, secrets, licences, git metadata and refs, and writes
+  its report outside the repository.
+- This security policy ([SECURITY.md](SECURITY.md)) and this changelog.
+
+### Changed
+
+- The Go module path is `github.com/spinnaker-wind/canton-dx`, which
+  matches the repository path `spinnaker-wind/canton-dx` (see
+  [The module path](docs/distribution.md#the-module-path)).
+
+### Security
+
+- On `linux/amd64`, `cdx mcp` installs a kernel filter (seccomp) that
+  ends the process if it tries to start a program, open a socket or open a
+  file for writing, and refuses to start if the filter cannot be installed.
+- On `linux/amd64`, `cdx mcp` also turns off core dumps
+  (`RLIMIT_CORE=0`) and makes itself non-dumpable (`PR_SET_DUMPABLE=0`)
+  before it installs the filter, so its memory is not written to a core
+  file and is harder for other processes of the same user to inspect.
+- `cdx mcp` refuses to start when it inherits a socket, a pipe or file
+  open for writing, or another unexpected descriptor above standard error.
+- The public-safety grep of `internal/docscheck` is required in hosted CI,
+  so a missing private denylist fails the check instead of skipping it.

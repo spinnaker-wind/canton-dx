@@ -1,0 +1,24 @@
+UNAUTHENTICATED
+category: authorization
+canton category: AuthInterceptorInvalidAuthenticationCredentials (6, gRPC UNAUTHENTICATED)
+
+summary:
+  The request has no usable JWT on a participant that enforces JWT
+  authentication.
+
+cause:
+  The Ledger API request carried no bearer token, or the token could not be
+  accepted as valid credentials, on a participant that requires
+  authentication. Canton redacts the exact reason in the API response; the
+  full reason is only in the participant log.
+
+remediation:
+  1. Send a valid JWT in the Authorization: Bearer header of every Ledger API
+     request.
+  2. Check that the token has not expired and that it was issued by an
+     identity provider the participant trusts.
+  3. Ask the participant operator for the reason in the participant log,
+     matching the correlation id of the failed request.
+
+docs: https://docs.canton.network/appdev/reference/error-codes
+source: https://github.com/digital-asset/canton/blob/v3.7.4/community/base/src/main/scala/com/digitalasset/canton/auth/AuthorizationChecksErrors.scala

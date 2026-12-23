@@ -1,0 +1,15 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Corpus case C-12: the observer rights guard (SPEC sections 4 and 15).
+module C12 where
+
+template Note
+  with
+    owner : Party
+      -- ^ Signatory, for example "Alice::...".
+    reader : Party
+      -- ^ Contract observer (Bob).
+  where
+    signatory owner
+    observer reader

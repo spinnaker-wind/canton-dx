@@ -1,0 +1,61 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Corpus case C-05: a contract witnessed only via an ancestor (divulged)
+-- cannot be used later without explicit disclosure (SPEC section 15 C-05;
+-- M2 Spike C reproduced this live on SDK 3.7.4).
+module C05 where
+
+-- | The divulged contract. Signatory: owner only, so Bob is never a stakeholder.
+template Secret
+  with
+    owner : Party
+      -- ^ Signatory, for example "Alice::...".
+    payload : Text
+      -- ^ Text the later use reads, for example "c05-payload".
+  where
+    signatory owner
+
+-- | Gate makes Bob an ancestor witness of a fetch of the Secret.
+-- Signatory: owner. Observer: watcher (Bob), an informee of the consuming Reveal.
+template Gate
+  with
+    owner : Party
+      -- ^ Signatory and Reveal controller.
+    watcher : Party
+      -- ^ Contract observer; witnesses Reveal and so the nested fetch.
+  where
+    signatory owner
+    observer watcher
+
+    -- | Consuming, so the contract observer watcher is an informee and
+    -- witnesses the nested fetch of the Secret (divulgence).
+    choice Reveal : ContractId Secret
+      with
+        secretCid : ContractId Secret
+          -- ^ The Secret to fetch.
+      controller owner
+      do
+        _ <- fetch secretCid
+        pure secretCid
+
+-- | Grant gives the delegate the owner's authority to fetch the Secret,
+-- so the only thing that can stop the delegate is visibility.
+template Grant
+  with
+    owner : Party
+      -- ^ Signatory; its authority covers the fetch.
+    delegate : Party
+      -- ^ Observer and UseSecret controller (Bob).
+  where
+    signatory owner
+    observer delegate
+
+    nonconsuming choice UseSecret : Text
+      with
+        secretCid : ContractId Secret
+          -- ^ The Secret to fetch; needs disclosure for the delegate.
+      controller delegate
+      do
+        s <- fetch secretCid
+        pure s.payload

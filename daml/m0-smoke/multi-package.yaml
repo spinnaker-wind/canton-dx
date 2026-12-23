@@ -1,0 +1,6 @@
+# M0 sandbox smoke test: one template (main) and one Daml Script (test).
+sdk-version: 3.7.4
+
+packages:
+- ./main
+- ./test

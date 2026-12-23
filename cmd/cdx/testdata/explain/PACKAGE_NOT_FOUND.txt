@@ -1,0 +1,20 @@
+PACKAGE_NOT_FOUND
+category: environment
+canton category: InvalidGivenCurrentSystemStateResourceMissing (11, gRPC NOT_FOUND)
+
+summary:
+  The request names a package that is not on the ledger.
+
+cause:
+  A read or interpretation step refers to a package id that the participant
+  does not have, because the DAR was never uploaded to this participant.
+
+remediation:
+  1. Build the project and upload its DAR to the participant, then confirm the
+     package appears in the package list.
+  2. Check that the package id or package name in the request matches the DAR
+     that was uploaded.
+  3. After the upload, retry the command.
+
+docs: https://docs.canton.network/appdev/troubleshooting-guide/ledger-api-errors
+source: https://github.com/digital-asset/canton/blob/v3.7.4/community/ledger/ledger-api-core/src/main/scala/com/digitalasset/canton/ledger/error/groups/RequestValidationErrors.scala

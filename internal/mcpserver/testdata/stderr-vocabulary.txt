@@ -1,0 +1,20 @@
+# Every line that "cdx mcp" may write to standard error (design note
+# docs/design/m4-mcp-readonly.md section 10). This is a guard-allowlist file:
+# an edit needs [GUARD-ALLOWLIST] in the pull request title and body, with
+# the changed lines listed. TestVocabularyFile compares it with the Go table
+# (Vocabulary in run.go); the process tests fail on any stderr line that is
+# not here. Every line starts with "cdx mcp: " and has no path, no input
+# and no operating-system error text. One line per row V1 to V12; the order is
+# the table's, the test sorts both sides.
+cdx mcp: --workspace DIR is required (absolute path)
+cdx mcp: invalid flag or argument
+cdx mcp: policy file rejected
+cdx mcp: MCPGODEBUG is set; refusing to start
+cdx mcp: workspace is not an existing directory
+cdx mcp: inbound message exceeds the size limit
+cdx mcp: confinement failed; refusing to start
+cdx mcp: unsupported platform for v0.1.0
+cdx mcp: confinement: unavailable
+cdx mcp: internal error (recovered)
+cdx mcp: internal error
+cdx mcp: protocol error; session ended

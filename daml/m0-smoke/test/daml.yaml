@@ -1,0 +1,12 @@
+sdk-version: 3.7.4
+name: m0-smoke-test
+source: daml
+version: 0.0.1
+dependencies:
+  - daml-prim
+  - daml-stdlib
+  - daml-script
+data-dependencies:
+  - ../main/.daml/dist/m0-smoke-main-0.0.1.dar
+build-options:
+  - --target=2.3

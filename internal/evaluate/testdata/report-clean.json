@@ -1,0 +1,26 @@
+{
+  "schema": "cdx.report.v1",
+  "sensitivity": "cross-party",
+  "meta": {
+    "backend": "sandbox",
+    "tier": "T2",
+    "evidenceClass": "observed+derived",
+    "claimsScope": "Scope: ledger-model visibility for this scenario, party set, API query and read interval."
+  },
+  "parties": {"Alice": "Alice", "Bob": "Bob", "Charlie": "Charlie"},
+  "steps": [],
+  "assertions": [
+    {
+      "id": "s1.expect.not_visible[Charlie][Iou:Iou]",
+      "outcome": "pass",
+      "evidence": {
+        "derived": "non-witness",
+        "observed": "absent",
+        "party": "Charlie",
+        "read": "complete",
+        "step": "committed",
+        "template": "Iou:Iou"
+      }
+    }
+  ]
+}

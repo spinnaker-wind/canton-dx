@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/spinnaker-wind/canton-dx/schemas/policy.v1.json",
+  "title": "cdx mcp policy file v1",
+  "description": "A policy file for cdx mcp --policy FILE, format version 1. It can only narrow the built-in default policy: remove tools, lower limits or restrict reads to sub-directories of the workspace. The strict loader in internal/mcppolicy is the authority; this schema lets an editor check the same shape. The loader also enforces rules that JSON Schema cannot express, and a file that passes this schema can still be refused: duplicate keys, a second JSON document, a repeated tool or root, and a file that is missing, not a regular file, a symbolic link, a FIFO, hard-linked or larger than 64 KiB are refused. See docs/mcp.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version"
+  ],
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "The format version: the number 1."
+    },
+    "tools": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "cdx_explain_error",
+          "cdx_scaffold_plan",
+          "cdx_validate_scenario",
+          "cdx_inspect_step",
+          "cdx_get_schema"
+        ]
+      },
+      "description": "The tools to keep. Each must be one of the five shipped tools. An absent key keeps all five; an empty list keeps none. A tool that is not listed is removed and cannot be called or listed."
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Lower limits. Each value must be an integer that is not above the built-in default; a larger value is refused.",
+      "properties": {
+        "maxConcurrent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Tool calls that may run at once. 1 is the default; 0 lets no tool call run (every call is answered BUSY)."
+        },
+        "maxCallSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "The deadline of one tool call, in seconds. Default 10."
+        },
+        "maxOutputBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536,
+          "description": "The largest serialized tool result, in bytes. Default 65536. A larger result is refused with CDX-E-MCP-TOO-LARGE."
+        },
+        "maxScenarioBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 262144,
+          "description": "The largest scenario file read, in bytes. Default 262144."
+        },
+        "maxReportBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8388608,
+          "description": "The largest report file read, in bytes. Default 8388608."
+        },
+        "maxInboundBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536,
+          "description": "The largest JSON-RPC message accepted from the client, in bytes. Default 65536."
+        }
+      }
+    },
+    "roots": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$"
+      },
+      "description": "Workspace-relative directories the file tools may read. A file is read only when its path is one of these directories or lies below one. An absent key allows the whole workspace; an empty list allows no file. Absolute paths, .., empty segments and names that start with a dot are refused."
+    }
+  }
+}

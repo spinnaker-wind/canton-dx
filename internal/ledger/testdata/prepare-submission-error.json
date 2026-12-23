@@ -1,0 +1,15 @@
+{
+  "code": "DAML_AUTHORIZATION_ERROR",
+  "cause": "hand-written cause text that must never reach an error string: node 0 requires authorizers Alice::1220aaaa",
+  "correlationId": null,
+  "traceId": "0123456789abcdef0123456789abcdef",
+  "context": {
+    "participant": "'sandbox'",
+    "category": "8"
+  },
+  "resources": [],
+  "errorCategory": 8,
+  "grpcCodeValue": 7,
+  "retryInfo": null,
+  "definiteAnswer": null
+}

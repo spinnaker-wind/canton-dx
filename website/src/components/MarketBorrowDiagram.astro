@@ -1,0 +1,10 @@
+---
+import svgMarkup from '../diagrams/03-consuming-vs-non-consuming-borrow.svg?raw';
+---
+<figure class="cdx-diagram">
+  <div class="cdx-diagram-frame" set:html={svgMarkup} />
+  <figcaption>
+    <strong>Figure 3 — Consuming vs. non-consuming <code>Market.Borrow</code>.</strong>
+    A consuming choice informs all stakeholders of <code>Market</code>, making every funder a witness of the nested <code>BorrowPosition</code> through divulgence even though the funder is not a stakeholder of the position.
+  </figcaption>
+</figure>

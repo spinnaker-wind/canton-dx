@@ -1,0 +1,72 @@
+# Corpus case C-05: divulgence (SPEC section 15; design note
+# docs/design/m2-test-runner-corpus.md rows C05-1..C05-3; Spike C).
+# Alice exercises the consuming Gate.Reveal, which fetches her Secret,
+# so Bob (Gate observer) witnesses the fetch via an ancestor. Bob's
+# later UseSecret without disclosure must be rejected (not_found), and
+# the same use with the Secret disclosed must commit.
+# The dars path is a dpm build output and is not committed.
+version: "1"
+name: c05-divulgence
+dars:
+  - .daml/dist/c05-divulgence-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+steps:
+  - id: create-secret
+    actAs:
+      - Alice
+    create:
+      template: "#c05-divulgence:C05:Secret"
+      args:
+        owner: $Alice
+        payload: "c05-payload"
+  - id: create-gate
+    actAs:
+      - Alice
+    create:
+      template: "#c05-divulgence:C05:Gate"
+      args:
+        owner: $Alice
+        watcher: $Bob
+  - id: create-grant
+    actAs:
+      - Alice
+    create:
+      template: "#c05-divulgence:C05:Grant"
+      args:
+        owner: $Alice
+        delegate: $Bob
+  - id: reveal
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[C05:Gate]"
+      choice: Reveal
+      args:
+        secretCid: "$create-secret.created[C05:Secret]"
+    expect:
+      visible:
+        Bob:
+          - "C05:Gate"
+  - id: use-without-disclosure
+    actAs:
+      - Bob
+    exercise:
+      contract: "$create-grant.created[C05:Grant]"
+      choice: UseSecret
+      args:
+        secretCid: "$create-secret.created[C05:Secret]"
+    expect:
+      fails:
+        category: not_found
+  - id: use-with-disclosure
+    actAs:
+      - Bob
+    disclose:
+      - "$create-secret.created[C05:Secret]"
+    exercise:
+      contract: "$create-grant.created[C05:Grant]"
+      choice: UseSecret
+      args:
+        secretCid: "$create-secret.created[C05:Secret]"

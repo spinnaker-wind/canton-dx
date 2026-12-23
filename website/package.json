@@ -1,0 +1,15 @@
+{
+  "name": "canton-dx-docs-site",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "sync": "node scripts/sync-content.mjs --repo ..",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 npm run sync && ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview"
+  },
+  "dependencies": {
+    "astro": "7.5.2",
+    "@astrojs/starlight": "0.43.3"
+  }
+}

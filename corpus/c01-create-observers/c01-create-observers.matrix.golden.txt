@@ -1,0 +1,10 @@
+cdx matrix: "c01-create-observers": observed view
+
+step "create-note": committed
+  template          Alice    Bob      Carol
+  C01:ObservedNote  visible  visible  not visible
+
+cells: 3 (2 visible, 1 not visible, 0 inconclusive)
+disagreements: none
+
+Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit.

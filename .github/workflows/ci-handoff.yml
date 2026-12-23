@@ -1,0 +1,76 @@
+# Copyright 2026 The canton-dx Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Issue #294 item 4: an event-driven "ci completed" signal, keyed by the exact head SHA.
+#
+# WHAT IT DOES
+#   When the "ci" workflow completes (any conclusion), this workflow posts ONE comment on the pull
+#   request that the run belongs to. The first line of the comment is a machine-readable marker
+#       <!-- cdx-ci-handoff:v1 sha=<40 hex> run=<run id> attempt=<n> -->
+#   followed by the four job conclusions. A reviewer or a startup reconcile looks for the marker of
+#   the SHA it cares about instead of waiting for a scheduled wake. A re-run (new attempt) posts a new
+#   comment; the same run and attempt never posts twice (idempotent).
+#   workflow_dispatch runs the same script in "reconcile" mode: for every open pull request it posts
+#   the signal if the newest completed ci run for the head SHA has none. That is the startup
+#   reconcile and the idempotent backstop poll; it is not a scheduled 30-minute watch.
+#
+# WHAT IT IS NOT
+#   It is information only. It is not a gate, not an approval, and not a required check. The exact-SHA
+#   reviewer CLEAR gate, the branch rulesets and the four required check names (dco, depcheck, go,
+#   sdk) are unchanged. This file adds no required check.
+#
+# SECURITY NOTES (read before changing anything)
+#   * workflow_run workflows run from the DEFAULT branch with a token that can write. This one therefore
+#     checks out only the default branch (no ref input), never a pull-request ref, and never runs code
+#     from a pull request. Everything it posts is validated or sanitized by tooling/ci_handoff.py
+#     (40-hex SHA, integer ids, fixed conclusion vocabulary, same-repository check); see its header
+#     and tooling/ci_handoff_test.py.
+#   * permissions: contents read, actions read (to list the run's jobs), pull-requests write (to post
+#     the comment). Nothing else. No secrets other than the built-in token, which is passed only
+#     through the GH_TOKEN environment variable of the one step and is never printed.
+#   * The only third-party action is actions/checkout, pinned to the same full commit SHA as ci.yml.
+#   * The event payload is read from the file GITHUB_EVENT_PATH by the script, never expanded into a
+#     shell command line.
+#   * Because a workflow_run workflow only fires from the default branch, this file cannot trigger
+#     before it is merged; tooling/ci_handoff_test.py is the pre-merge evidence.
+#
+# PROTECTED PATH: .github/ needs a full independent security review of the exact commit before it lands.
+name: ci-handoff
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-handoff-${{ github.event.workflow_run.head_sha || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  handoff:
+    name: handoff (ci completion signal)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Post the completion signal (or reconcile on manual dispatch)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_run" ]]; then
+            python3 -I -B tooling/ci_handoff.py event
+          else
+            python3 -I -B tooling/ci_handoff.py reconcile
+          fi

@@ -1,0 +1,21 @@
+# Code generation for internal/prepared/pb, run only by ./ci.sh proto-gen (offline container).
+# Managed mode supplies go_package, because the upstream 3.7.4 protos declare none.
+# interactive_submission_common_data.proto gets its own Go package (commondata): the upstream
+# transaction/v1 file imports it, and the interactive subset file imports transaction/v1, so
+# keeping it in the interactive Go package would be a Go import cycle. module= writes each file
+# under the directory of its go_package.
+# Only the locally built protoc-gen-go plugin is allowed (ci.sh proto-gen static gate).
+version: v2
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/spinnaker-wind/canton-dx/internal/prepared/pb
+    - file_option: go_package
+      path: com/daml/ledger/api/v2/interactive/interactive_submission_common_data.proto
+      value: github.com/spinnaker-wind/canton-dx/internal/prepared/pb/com/daml/ledger/api/v2/interactive/commondata
+plugins:
+  - local: protoc-gen-go
+    out: internal/prepared/pb
+    opt:
+      - module=github.com/spinnaker-wind/canton-dx/internal/prepared/pb

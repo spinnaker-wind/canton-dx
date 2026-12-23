@@ -1,0 +1,20 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Corpus case C-09: multi-actAs submission (SPEC section 15; authorizers, section 6).
+module C09 where
+
+-- | Signed by both parties, so the create needs actAs [Alice, Bob].
+template Joint
+  with
+    a : Party
+      -- ^ First signatory and controller, for example "Alice::...".
+    b : Party
+      -- ^ Second signatory and controller, for example "Bob::...".
+  where
+    signatory a, b
+
+    -- | Two controllers: the root exercise's acting parties are [a, b].
+    nonconsuming choice Both : ()
+      controller a, b
+      do pure ()

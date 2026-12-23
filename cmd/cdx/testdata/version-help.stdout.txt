@@ -1,0 +1,13 @@
+usage: cdx version [--format text|json]
+
+Print the cdx version and the Daml SDK and dpm versions it targets.
+
+Examples:
+  cdx version
+  cdx version --format json
+
+Flags:
+  --format string   output format: text or json (default "text")
+  -h, --help        show this help
+
+@SCOPE@

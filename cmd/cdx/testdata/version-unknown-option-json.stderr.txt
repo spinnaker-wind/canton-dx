@@ -1,0 +1,3 @@
+cdx: version: unknown option "--json". Did you mean "--format json"?
+
+@SCOPE@

@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/spinnaker-wind/canton-dx/schemas/scenario.v1.json",
+  "title": "cdx scenario v1",
+  "description": "A cdx scenario file (*.scenario.yaml), format version 1. The strict YAML loader in internal/scenario is the authority; this schema lets an editor check the same shape while the file is written. The loader also enforces rules that JSON Schema cannot express, and a file that passes this schema can still be refused: every party named in actAs, expect or invariants must be declared in parties; a selector must name an earlier step; DAR paths must stay inside the workspace; YAML anchors, aliases, merge keys, explicit tags and repeated keys are refused. See docs/scenario-format.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "dars",
+    "parties",
+    "steps"
+  ],
+  "properties": {
+    "version": {
+      "enum": [
+        1,
+        "1"
+      ],
+      "description": "The format version: the number 1 or the string \"1\"."
+    },
+    "name": {
+      "type": "string",
+      "description": "A title for the scenario."
+    },
+    "dars": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Relative paths to compiled Daml archives, starting at the Daml project directory. dars: auto is not supported yet."
+    },
+    "parties": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/partyName"
+      },
+      "description": "The party names the scenario uses."
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "invariants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/invariant"
+      },
+      "description": "Rules that hold over all steps. Read and checked by the loader; not evaluated yet."
+    }
+  },
+  "$defs": {
+    "partyName": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A party name as declared in parties, written without the $ that args use."
+    },
+    "partyList": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/partyName"
+      }
+    },
+    "templateRef": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^(#[A-Za-z0-9_-]+:)?[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*:[A-Za-z_][A-Za-z0-9_]*$",
+      "description": "A template reference: Module:Template, or #package-name:Module:Template. The module may be dotted."
+    },
+    "partyTemplates": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": {
+          "$ref": "#/$defs/templateRef"
+        }
+      },
+      "description": "A mapping from a declared party name to the templates the assertion names for it."
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "actAs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "The step identifier, unique in the file."
+        },
+        "actAs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/partyName"
+          },
+          "description": "The party names this step acts as."
+        },
+        "create": {
+          "$ref": "#/$defs/create"
+        },
+        "exercise": {
+          "$ref": "#/$defs/exercise"
+        },
+        "disclose": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          },
+          "description": "Selectors of contracts to disclose to this step. Exercise steps only."
+        },
+        "expect": {
+          "$ref": "#/$defs/expect"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "create"
+          ],
+          "not": {
+            "required": [
+              "exercise"
+            ]
+          }
+        },
+        {
+          "required": [
+            "exercise"
+          ],
+          "not": {
+            "required": [
+              "create"
+            ]
+          }
+        }
+      ],
+      "not": {
+        "required": [
+          "create",
+          "disclose"
+        ]
+      }
+    },
+    "create": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "template"
+      ],
+      "properties": {
+        "template": {
+          "type": "string",
+          "minLength": 1
+        },
+        "args": {
+          "type": "object"
+        }
+      }
+    },
+    "exercise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "choice"
+      ],
+      "properties": {
+        "contract": {
+          "type": "string",
+          "minLength": 1
+        },
+        "choice": {
+          "type": "string",
+          "minLength": 1
+        },
+        "args": {
+          "type": "object"
+        }
+      }
+    },
+    "expect": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "description": "The assertions of one step. Read and checked by the loader; not evaluated yet. A fails assertion must be the only key.",
+      "properties": {
+        "visible": {
+          "$ref": "#/$defs/partyTemplates"
+        },
+        "not_visible": {
+          "$ref": "#/$defs/partyTemplates"
+        },
+        "authorizers": {
+          "$ref": "#/$defs/authorizers"
+        },
+        "fails": {
+          "$ref": "#/$defs/fails"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "fails"
+          ],
+          "maxProperties": 1
+        },
+        {
+          "not": {
+            "required": [
+              "fails"
+            ]
+          }
+        }
+      ]
+    },
+    "authorizers": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "description": "The parties whose authority the step's root action requires. Give exactly or includes, not both.",
+      "properties": {
+        "exactly": {
+          "$ref": "#/$defs/partyList"
+        },
+        "includes": {
+          "$ref": "#/$defs/partyList"
+        },
+        "minimalActAs": {
+          "const": false,
+          "description": "true is refused: not supported yet. false is a no-op."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "exactly"
+          ],
+          "not": {
+            "required": [
+              "includes"
+            ]
+          }
+        },
+        {
+          "required": [
+            "includes"
+          ],
+          "not": {
+            "required": [
+              "exactly"
+            ]
+          }
+        }
+      ]
+    },
+    "fails": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "required": [
+        "category"
+      ],
+      "properties": {
+        "category": {
+          "enum": [
+            "authorization",
+            "contention",
+            "not_found",
+            "interpretation"
+          ],
+          "description": "The way the ledger is expected to reject the step."
+        }
+      }
+    },
+    "invariant": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "required": [
+        "never"
+      ],
+      "properties": {
+        "never": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "party",
+            "sees"
+          ],
+          "properties": {
+            "party": {
+              "$ref": "#/$defs/partyName"
+            },
+            "sees": {
+              "$ref": "#/$defs/templateRef"
+            }
+          }
+        }
+      }
+    }
+  }
+}

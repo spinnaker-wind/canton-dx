@@ -1,0 +1,53 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Corpus case C-02: consuming vs non-consuming choice with a choice observer.
+-- Role: Daml model separating contract-observer archival visibility from choice observers.
+-- Terms: choice observer sees one exercise without becoming a stakeholder; non-consuming keeps the contract active while consuming archives it; an informee is a party the ledger records as seeing an event.
+module C02 where
+
+-- | A contract with one non-consuming choice and one consuming choice, each with a choice observer.
+--
+-- Signatories: owner, because owner creates the contract and controls both choices.
+-- Observers: contractObs, because contractObs sees creation and consuming archival.
+-- Who sees it: on create, informees are owner and contractObs.
+-- Choices: Ping (non-consuming, informs owner and watcher, drops contractObs); Close (consuming, informs owner, contractObs, and watcher).
+template Watchable
+  with
+    owner : Party
+      -- ^ Authorizing party and controller. Format: Canton Party identifier, e.g. "Alice::...". Active party; owns contract.
+    contractObs : Party
+      -- ^ Template contract observer. Format: Canton Party identifier, e.g. "Bob::...". Active party; tests create/consume visibility.
+    label : Text
+      -- ^ Payload string returned by choices. Format: UTF-8 string, e.g. "c02-watch". Non-empty; confirms choice execution.
+  where
+    signatory owner
+    observer contractObs
+
+    nonconsuming choice Ping : Text
+      -- ^ Ping exercises a non-consuming choice observed by watcher.
+      -- Controller: owner, because only owner may trigger Ping.
+      -- Consuming: no; contract stays active. Choice observers: watcher.
+      -- Returns: label Text e.g. "c02-watch". Fails when: non-owner submits or contract is archived.
+      -- Who sees it: owner and watcher; contractObs is dropped (checked by cdx test and the golden).
+      with
+        watcher : Party
+          -- ^ Choice observer for Ping. Format: Canton Party identifier, e.g. "Charlie::...". Active party; sees this exercise only.
+      observer watcher
+      controller owner
+      do
+        pure label
+
+    choice Close : Text
+      -- ^ Close exercises a consuming choice observed by watcher, archiving the contract.
+      -- Controller: owner, because only owner may archive the contract.
+      -- Consuming: yes, archives this contract. Choice observers: watcher.
+      -- Returns: label Text e.g. "c02-watch". Fails when: non-owner submits or already archived.
+      -- Who sees it: owner, contractObs, and watcher (checked by cdx test and the golden).
+      with
+        watcher : Party
+          -- ^ Choice observer for Close. Format: Canton Party identifier, e.g. "Charlie::...". Active party; sees archival exercise.
+      observer watcher
+      controller owner
+      do
+        pure label
