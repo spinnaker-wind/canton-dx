@@ -42,7 +42,7 @@ report's read window, so its symbol is `$read.after`. `meta.readInterval` holds
   and Charlie see no `Target` event in `read-target`. The fetch itself is
   proved by the step committing: `ReadTarget` fails without the disclosure.
 - Exercise events look like create events (no `kind`), as in C-02.
-- Sandbox without authentication (#151 open item).
+- Sandbox without authentication.
 
 ## steps[].derived
 

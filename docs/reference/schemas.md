@@ -201,7 +201,7 @@ A cdx scenario file (*.scenario.yaml), format version 1. The strict YAML loader 
 | `dars` | yes | array | minItems: 1; items: string (minLength: 1) | Relative paths to compiled Daml archives, starting at the Daml project directory. dars: auto is not supported yet. |
 | `parties` | yes | array | minItems: 1; uniqueItems: true; items: $ref `#/$defs/partyName` | The party names the scenario uses. |
 | `steps` | yes | array | minItems: 1; items: $ref `#/$defs/step` | - |
-| `invariants` | no | array | minItems: 1; items: $ref `#/$defs/invariant` | Rules that hold over all steps. Read and checked by the loader; not evaluated yet. |
+| `invariants` | no | array | minItems: 1; items: $ref `#/$defs/invariant` | Rules that hold over all steps. Read and checked by the loader, and evaluated by cdx test. |
 
 ### scenario.v1.json: definition `partyName`
 
@@ -260,7 +260,7 @@ A mapping from a declared party name to the templates the assertion names for it
 
 ### scenario.v1.json: properties of definition `expect`
 
-The assertions of one step. Read and checked by the loader; not evaluated yet. A fails assertion must be the only key.
+The assertions of one step. Read and checked by the loader, and evaluated by cdx test. A fails assertion must be the only key.
 
 | Property | Required | Type | Constraints | Description |
 |---|---|---|---|---|

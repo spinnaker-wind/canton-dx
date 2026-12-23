@@ -204,7 +204,7 @@ func TestExplainRemoteFlags(t *testing.T) {
 		{"missing.json", "--endpoint", "p"},
 	} {
 		c, out, errb := explainRun(t.TempDir(), "", args...)
-		if c != 4 || out != "" || errb != "remote lookup not supported until #72\n" {
+		if c != 4 || out != "" || errb != "remote lookup is not supported\n" {
 			t.Errorf("explain %q = %d stdout %q stderr %q", args, c, out, errb)
 		}
 	}

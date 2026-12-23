@@ -139,6 +139,10 @@ func TestResolveDPMSource(t *testing.T) {
 	}
 }
 
+// sdkMissingOut is what dpm 1.1.3 prints on "dpm --version" inside a Daml
+// project whose SDK is not installed.
+const sdkMissingOut = " SDK_NOT_INSTALLED: target dpm-sdk version not installed.\n"
+
 // TestDPMMessages pins the exact text of every resolveDPM error, the
 // CLI wording: each keeps its sentinel prefix, says what
 // happened, and ends with one next step.
@@ -161,6 +165,12 @@ func TestDPMMessages(t *testing.T) {
 		{fakeEnv(bin, "", "", errors.New("exit status 3")), `dpm version is not usable: running "` + bin + `" --version failed: exit status 3. Check that it is dpm 1.1.3, or set CDX_DPM to one that is.`},
 		{fakeEnv(bin, "", "", timeout), `dpm version is not usable: running "` + bin + `" --version failed: it did not finish within 10 seconds. Check that it is dpm 1.1.3, or set CDX_DPM to one that is.`},
 		{fakeEnv(bin, "", "version: 1.2.0\n", nil), `dpm version is not usable: "` + bin + `" reports version "1.2.0"; cdx needs dpm 1.1.x. Install dpm 1.1.3, or set CDX_DPM to a 1.1.x dpm.`},
+		// The version run failed because the SDK is missing: the message
+		// names the missing SDK, not the dpm version.
+		{fakeEnv(bin, "", sdkMissingOut, errors.New("exit status 1")), `the Daml SDK is not installed: running "` + bin + `" --version failed with SDK_NOT_INSTALLED: exit status 1. Install the SDK with dpm install 3.7.4, or set DPM_HOME to the dpm directory that holds it.`},
+		// A timeout is never reported as a missing SDK, even if the
+		// partial output happens to mention SDK_NOT_INSTALLED.
+		{fakeEnv(bin, "", sdkMissingOut, timeout), `dpm version is not usable: running "` + bin + `" --version failed: it did not finish within 10 seconds. Check that it is dpm 1.1.3, or set CDX_DPM to one that is.`},
 	} {
 		if _, err := resolveDPM(context.Background(), tc.env); err == nil || err.Error() != tc.want {
 			t.Errorf("got  %v\nwant %s", err, tc.want)
@@ -199,16 +209,17 @@ func TestResolveDPMErrorMessagesEndWithPeriod(t *testing.T) {
 	dir := t.TempDir()
 	timeout := fmt.Errorf("wrapped: %w", errProbeTimeout)
 	for _, env := range []dpmEnv{
-		fakeEnv("", "", ok, nil),                          // S1: not on PATH
-		fakeEnv(gone, "", ok, nil),                        // S2a: CDX_DPM does not exist
-		fakeEnv("", gone, ok, nil),                        // S2b: PATH does not exist
-		fakeEnv(dir, "", ok, nil),                         // not a regular file (CDX_DPM)
-		fakeEnv("", dir, ok, nil),                         // not a regular file (PATH)
-		fakeEnv(noExec, "", ok, nil),                      // not executable (CDX_DPM)
-		fakeEnv("", noExec, ok, nil),                      // not executable (PATH)
-		fakeEnv(bin, "", "", errors.New("exit status 3")), // S3: version run failed
-		fakeEnv(bin, "", "", timeout),                     // S3: timeout
-		fakeEnv(bin, "", "version: 1.2.0\n", nil),         // S4
+		fakeEnv("", "", ok, nil),                                     // S1: not on PATH
+		fakeEnv(gone, "", ok, nil),                                   // S2a: CDX_DPM does not exist
+		fakeEnv("", gone, ok, nil),                                   // S2b: PATH does not exist
+		fakeEnv(dir, "", ok, nil),                                    // not a regular file (CDX_DPM)
+		fakeEnv("", dir, ok, nil),                                    // not a regular file (PATH)
+		fakeEnv(noExec, "", ok, nil),                                 // not executable (CDX_DPM)
+		fakeEnv("", noExec, ok, nil),                                 // not executable (PATH)
+		fakeEnv(bin, "", "", errors.New("exit status 3")),            // S3: version run failed
+		fakeEnv(bin, "", "", timeout),                                // S3: timeout
+		fakeEnv(bin, "", "version: 1.2.0\n", nil),                    // S4
+		fakeEnv(bin, "", sdkMissingOut, errors.New("exit status 1")), // missing SDK
 	} {
 		_, err := resolveDPM(context.Background(), env)
 		if err == nil {

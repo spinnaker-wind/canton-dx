@@ -88,7 +88,7 @@ any spelling (`-endpoint`, `--endpoint=...`, and the same for
 `--command-id`), exit 4 and print exactly one line:
 
 ```text
-remote lookup not supported until #72
+remote lookup is not supported
 ```
 
 ## Examples

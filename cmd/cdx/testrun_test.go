@@ -297,7 +297,8 @@ func TestFailLines(t *testing.T) {
 	var buf bytes.Buffer
 	for _, e := range []dpmEnv{fakeEnv("", "", "", nil), fakeEnv(filepath.Join(root, "x"), "", "", nil), fakeEnv("", filepath.Join(root, "x"), "", nil),
 		fakeEnv(root, "", "", nil), fakeEnv(filepath.Join(root, "n"), "", "", nil), fakeEnv(d, "", "", errors.New("exit status 3")),
-		fakeEnv(d, "", "", errProbeTimeout), fakeEnv(d, "", "version: 2.0.0\n", nil)} {
+		fakeEnv(d, "", "", errProbeTimeout), fakeEnv(d, "", "version: 2.0.0\n", nil),
+		fakeEnv(d, "", sdkMissingOut, errors.New("exit status 1"))} {
 		_, err := resolveDPM(context.Background(), e)
 		if code := testFail(&buf, 2, err); code != 2 {
 			t.Errorf("dpm error exit %d", code)

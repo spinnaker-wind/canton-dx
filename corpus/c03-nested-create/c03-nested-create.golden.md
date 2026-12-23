@@ -56,7 +56,7 @@ the Daml Script test, not here.
 - Events keep only `contractId` and the short template. A live event
   also carries a package-id qualified template, offset, node id,
   witnesses and creation time, which `Normalize` reduces away.
-- This is a sandbox run without authentication (#151 open item); views are
+- This is a sandbox run without authentication; views are
   scoped by the party filter and the observer's witness check.
 
 ## steps[].derived

@@ -25,7 +25,7 @@ and quoted, with a generic message, and the command still exits 0.
 cdx explain reads the catalog built into the binary, a local file or
 standard input. It contacts no ledger or network and runs no other
 program. The remote lookup flags --endpoint and --command-id are not
-supported until #72 and are refused with exit 4.
+supported and are refused with exit 4.
 
 Exit codes: 0 explained, unknown code reported, or help printed; 4
 invalid input (missing or extra argument, unknown flag, remote flag,

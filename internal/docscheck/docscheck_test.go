@@ -167,7 +167,7 @@ var cdxCases = []cdxCase{
 	// TestUnknownCommandMessage does for the unknown-command message.
 	{"explain known code", "docs/cdx-explain.md", "", "canton category: InvalidGivenCurrentSystemStateResourceMissing", []string{"explain", "CONTRACT_NOT_FOUND"}, "stdout", 0, false, true},
 	{"explain unknown code", "docs/cdx-explain.md", "", `Unknown error code "NOT_A_REAL_CODE".`, []string{"explain", "NOT_A_REAL_CODE"}, "stdout", 0, false, false},
-	{"explain remote lookup", "docs/cdx-explain.md", "", "remote lookup not supported until #72", []string{"explain", "--endpoint", "https://ledger.invalid"}, "stderr", 4, false, false},
+	{"explain remote lookup", "docs/cdx-explain.md", "", "remote lookup is not supported", []string{"explain", "--endpoint", "https://ledger.invalid"}, "stderr", 4, false, false},
 }
 
 // cdxCaseProblem runs tc's command (from the repository root) and compares
@@ -345,7 +345,7 @@ func TestCdxOutputPlantedTwins(t *testing.T) {
 		{"installation cdx version", "(sdk pin ", "(sdk pinned "},
 		{"explain known code", "category: not_found\n", "category: planted\n"},
 		{"explain unknown code", "No catalog entry.", "No catalog entry, planted."},
-		{"explain remote lookup", "until #72", "until #72 planted"},
+		{"explain remote lookup", "remote lookup is not supported", "remote lookup is not supported planted"},
 	} {
 		t.Run(tw.caseName, func(t *testing.T) {
 			var tc *cdxCase

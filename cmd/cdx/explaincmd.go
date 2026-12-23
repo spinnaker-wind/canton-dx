@@ -36,7 +36,7 @@ package main
 //   - 0: an entry was printed, an unknown code was reported, or help was
 //     printed;
 //   - 4: invalid input: no argument or more than one, an unknown flag,
-//     the remote flags --endpoint or --command-id ("remote lookup not\n//     supported until #72"), a malformed code that is not a readable
+//     the remote flags --endpoint or --command-id ("remote lookup is not\n//     supported"), a malformed code that is not a readable
 //     file, an oversized (> 256 KiB), unreadable or refused file, a
 //     failed standard input read, input that is not valid UTF-8 text or
 //     holds NUL, an empty input, or JSON that is not one well-formed
@@ -92,7 +92,7 @@ and quoted, with a generic message, and the command still exits 0.
 cdx explain reads the catalog built into the binary, a local file or
 standard input. It contacts no ledger or network and runs no other
 program. The remote lookup flags --endpoint and --command-id are not
-supported until #72 and are refused with exit 4.
+supported and are refused with exit 4.
 
 Exit codes: 0 explained, unknown code reported, or help printed; 4
 invalid input (missing or extra argument, unknown flag, remote flag,
@@ -115,7 +115,7 @@ const explainHint = `Run "cdx explain --help" for options.`
 // explainRemoteMsg is the one-line message for --endpoint or
 // --command-id (M-4 item 1, Q-M3-9). It is printed alone, with no scope
 // sentence, because the requirement is a one-line message.
-const explainRemoteMsg = "remote lookup not supported until #72"
+const explainRemoteMsg = "remote lookup is not supported"
 
 // explainGeneric is the generic message printed for an unknown code
 // (SPEC section 9: "the code verbatim plus a generic message") and for

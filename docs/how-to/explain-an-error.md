@@ -152,7 +152,7 @@ compares each output and exit code with the text on this page.
 | You see | Cause and fix |
 |---|---|
 | exit 4 and a message on standard error | Invalid input: no argument or more than one, an unknown flag, a refused or unreadable file, input over 256 KiB, or input that is not valid text or JSON. Run `cdx explain --help`. |
-| `remote lookup not supported until #72` (exit 4) | `--endpoint` and `--command-id` ask for a remote lookup, which this version does not support. Give a code, a file or `-` instead. |
+| `remote lookup is not supported` (exit 4) | `--endpoint` and `--command-id` ask for a remote lookup, which this version does not support. Give a code, a file or `-` instead. |
 
 ## Related
 

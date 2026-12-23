@@ -54,7 +54,7 @@
       "items": {
         "$ref": "#/$defs/invariant"
       },
-      "description": "Rules that hold over all steps. Read and checked by the loader; not evaluated yet."
+      "description": "Rules that hold over all steps. Read and checked by the loader, and evaluated by cdx test."
     }
   },
   "$defs": {
@@ -200,7 +200,7 @@
       "type": "object",
       "minProperties": 1,
       "additionalProperties": false,
-      "description": "The assertions of one step. Read and checked by the loader; not evaluated yet. A fails assertion must be the only key.",
+      "description": "The assertions of one step. Read and checked by the loader, and evaluated by cdx test. A fails assertion must be the only key.",
       "properties": {
         "visible": {
           "$ref": "#/$defs/partyTemplates"

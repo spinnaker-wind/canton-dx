@@ -2,7 +2,8 @@ usage: cdx test [--report PATH] [--junit PATH] [--golden PATH] SCENARIO
 
 Build the Daml project that holds SCENARIO, start one local sandbox, run
 the scenario against it, and exit with the result (0 ok, 1 an assertion
-failed, 2 environment, 4 invalid input, 6 inconclusive, 10 internal).
+failed, 2 environment, 4 invalid input, 5 policy denied, 6 inconclusive,
+10 internal).
 Progress goes to standard error. SCENARIO is a scenario YAML file inside
 a Daml project (a directory tree with a daml.yaml).
 

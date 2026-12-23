@@ -111,7 +111,8 @@ usage: cdx test [--report PATH] [--junit PATH] [--golden PATH] SCENARIO
 ```text
 Build the Daml project that holds SCENARIO, start one local sandbox, run
 the scenario against it, and exit with the result (0 ok, 1 an assertion
-failed, 2 environment, 4 invalid input, 6 inconclusive, 10 internal).
+failed, 2 environment, 4 invalid input, 5 policy denied, 6 inconclusive,
+10 internal).
 Progress goes to standard error. SCENARIO is a scenario YAML file inside
 a Daml project (a directory tree with a daml.yaml).
 
@@ -164,7 +165,8 @@ usage: cdx test [--report PATH] [--junit PATH] [--golden PATH] SCENARIO
 
 Build the Daml project that holds SCENARIO, start one local sandbox, run
 the scenario against it, and exit with the result (0 ok, 1 an assertion
-failed, 2 environment, 4 invalid input, 6 inconclusive, 10 internal).
+failed, 2 environment, 4 invalid input, 5 policy denied, 6 inconclusive,
+10 internal).
 Progress goes to standard error. SCENARIO is a scenario YAML file inside
 a Daml project (a directory tree with a daml.yaml).
 
@@ -395,7 +397,7 @@ and quoted, with a generic message, and the command still exits 0.
 cdx explain reads the catalog built into the binary, a local file or
 standard input. It contacts no ledger or network and runs no other
 program. The remote lookup flags --endpoint and --command-id are not
-supported until #72 and are refused with exit 4.
+supported and are refused with exit 4.
 
 Exit codes: 0 explained, unknown code reported, or help printed; 4
 invalid input (missing or extra argument, unknown flag, remote flag,
@@ -447,7 +449,7 @@ and quoted, with a generic message, and the command still exits 0.
 cdx explain reads the catalog built into the binary, a local file or
 standard input. It contacts no ledger or network and runs no other
 program. The remote lookup flags --endpoint and --command-id are not
-supported until #72 and are refused with exit 4.
+supported and are refused with exit 4.
 
 Exit codes: 0 explained, unknown code reported, or help printed; 4
 invalid input (missing or extra argument, unknown flag, remote flag,

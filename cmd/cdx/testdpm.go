@@ -45,7 +45,16 @@ const (
 	nextInstallOrSet = "Install dpm " + version.PinnedDPM + ", or set CDX_DPM to its path."
 	nextCheckOrSet   = "Check that it is dpm " + version.PinnedDPM + ", or set CDX_DPM to one that is."
 	nextInstall11x   = "Install dpm " + version.PinnedDPM + ", or set CDX_DPM to a 1.1.x dpm."
+	// nextInstallSDK ends the missing-SDK error: install the pinned SDK,
+	// or point DPM_HOME at the dpm directory that holds it.
+	nextInstallSDK = "Install the SDK with dpm install " + version.PinnedSDK + ", or set DPM_HOME to the dpm directory that holds it."
 )
+
+// sdkNotInstalledMarker is the error code dpm prints when "dpm --version"
+// runs inside a Daml project (a directory with a daml.yaml) and the SDK
+// that daml.yaml names is not installed in the dpm home. dpm then exits
+// non-zero, although dpm itself may be exactly the pinned version.
+const sdkNotInstalledMarker = "SDK_NOT_INSTALLED"
 
 var (
 	// errDPMNotFound: no usable dpm file was found: CDX_DPM or the PATH
@@ -58,6 +67,9 @@ var (
 	// errProbeTimeout: "dpm --version" was still running at its
 	// deadline and was stopped.
 	errProbeTimeout = errors.New("it did not finish within 10 seconds")
+	// errDPMSDKMissing: dpm was found but "dpm --version" failed because
+	// the Daml SDK named by the project's daml.yaml is not installed.
+	errDPMSDKMissing = errors.New("the Daml SDK is not installed")
 )
 
 // dpm11 matches a 1.1.x version with a plain numeric patch and no
@@ -151,6 +163,12 @@ func resolveDPM(ctx context.Context, e dpmEnv) (dpmChoice, error) {
 		why := sanitize.String(err.Error())
 		if errors.Is(err, errProbeTimeout) {
 			why = errProbeTimeout.Error()
+		} else if strings.Contains(out, sdkNotInstalledMarker) {
+			// The version run failed and its output names the missing
+			// SDK, so say that instead of blaming the dpm version. The
+			// caller still maps this error to exit 2, as for every
+			// other resolveDPM error.
+			return dpmChoice{}, fmt.Errorf("%w: running %q --version failed with %s: %s. %s", errDPMSDKMissing, shown, sdkNotInstalledMarker, why, nextInstallSDK)
 		}
 		return dpmChoice{}, fmt.Errorf("%w: running %q --version failed: %s. %s", errDPMVersion, shown, why, nextCheckOrSet)
 	}

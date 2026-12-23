@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
   site: 'https://spinnaker-wind.github.io',
@@ -129,6 +130,18 @@ export default defineConfig({
           ],
         },
       ],
+    }),
+    // Sitemap: Starlight adds @astrojs/sitemap itself, but only with its own
+    // defaults, which list the HTML pages and not public/llms.txt. When the
+    // config already lists an integration named "@astrojs/sitemap", Starlight
+    // does not add a second one, so this entry replaces it. It keeps the same
+    // defaults and adds llms.txt through the sitemap integration's customPages
+    // option. @astrojs/sitemap is already installed as a dependency of
+    // @astrojs/starlight (see package-lock.json), so no new package is needed.
+    // The site is not multilingual, so Starlight's i18n sitemap options do not
+    // apply here.
+    sitemap({
+      customPages: ['https://spinnaker-wind.github.io/canton-dx/llms.txt'],
     }),
   ],
 });

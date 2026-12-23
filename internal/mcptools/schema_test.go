@@ -73,7 +73,7 @@ func TestSchemaCopiesByteEqual(t *testing.T) {
 // TestGetSchemaG01G02 checks both schemas against the files and the
 // sizes the design note records at this base.
 func TestGetSchemaG01G02(t *testing.T) {
-	wantBytes := map[string]int{"scenario.v1": 8020, "report.v1": 5223}
+	wantBytes := map[string]int{"scenario.v1": 8036, "report.v1": 5223}
 	for _, name := range SchemaNames {
 		r, terr := GetSchema(GetSchemaInput{Name: name})
 		if terr != nil {
