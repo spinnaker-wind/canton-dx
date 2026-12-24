@@ -10,7 +10,7 @@ fences are ordinary documentation. The script stops if the set of fences changes
 but it does not stop a fence from changing what it runs. -->
 
 **Who this is for / You will need.** A developer who has installed `cdx`,
-for example from the [v0.1.2 release](installation.md#install-from-the-v012-release),
+for example from the [v0.1.3 release](installation.md#install-from-the-v013-release),
 together with the pinned JDK 21, dpm 1.1.3 and Daml SDK 3.7.4 on Linux x86-64
 ([installation guide](installation.md)), and wants to run a scenario with
 `cdx test`, compare the result with the committed golden file, and print the
@@ -22,6 +22,7 @@ clone needs no GitHub account:
 
     git clone https://github.com/spinnaker-wind/canton-dx.git
     cd canton-dx
+    git checkout v0.1.3
 
 The commands below are run from the root of that checkout with `cdx` on your `PATH` (either from the release archive or from the source build in the [installation guide](installation.md)).
 
@@ -102,7 +103,11 @@ Add `--derived` to see the derived view (`witness`, `non-witness`,
 
 ## 3. Optional: dry-run one step without committing it
 
-Once step 1 works, you can ask the ledger what one step would do without committing it. Run `cdx dry-run` with the same scenario file and the id of one of its steps after `--step`. cdx boots its own throw-away sandbox, runs the steps before that one, and prepares that step only: it prints the interpreted transaction tree, the parties whose authority the step needs, and the cost estimation, then stops the sandbox. Nothing is executed or submitted, and the ledger end is checked before and after. Exit 0 means the ledger answered, even if it rejected the step. See [cdx-dry-run.md](cdx-dry-run.md) for every option and exit code.
+Once step 1 works, you can ask the ledger what one step would do without committing it. Run `cdx dry-run` with the same scenario file and the id of one of its steps after `--step`, for example:
+
+    cdx dry-run --step create-note corpus/c01-create-observers/c01-create-observers.scenario.yaml
+
+ cdx boots its own throw-away sandbox, runs the steps before that one, and prepares that step only: it prints the interpreted transaction tree, the parties whose authority the step needs, and the cost estimation, then stops the sandbox. Nothing is executed or submitted, and the ledger end is checked before and after. Exit 0 means the ledger answered, even if it rejected the step. See [cdx-dry-run.md](cdx-dry-run.md) for every option and exit code.
 
 ## 4. What the exit code means
 

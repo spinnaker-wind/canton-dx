@@ -1,4 +1,4 @@
-# Mutation recipe for the vault-starter-privacy example (M3 slice S11).
+# Mutation recipe for the vault-starter-privacy example.
 # Plain KEY=VALUE lines. It is parsed, never sourced; a value is everything
 # after the first "=", leading spaces included (the Daml source is
 # indentation-sensitive). Used by mutate.sh and by example_test.go, which

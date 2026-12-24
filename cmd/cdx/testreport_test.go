@@ -177,7 +177,7 @@ func TestReportIsScenarioFile(t *testing.T) {
 		f.p.reportPath, f.p.writeReport = report, osTestPipeline.writeReport
 		code := runTest(context.Background(), f.p, scen, &f.stderr)
 		errs := f.stderr.String()
-		if code != 4 || len(f.log) != steps || !strings.Contains(errs, "is the scenario file. Choose a different path for --report.") || !strings.HasSuffix(errs, claims.Scope+"\n") {
+		if code != 4 || len(f.log) != steps || !strings.Contains(errs, "is the scenario file. Choose a different path for --report.") || strings.Contains(errs, claims.Scope) {
 			t.Errorf("%s: code %d (want 4), steps %q, stderr:\n%s", name, code, f.log, errs)
 		}
 		if b, err := os.ReadFile(f.scenarioFile()); err != nil || string(b) != "x" {
@@ -206,7 +206,7 @@ func TestReportPathAccepted(t *testing.T) {
 // empty value before runTest starts.
 func TestReportEmptyValueUsage(t *testing.T) {
 	code, out, errs := cmdRun("test", "--report", "", "a.yaml")
-	want := "cdx: test: option \"--report\" needs a path, not \"\".\n" + testHint + "\n\n" + claims.Scope + "\n"
+	want := "cdx: test: option \"--report\" needs a path, not \"\".\n" + testHint + "\n"
 	if code != 4 || out != "" || errs != want {
 		t.Errorf("code %d, stdout %q, stderr:\n got %q\nwant %q", code, out, errs, want)
 	}
@@ -277,7 +277,7 @@ func TestReportMissingScenarioStaysUsage(t *testing.T) {
 	t.Setenv("CDX_DPM", filepath.Join(dir, "dpm"))
 	report := filepath.Join(dir, "r.json")
 	code, out, errs := cmdRun("test", "--report", report, filepath.Join(dir, "none.scenario.yaml"))
-	if _, err := os.Lstat(report); code != 4 || out != "" || !strings.HasSuffix(errs, claims.Scope+"\n") || err == nil {
+	if _, err := os.Lstat(report); code != 4 || out != "" || strings.Contains(errs, claims.Scope) || err == nil {
 		t.Errorf("code %d, stdout %q, stderr %q, report written: %v", code, out, errs, err == nil)
 	}
 }

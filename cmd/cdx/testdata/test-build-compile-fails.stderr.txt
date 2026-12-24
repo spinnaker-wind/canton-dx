@@ -4,5 +4,3 @@ cdx: test: dpm build failed in "@TMP@/proj": exit status 3. Run "dpm build" in t
 ---- dpm build output (tail) ----
 Main.daml:3:1: error: parse error
 second line
-
-@SCOPE@

@@ -71,8 +71,7 @@ Expected output: one `ok <case>` line per case and no `MISMATCH` line.
 
 Pick the case id and name first, then set a shell variable you can reuse:
 
-```sh
-# illustrative: needs a shell only
+```sh illustrative
 CASE=c13-example-name
 mkdir -p corpus/$CASE/daml
 ```
@@ -277,8 +276,7 @@ files, add the case directory name to `corpusCases`.
 2. Run the `git check-ignore` command from step 6. It names the `.daml/` rule.
 3. Compile and test the package by hand:
 
-   ```sh
-   # illustrative: needs dpm, the Daml SDK and JDK 21
+   ```sh illustrative
    cd corpus/$CASE && dpm build && dpm test
    ```
 
@@ -292,8 +290,7 @@ files, add the case directory name to `corpusCases`.
 4. If the case has a scenario file, run it. Build `cdx`, then run it from the
    repository root:
 
-   ```sh
-   # illustrative: needs the Go toolchain and, for cdx test, dpm, the Daml SDK and JDK 21
+   ```sh illustrative
    GOTOOLCHAIN=local go build -o cdx ./cmd/cdx
    cdx test corpus/$CASE/$CASE.scenario.yaml
    ```

@@ -1,3 +1,1 @@
 cdx: version: unknown option @OPT@. Run "cdx version --help".
-
-@SCOPE@

@@ -1,9 +1,10 @@
 # Tutorial 2: Catch a privacy leak
 
-**Who this is for / You will need.** You have finished [Tutorial 1](01-first-privacy-scenario.md) and want to see a privacy check fail when the model leaks. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), `cdx` on Linux x86-64 (for example the [v0.1.2 release binary](../installation.md#install-from-the-v012-release), on your `PATH`), and a checkout of `canton-dx`, because the vault example is in the repository and not in the release archive. The repository is public, so the clone needs no GitHub account:
+**Who this is for / You will need.** You have finished [Tutorial 1](01-first-privacy-scenario.md) and want to see a privacy check fail when the model leaks. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), `cdx` on Linux x86-64 (for example the [v0.1.3 release binary](../installation.md#install-from-the-v013-release), on your `PATH`), and a checkout of `canton-dx`, because the vault example is in the repository and not in the release archive. The repository is public, so the clone needs no GitHub account:
 
     git clone https://github.com/spinnaker-wind/canton-dx.git
     cd canton-dx
+    git checkout v0.1.3
 
 Start in the root of that checkout, with `cdx` on your `PATH`.
 

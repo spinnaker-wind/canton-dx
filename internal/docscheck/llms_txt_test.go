@@ -239,9 +239,9 @@ func generateLLMSTxt(root string) (string, error) {
 	}
 	var b strings.Builder
 	b.WriteString("# canton-dx\n\n")
-	b.WriteString("<!-- Generated file. Do not edit by hand. See the note below. -->\n\n")
+	b.WriteString("<!-- Generated file. Do not edit by hand. -->\n\n")
 	b.WriteString("> cdx is a developer toolkit command-line interface for Daml and Canton projects.\n")
-	b.WriteString("> It is pre-alpha: nothing is stable or supported yet. The current release is v0.1.2.\n\n")
+	b.WriteString("> It is pre-alpha: nothing is stable or supported yet. The current release is v0.1.3.\n\n")
 	b.WriteString("Links are absolute URLs of the documentation site, " + llmsSiteBase + ",\n")
 	b.WriteString("so they work from this file in the repository and from the copy published at\n")
 	b.WriteString(llmsSiteBase + "llms.txt. To install cdx, see " + llmsSiteURL("docs/installation.md") + ".\n")

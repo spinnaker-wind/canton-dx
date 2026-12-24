@@ -1,6 +1,6 @@
 # vault-starter-privacy
 
-**Clone note.** This example lives in the repository (not in the release archive). Clone the repository first: `git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx/examples/vault-starter-privacy`.
+**Clone note.** This example lives in the repository (not in the release archive). Clone the repository first: `git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.1.3 && cd examples/vault-starter-privacy`.
 
 **Who this is for / You will need.** A Daml developer who wants to see, in a few hundred lines
 of commented Daml and three scenario files, how `cdx test` checks who can see what
@@ -99,8 +99,7 @@ exactly one assertion.
 
 ## Run it
 
-```sh
-# illustrative: needs dpm, the Daml SDK and JDK 21
+```sh illustrative
 cd examples/vault-starter-privacy
 dpm build
 dpm test
@@ -117,8 +116,7 @@ The twin adds one line, `observer funders`, to `BorrowPosition`. Every funder
 then becomes a stakeholder and sees each position, so INV-2 must fail. The edit
 is made on a **temporary copy**; the files in this directory are never changed.
 
-```sh
-# illustrative: needs dpm, the Daml SDK and JDK 21
+```sh illustrative
 copy="$(mktemp -d)/mutant"
 ./mutate.sh "$copy"
 cd "$copy"

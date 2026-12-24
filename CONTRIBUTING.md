@@ -44,8 +44,9 @@ pages:
   `json`, `yaml` or `go` (write `sh`, not `bash` or `console`);
 - every `sh` block is either run by a harness test, listed in
   `snippetRuns` in `internal/docscheck/snippets_test.go`, or tagged
-  illustrative: write `sh illustrative` after the opening fence, or start
-  the block with a `# illustrative: <reason>` comment line;
+  illustrative: write `sh illustrative` after the opening fence (prefer
+  the fence tag over a comment line inside the block so copyable code
+  stays clean);
 - `snippetRuns` records the exact body of every run block, so adding,
   removing or changing a line of a run block fails until its entry (and
   the test that runs it) is updated in the same change;

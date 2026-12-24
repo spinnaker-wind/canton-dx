@@ -192,6 +192,9 @@ func parseTopHelp(text string, m *cliModel) error {
 		case l == "commands:":
 			section = "commands"
 			continue
+		case strings.HasPrefix(l, "Run "):
+			section = ""
+			continue
 		case l == "exit codes:":
 			section = "exit"
 			continue

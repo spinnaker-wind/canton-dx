@@ -167,7 +167,7 @@ func TestDPMMessages(t *testing.T) {
 		{fakeEnv(bin, "", "version: 1.2.0\n", nil), `dpm version is not usable: "` + bin + `" reports version "1.2.0"; cdx needs dpm 1.1.x. Install dpm 1.1.3, or set CDX_DPM to a 1.1.x dpm.`},
 		// The version run failed because the SDK is missing: the message
 		// names the missing SDK, not the dpm version.
-		{fakeEnv(bin, "", sdkMissingOut, errors.New("exit status 1")), `the Daml SDK is not installed: running "` + bin + `" --version failed with SDK_NOT_INSTALLED: exit status 1. Install the SDK with dpm install 3.7.4, or set DPM_HOME to the dpm directory that holds it.`},
+		{fakeEnv(bin, "", sdkMissingOut, errors.New("exit status 1")), `the Daml SDK is not installed: running "` + bin + `" --version failed with SDK_NOT_INSTALLED: exit status 1. Install Daml SDK 3.7.4 using the digest-checked steps in docs/installation.md (./ci.sh sdk-precheck, ./ci.sh sdk-install, ./ci.sh sdk-precheck), or set DPM_HOME to the dpm directory that holds it.`},
 		// A timeout is never reported as a missing SDK, even if the
 		// partial output happens to mention SDK_NOT_INSTALLED.
 		{fakeEnv(bin, "", sdkMissingOut, timeout), `dpm version is not usable: running "` + bin + `" --version failed: it did not finish within 10 seconds. Check that it is dpm 1.1.3, or set CDX_DPM to one that is.`},

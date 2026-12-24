@@ -10,14 +10,14 @@ fences are ordinary documentation. The script stops if the set of fences changes
 but it does not stop a fence from changing what it runs. -->
 
 **Who this is for / You will need.** Anyone who wants `cdx` on their machine.
-The first section installs the v0.1.2 release binary. The rest of the
+The first section installs the v0.1.3 release binary. The rest of the
 page is for developers who build `cdx` from source, or who need the pinned JDK,
 `dpm` and Daml SDK toolchain for `cdx test`, `cdx matrix` and `cdx dry-run`.
 You need network access to GitHub and, for the SDK, to the Daml SDK registry.
 
-## Install from the v0.1.2 release
+## Install from the v0.1.3 release
 
-This is the quickest way to get `cdx`. The [v0.1.2 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.2)
+This is the quickest way to get `cdx`. The [v0.1.3 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.3)
 has prebuilt binaries for Linux x86-64 and macOS Apple
 Silicon. You do not need Go, and you do not need a GitHub account: the release
 files download anonymously. The release archive holds the `cdx` binary, the
@@ -28,10 +28,10 @@ You need `curl` and `tar`, plus `sha256sum` (Linux) or `shasum` (macOS).
 
 **1. Download the archive for your platform and `SHA256SUMS`.** On Linux x86-64:
 
-    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO https://github.com/spinnaker-wind/canton-dx/releases/download/v0.1.2/cdx_0.1.2_linux_amd64.tar.gz
-    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO https://github.com/spinnaker-wind/canton-dx/releases/download/v0.1.2/SHA256SUMS
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO https://github.com/spinnaker-wind/canton-dx/releases/download/v0.1.3/cdx_0.1.3_linux_amd64.tar.gz
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO https://github.com/spinnaker-wind/canton-dx/releases/download/v0.1.3/SHA256SUMS
 
-On macOS Apple Silicon, download `cdx_0.1.2_darwin_arm64.tar.gz` instead of the
+On macOS Apple Silicon, download `cdx_0.1.3_darwin_arm64.tar.gz` instead of the
 linux_amd64 archive, together with `SHA256SUMS`.
 
 **2. Check the download against `SHA256SUMS`.**
@@ -46,12 +46,12 @@ The release is not signed, so the checksum shows that the file matches
 
 **3. Unpack the archive and check the version.**
 
-    tar -xzf cdx_0.1.2_linux_amd64.tar.gz
-    ./cdx_0.1.2_linux_amd64/cdx version
+    tar -xzf cdx_0.1.3_linux_amd64.tar.gz
+    ./cdx_0.1.3_linux_amd64/cdx version
 
 The last command must print:
 
-    cdx 0.1.2 (sdk pin 3.7.4, dpm pin 1.1.3)
+    cdx 0.1.3 (sdk pin 3.7.4, dpm pin 1.1.3)
 
 To run `cdx` by name, put the unpacked directory on your `PATH`, or copy `cdx`
 into a directory that is already on it, such as `$HOME/.local/bin`.
@@ -66,8 +66,8 @@ First create the tools directory that `./ci.sh` installs into:
     export CDX_TOOLS_DIR="$HOME/tools/cdx-tools"
     mkdir -p -m 700 "$CDX_TOOLS_DIR"
 
-Then run steps 3 to 5 of [Build from source](#build-from-source) below from a
-checkout of the repository (for `./ci.sh`) to install the pinned JDK, `dpm` and
+Then clone the repository as in [step 1 (Get the code)](#1-get-the-code) and
+run steps 3 to 5 of [Build from source](#build-from-source) below (for `./ci.sh`) to install the pinned JDK, `dpm` and
 Daml SDK with checksum checks. Step 2 (Go) and step 6 (the source build) are not
 needed when you use the release binary. Then continue with the [quickstart](quickstart.md).
 
@@ -128,6 +128,7 @@ the release binary, you only need steps 3 to 5, for the JDK, dpm and the SDK.
 ```sh
 git clone https://github.com/spinnaker-wind/canton-dx.git
 cd canton-dx
+git checkout v0.1.3
 ```
 
 The repository is public, so the clone needs no GitHub account.

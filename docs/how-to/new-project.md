@@ -4,7 +4,7 @@
 project that `cdx test` can check straight away, starting from nothing but
 a `cdx` build. To create the files you need only `cdx` and a terminal. To
 build the project and run its scenario afterwards you also need the pinned
-dpm 1.1.3, Daml SDK 3.7.4 and JDK 21 (see the [quickstart](../quickstart.md)).
+dpm 1.1.3, Daml SDK 3.7.4 and JDK 21 (see the [installation guide](../installation.md)).
 
 **Use this when:** you want the project layout, the `daml.yaml` pin, a
 Daml Script test and a scenario with visibility assertions written for
@@ -16,12 +16,11 @@ rules and every file a template writes, is [cdx-new.md](../cdx-new.md).
 
 ## 1. Build `cdx`
 
-If you installed `cdx` from the [v0.1.2 release](../installation.md#install-from-the-v012-release), skip this step.
+If you installed `cdx` from the [v0.1.3 release](../installation.md#install-from-the-v013-release), skip this step.
 
 From the repository root:
 
-```sh
-# illustrative
+```sh illustrative
 GOTOOLCHAIN=local go build -o cdx ./cmd/cdx
 ```
 
@@ -79,8 +78,7 @@ and `echo "exit $?"` prints `4` (invalid input).
 `--template multi-party` writes a propose-accept workflow between two
 parties, with a third party that must see nothing:
 
-```sh
-# illustrative: creates a project in the current directory
+```sh illustrative
 cdx new --template multi-party my-workflow
 ```
 
@@ -90,8 +88,7 @@ cdx new --template multi-party my-workflow
 
 Inside the new project, with dpm, the SDK and the JDK installed:
 
-```sh
-# illustrative: needs dpm, the Daml SDK and JDK 21
+```sh illustrative
 cd demo-notes
 dpm build
 dpm test

@@ -1,6 +1,6 @@
 # Conformance corpus
 
-Small, self-contained Daml privacy scenarios in [`corpus/`](https://github.com/spinnaker-wind/canton-dx/tree/v0.1.2/corpus) that pin down specific Canton visibility rules. Each case has a Daml model, a Daml Script test, a `cdx` scenario file, and a normalized golden report.
+Small, self-contained Daml privacy scenarios in [`corpus/`](https://github.com/spinnaker-wind/canton-dx/tree/v0.1.3/corpus) that pin down specific Canton visibility rules. Each case has a Daml model, a Daml Script test, a `cdx` scenario file, and a normalized golden report.
 
 Cases C-06 through C-08 are reserved in the numbering scheme and are not part of the current suite.
 

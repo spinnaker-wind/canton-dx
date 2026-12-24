@@ -219,8 +219,8 @@ var fixedOutputCases = []fixedOutput{
 	{"cookbook cdx version", []string{"version"}, "stdout", 0, "cdx 0.0.0-dev (sdk pin 3.7.4, dpm pin 1.1.3)\n"},
 	{"cookbook version text format", []string{"version", "--format", "text"}, "stdout", 0, "cdx 0.0.0-dev (sdk pin 3.7.4, dpm pin 1.1.3)\n"},
 	{"cookbook version json", []string{"version", "--format", "json"}, "stdout", 0, "{\n  \"cdx\": \"0.0.0-dev\",\n  \"sdkPinned\": \"3.7.4\",\n  \"dpmPinned\": \"1.1.3\"\n}\n"},
-	{"cookbook version xml", []string{"version", "--format", "xml"}, "stderr", 4, "cdx: version: unsupported --format \"xml\" (want text or json).\n\nScope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit.\n"},
-	{"cookbook version bad flag", []string{"version", "--nope"}, "stderr", 4, "cdx: version: unknown option \"--nope\". Run \"cdx version --help\".\n\nScope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit.\n"},
+	{"cookbook version xml", []string{"version", "--format", "xml"}, "stderr", 4, "cdx: version: unsupported --format \"xml\" (want text or json).\n"},
+	{"cookbook version bad flag", []string{"version", "--nope"}, "stderr", 4, "cdx: version: unknown option \"--nope\". Run \"cdx version --help\".\n"},
 	{"cookbook help", []string{"help"}, "stdout", 0, `usage: cdx <command> [flags]
 
 commands:
@@ -244,13 +244,13 @@ exit codes:
 
 precedence (highest wins): 10 > 2 > 4 > 5 > 1 > 3 > 6 > 0
 
+Run "cdx help <command>" or "cdx <command> --help" for help on one command.
+
 Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit.
 `},
 	{"cookbook unknown command", []string{"inspect"}, "stderr", 4, `cdx: unknown command "inspect".
 usage: cdx <command> [flags]
 Run "cdx help" for commands, examples and exit codes.
-
-Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit.
 `},
 }
 
@@ -462,8 +462,7 @@ func TestCorpusCaseHowTo(t *testing.T) {
 const unknownCommandWant = `cdx: unknown command "vresion". Did you mean "version"?
 usage: cdx <command> [flags]
 Run "cdx help" for commands, examples and exit codes.
-
-` + "Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit.\n"
+`
 
 // unknownCommandProblem runs "cdx vresion" and compares its standard error
 // with want. It returns "" or a message.

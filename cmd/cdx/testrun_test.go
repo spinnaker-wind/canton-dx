@@ -346,7 +346,7 @@ func TestBuildExitSDKNotInstalled(t *testing.T) {
 		t.Errorf("buildExit(SDK_NOT_INSTALLED) = %d, want %d", got, exitcode.Environment)
 	}
 	msg := buildErr("/proj", "/bin/dpm", time.Minute, err)
-	if !errors.Is(msg, errDPMSDKMissing) || !strings.Contains(msg.Error(), "dpm install") {
+	if !errors.Is(msg, errDPMSDKMissing) || !strings.Contains(msg.Error(), "./ci.sh sdk-install") {
 		t.Errorf("buildErr(SDK_NOT_INSTALLED) = %q, want errDPMSDKMissing with install hint", msg)
 	}
 }

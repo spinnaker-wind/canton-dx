@@ -197,7 +197,7 @@ func TestMatrixUsageErrors(t *testing.T) {
 	for _, args := range [][]string{{}, {"a.yaml", "b.yaml"}, {"--nope", "a.yaml"}, {"--plant-hide-observed"}} {
 		var out, errb bytes.Buffer
 		code := run(append([]string{"matrix"}, args...), &out, &errb)
-		if code != int(exitcode.InvalidInput) || out.Len() != 0 || !strings.HasPrefix(errb.String(), "cdx: matrix: ") || !strings.HasSuffix(errb.String(), claims.Scope+"\n") {
+		if code != int(exitcode.InvalidInput) || out.Len() != 0 || !strings.HasPrefix(errb.String(), "cdx: matrix: ") || strings.Contains(errb.String(), claims.Scope) {
 			t.Errorf("%q: exit %d stdout %q stderr %q", args, code, out.String(), errb.String())
 		}
 	}

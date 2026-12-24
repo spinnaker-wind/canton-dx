@@ -1,4 +1,2 @@
 cdx: test: using dpm "@TMP@/bin/dpm" (version 1.1.3)
 cdx: test: no daml.yaml found in "@TMP@/l1/l2/s" or any directory above it. "@TMP@/l1" is a symbolic link, and cdx looks above the link, not above its target. Run cdx test on the scenario's real path.
-
-@SCOPE@

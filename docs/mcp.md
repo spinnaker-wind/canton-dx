@@ -52,8 +52,7 @@ Use the absolute path of the project directory you want the agent to see:
 For a client that has a command to register a server, the same line works, for
 example (illustrative; the exact command differs between clients):
 
-```sh
-# illustrative: register the server with a client that has "mcp add"
+```sh illustrative
 claude mcp add cdx -- cdx mcp --workspace /absolute/path/to/your/project
 ```
 
@@ -550,8 +549,7 @@ input open for a second: the server ends the session as soon as standard input
 is closed, which can be before it has written the answer to a request that was
 the last thing sent.
 
-```sh
-# illustrative: one request, one answer
+```sh illustrative
 (printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"cdx_explain_error","arguments":{"code":"CONTRACT_NOT_FOUND"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"hand","version":"0"},"io.modelcontextprotocol/clientCapabilities":{}}}}'; sleep 1) | cdx mcp --workspace "$PWD"
 ```
 

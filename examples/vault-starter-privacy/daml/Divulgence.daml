@@ -15,7 +15,7 @@
 -- ConsumingMarket is Main.Market with one deliberate change: its Borrow
 -- choice (called ConsumingBorrow) is CONSUMING. The funders are contract
 -- observers of the market, so each is an informee of the consuming
--- exercise (SPEC section 5: a consuming exercise informs stakeholders,
+-- exercise (under the Daml visibility model, a consuming exercise informs stakeholders,
 -- actors and choice observers) and so witnesses the DivulgedPosition that
 -- the exercise creates, without being its stakeholder. This is the exact
 -- hazard that makes Main.Market.Borrow non-consuming.

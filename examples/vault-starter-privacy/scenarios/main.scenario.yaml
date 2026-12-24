@@ -1,5 +1,5 @@
-# cdx scenario for the vault-starter-privacy example (M3 slice S11,
-# SPEC section 23.1). Run it from the example directory with:
+# cdx scenario for the vault-starter-privacy example.
+# Run it from the example directory with:
 #   cdx test scenarios/main.scenario.yaml
 # cdx test runs dpm build in the project directory first; the dars path
 # below is that build's output and is not committed.
@@ -17,7 +17,7 @@
 #   INV-2  id "invariants[1].never"  Funder never sees any BorrowPosition
 #          at any step (created-event visibility, including witnessing).
 #
-# Expected outcome, written from SPEC section 5 before any live run: every
+# Expected outcome under the Daml ledger visibility model: every
 # assertion passes, exit 0. The mutation twin (mutations/) adds
 # "observer funders" to BorrowPosition and invariants[1].never must then
 # fail, exit 1. Negative visibility lives in the invariants only, so a

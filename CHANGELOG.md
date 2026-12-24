@@ -7,14 +7,40 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Changes made after the contents listed for `v0.1.2` below go here. There
+Changes made after the contents listed for `v0.1.3` below go here. There
 are none yet.
+
+## [0.1.3] - 2026-12-24
+
+Patch release of `cdx`, built with the pinned Go `1.27.5` toolchain. To
+install it, see
+[Install from the v0.1.3 release](docs/installation.md#install-from-the-v013-release).
+
+### Changed
+
+- Usage errors across all commands (`test`, `matrix`, `dry-run`, `version`,
+  `new`, `explain`, `mcp`, and unknown commands) now omit the Scope banner.
+- Missing-SDK errors now print the same message from any working directory
+  and point to the digest-checked Installation steps (`./ci.sh sdk-precheck`,
+  `./ci.sh sdk-install`, `./ci.sh sdk-precheck`).
+- `cdx dry-run --step <unknown>` now exits `4` (invalid input) from any
+  working directory, including inside a Daml project when the SDK is missing.
+- `cdx help` now mentions `cdx help <command>` and `cdx <command> --help`.
+- Shipped `tooling/versions.env` removes internal review/ADR comment notes
+  without changing any pin, URL, or checksum.
+- Documentation and site: fixed the release-workflow numbered list, disabled
+  en-dash conversion on CLI flags, switched illustrative code blocks to the
+  `sh illustrative` fence tag, fixed the homepage title and `llms.txt` comment,
+  pinned clone commands to `v0.1.3`, added a copyable `cdx dry-run` command to
+  the Quickstart, marked contributor rows in the docs index, moved Output paths
+  to Reference, cleaned internal notes from the vault example and CI hardening
+  guide, and added a self-contained release reproduction recipe.
 
 ## [0.1.2] - 2026-12-24
 
 Patch release of `cdx`, built with the pinned Go `1.27.5` toolchain. To
 install it, see
-[Install from the v0.1.2 release](docs/installation.md#install-from-the-v012-release).
+[v0.1.2 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.2).
 
 ### Changed
 

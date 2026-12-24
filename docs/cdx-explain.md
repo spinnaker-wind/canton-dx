@@ -93,8 +93,7 @@ remote lookup is not supported
 
 ## Examples
 
-```sh
-# illustrative
+```sh illustrative
 cdx explain CONTRACT_NOT_FOUND
 cdx explain error.json
 cdx explain - < error.log

@@ -1,8 +1,7 @@
 -- Copyright 2026 The canton-dx Authors
 -- SPDX-License-Identifier: Apache-2.0
 
--- | Main module of the vault-starter-privacy example (M3 slice S11, SPEC
--- section 23.1). A deliberately tiny, vault-shaped privacy model: one
+-- | Main module of the vault-starter-privacy example. A deliberately tiny, vault-shaped privacy model: one
 -- market, one borrower, one funder. It is NOT a lending protocol: interest
 -- is a fixed simple charge added when a loan opens, and nothing is ever
 -- liquidated.

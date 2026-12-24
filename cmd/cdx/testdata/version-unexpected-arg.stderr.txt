@@ -1,3 +1,1 @@
 cdx: version: unexpected argument @ARG@. Run "cdx version --help".
-
-@SCOPE@

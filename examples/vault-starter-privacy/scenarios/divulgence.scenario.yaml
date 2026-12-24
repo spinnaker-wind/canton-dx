@@ -1,6 +1,5 @@
 # cdx scenario for the divulged nested-node case of the vault-starter-privacy
-# example (M3 slice S11; the case the independent security reviewer recorded as INFO-7 on PR #311 and
-# assigned to S11 as N-1). Run it from the example directory with:
+# example. Run it from the example directory with:
 #   cdx test scenarios/divulgence.scenario.yaml
 # The dars path is a dpm build output and is not committed.
 #
@@ -11,7 +10,7 @@
 # stakeholder of it (divulgence). The Funder is not in the ACS of the
 # position, but the ledger-effects stream sent to it holds the create.
 #
-# Expected outcomes, written from SPEC section 5 (witness closure and the
+# Expected outcomes under the Daml ledger visibility model (witness closure and the
 # consuming-exercise informee rule) before any live run, all "pass", exit 0:
 #   create-consuming-market.expect.visible[Funder][Divulgence:ConsumingMarket]
 #     pass: a create informs its signatories and observers.
@@ -21,7 +20,7 @@
 #     pass, evidence derived "witness" and observed "present": the funder is
 #     an informee of the consuming exercise (contract observer), so it
 #     witnesses the nested create. This is the divulged nested-node assertion
-#     that no committed corpus case made before (PR #311 INFO-7).
+#     on a consuming choice whose nested fetch divulges the contract.
 #   consuming-borrow.expect.authorizers
 #     pass: the controller of the root exercise is the borrower.
 # C-05 (divulgence) is verified on the pinned SDK, so a divulgence assertion

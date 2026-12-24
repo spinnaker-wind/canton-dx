@@ -1,11 +1,10 @@
-# Failing twin of scenarios/divulgence.scenario.yaml (M3 slice S11, the independent security reviewer
-# N-1). Same model and same steps, but it asserts the privacy property that
+# Failing twin of scenarios/divulgence.scenario.yaml (failing twin). Same model and same steps, but it asserts the privacy property that
 # a CONSUMING borrow breaks: the Funder never sees a position. Run it from
 # the example directory with:
 #   cdx test scenarios/divulgence-never-twin.scenario.yaml
 # The dars path is a dpm build output and is not committed.
 #
-# Expected outcome, written from SPEC section 5 before any live run:
+# Expected outcome under the Daml ledger visibility model:
 #   invariants[0].never  FAIL, reason OBSERVED-PRESENT: the Funder witnesses
 #   the nested DivulgedPosition create, observed present and derived
 #   "witness" agree, so the outcome is a fail and cdx test exits 1 (not 6).

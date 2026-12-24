@@ -57,7 +57,7 @@ func TestTestUsageErrors(t *testing.T) {
 		{"empty report", []string{"test", "--report", "", "a.yaml"}, `cdx: test: option "--report" needs a path, not "".`},
 	} {
 		code, out, errs := cmdRun(tc.args...)
-		if code != 4 || out != "" || !strings.HasPrefix(errs, tc.line+"\n") || !strings.HasSuffix(errs, "\n\n"+claims.Scope+"\n") {
+		if code != 4 || out != "" || !strings.HasPrefix(errs, tc.line+"\n") || strings.Contains(errs, claims.Scope) {
 			t.Errorf("%s: code %d, stdout %q, stderr %q", tc.name, code, out, errs)
 		}
 	}
@@ -95,7 +95,7 @@ func TestTestMissingScenarioFile(t *testing.T) {
 	}
 	t.Setenv("CDX_DPM", dpm)
 	code, out, errs := cmdRun("test", filepath.Join(dir, "none.scenario.yaml"))
-	if code != 4 || out != "" || !strings.Contains(errs, "cdx: test:") || !strings.HasSuffix(errs, claims.Scope+"\n") {
+	if code != 4 || out != "" || !strings.Contains(errs, "cdx: test:") || strings.Contains(errs, claims.Scope) {
 		t.Errorf("code %d, stdout %q, stderr %q", code, out, errs)
 	}
 }

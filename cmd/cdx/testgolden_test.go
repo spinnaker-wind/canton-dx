@@ -229,7 +229,7 @@ func TestRunTestGolden(t *testing.T) {
 			if ran := slices.Contains(f.log, "run"); ran != tc.ran {
 				t.Errorf("run reached = %v, want %v (log %v)", ran, tc.ran, f.log)
 			}
-			if !tc.ran && (!strings.HasSuffix(f.stderr.String(), claims.Scope+"\n") || strings.Contains(f.stderr.String(), "using dpm")) {
+			if !tc.ran && (strings.Contains(f.stderr.String(), claims.Scope) || strings.Contains(f.stderr.String(), "using dpm")) {
 				t.Errorf("a golden refusal must be a usage error before dpm:\n%s", f.stderr.String())
 			}
 		})
@@ -255,7 +255,7 @@ func TestRunTestGolden(t *testing.T) {
 func TestTestCmdGoldenFlag(t *testing.T) {
 	for _, args := range [][]string{{"test", "--golden", "", "x.scenario.yaml"}, {"test", "x.scenario.yaml", "--golden"}} {
 		code, out, errs := cmdRun(args...)
-		if code != 4 || out != "" || !strings.Contains(errs, `"--golden"`) || !strings.HasSuffix(errs, claims.Scope+"\n") {
+		if code != 4 || out != "" || !strings.Contains(errs, `"--golden"`) || strings.Contains(errs, claims.Scope) {
 			t.Errorf("%q: code %d, stdout %q, stderr %q", args, code, out, errs)
 		}
 	}

@@ -47,7 +47,7 @@ const (
 	nextInstall11x   = "Install dpm " + version.PinnedDPM + ", or set CDX_DPM to a 1.1.x dpm."
 	// nextInstallSDK ends the missing-SDK error: install the pinned SDK,
 	// or point DPM_HOME at the dpm directory that holds it.
-	nextInstallSDK = "Install the SDK with dpm install " + version.PinnedSDK + ", or set DPM_HOME to the dpm directory that holds it."
+	nextInstallSDK = "Install Daml SDK " + version.PinnedSDK + " using the digest-checked steps in docs/installation.md (./ci.sh sdk-precheck, ./ci.sh sdk-install, ./ci.sh sdk-precheck), or set DPM_HOME to the dpm directory that holds it."
 )
 
 // sdkNotInstalledMarker is the error code dpm prints when "dpm --version"
@@ -220,6 +220,10 @@ func runDPMVersion(ctx context.Context, dpm string) (string, error) {
 	// out keeps the head of the output, up to the cap.
 	out := &headBuf{max: maxDPMVersionOutput}
 	cmd := exec.CommandContext(ctx, dpm, "--version")
+	if probeDir, err := os.MkdirTemp("", "cdx-dpm-probe-*"); err == nil {
+		defer os.RemoveAll(probeDir)
+		cmd.Dir = probeDir
+	}
 	cmd.Env = lifecycle.ToolEnv(os.Environ())
 	cmd.Stdout, cmd.Stderr, cmd.WaitDelay = out, out, time.Second
 	configureProbe(cmd)

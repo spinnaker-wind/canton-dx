@@ -20,9 +20,9 @@ The server has no tool that writes a file, runs a program, or connects to a netw
 
 On Linux x86-64, the server also limits itself with an operating-system filter (seccomp) before it reads any input, and refuses to start with exit `2` if it cannot install the filter. The filter bounds process creation, network access, and writes; it does not decide which files may be read, and it is not a sandbox. On other Linux architectures, the server refuses to start with exit `2`. On macOS and Windows, there is no such filter: the server says so on standard error (`cdx mcp: confinement: unavailable`) and continues. See [`cdx mcp`: a read-only MCP server for AI agents](../mcp.md#confinement).
 
-## 2. Build `cdx` and find its absolute path
+## 2. Find the absolute path to `cdx`
 
-If you installed `cdx` from the [v0.1.2 release](../installation.md#install-from-the-v012-release), skip the build and use the absolute path of the release binary below.
+If you installed `cdx` from the [v0.1.3 release](../installation.md#install-from-the-v013-release), skip the build and use the absolute path of the release binary below.
 
 From the repository root, build the binary:
 

@@ -1,6 +1,6 @@
 # How to run `cdx` in CI
 
-**Who this is for / You will need.** You want your CI to run `cdx` scenarios and fail the build when a privacy assertion fails, a result is inconclusive, or the normalized report changes. You need a Linux x86-64 runner, the pinned toolchain from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), and `cdx`, for example from the [v0.1.2 release](../installation.md#install-from-the-v012-release). Go is only needed to build `cdx` from source.
+**Who this is for / You will need.** You want your CI to run `cdx` scenarios and fail the build when a privacy assertion fails, a result is inconclusive, or the normalized report changes. You need a Linux x86-64 runner, the pinned toolchain from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), and `cdx`, for example from the [v0.1.3 release](../installation.md#install-from-the-v013-release). Go is only needed to build `cdx` from source.
 
 **Use this when:** you want the JSON report, the JUnit XML, and an optional golden comparison in one CI run, with the report kept as a build artifact even when the run fails.
 
@@ -85,7 +85,7 @@ Exit `3` is not returned by `cdx test`. An unexpected ledger rejection is a fail
 
 ## 5. A GitHub Actions workflow
 
-This workflow runs on `ubuntu-24.04`, the runner this repository's own workflows use, and pins `actions/checkout` and `actions/upload-artifact` by commit. It installs `cdx` from the v0.1.2 release, so it needs no Go and no checkout of `canton-dx`. It installs the pinned JDK 21 and dpm 1.1.3 with the checksums from `tooling/versions.env`, and the Daml SDK 3.7.4. Replace `path/to/your-daml-project` and the scenario path with your own project.
+This workflow runs on `ubuntu-24.04`, the runner this repository's own workflows use, and pins `actions/checkout` and `actions/upload-artifact` by commit. It installs `cdx` from the v0.1.3 release, so it needs no Go and no checkout of `canton-dx`. It installs the pinned JDK 21 and dpm 1.1.3 with the checksums from `tooling/versions.env`, and the Daml SDK 3.7.4. Replace `path/to/your-daml-project` and the scenario path with your own project.
 
 ```yaml
 name: cdx scenarios
@@ -102,19 +102,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install cdx 0.1.2 from the release
+      - name: Install cdx 0.1.3 from the release
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          base=https://github.com/spinnaker-wind/canton-dx/releases/download/v0.1.2
-          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO "$base/cdx_0.1.2_linux_amd64.tar.gz"
+          base=https://github.com/spinnaker-wind/canton-dx/releases/download/v0.1.3
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO "$base/cdx_0.1.3_linux_amd64.tar.gz"
           curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO "$base/SHA256SUMS"
           sha256sum --check --ignore-missing SHA256SUMS
-          tar -xzf cdx_0.1.2_linux_amd64.tar.gz
+          tar -xzf cdx_0.1.3_linux_amd64.tar.gz
           mkdir -p "$HOME/.local/bin"
-          cp cdx_0.1.2_linux_amd64/cdx "$HOME/.local/bin/cdx"
+          cp cdx_0.1.3_linux_amd64/cdx "$HOME/.local/bin/cdx"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          ./cdx_0.1.2_linux_amd64/cdx version
+          ./cdx_0.1.3_linux_amd64/cdx version
 
       - name: Install JDK 21 (Eclipse Temurin 21.0.13.1+2)
         run: |
@@ -126,18 +126,19 @@ jobs:
           echo "JAVA_HOME=$RUNNER_TEMP/jdk-21.0.13.1+2" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/jdk-21.0.13.1+2/bin" >> "$GITHUB_PATH"
 
-      - name: Install dpm 1.1.3 and the Daml SDK 3.7.4
+      - name: Install dpm 1.1.3 and Daml SDK 3.7.4 (digest-checked)
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP"
-          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO https://github.com/digital-asset/dpm/releases/download/1.1.3/dpm-1.1.3-linux-amd64.tar.gz
-          echo "a0fee4ca05ad239d30fba2636b8857554f8046e0840a7d9369f547d9eb1a937c  dpm-1.1.3-linux-amd64.tar.gz" | sha256sum -c -
-          mkdir -p dpm-1.1.3
-          tar -xzf dpm-1.1.3-linux-amd64.tar.gz -C dpm-1.1.3
-          echo "$RUNNER_TEMP/dpm-1.1.3" >> "$GITHUB_PATH"
-          export PATH="$RUNNER_TEMP/dpm-1.1.3:$PATH"
-          dpm --version
-          dpm install 3.7.4
+          export CDX_TOOLS_DIR="$RUNNER_TEMP/cdx-tools"
+          mkdir -p -m 700 "$CDX_TOOLS_DIR"
+          git clone --depth 1 --branch v0.1.3 https://github.com/spinnaker-wind/canton-dx.git "$RUNNER_TEMP/canton-dx"
+          cd "$RUNNER_TEMP/canton-dx"
+          ./ci.sh dpm-cli
+          export PATH="$CDX_TOOLS_DIR/dpm-1.1.3:$PATH"
+          echo "$CDX_TOOLS_DIR/dpm-1.1.3" >> "$GITHUB_PATH"
+          ./ci.sh sdk-precheck
+          ./ci.sh sdk-install
+          ./ci.sh sdk-precheck
 
       - name: Run the scenario
         working-directory: path/to/your-daml-project

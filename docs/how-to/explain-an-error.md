@@ -18,12 +18,11 @@ every catalog entry is listed in
 
 ## 1. Build `cdx`
 
-If you installed `cdx` from the [v0.1.2 release](../installation.md#install-from-the-v012-release) and put it on your `PATH`, skip this step.
+If you installed `cdx` from the [v0.1.3 release](../installation.md#install-from-the-v013-release) and put it on your `PATH`, skip this step.
 
 From the repository root:
 
-```sh
-# illustrative
+```sh illustrative
 GOTOOLCHAIN=local go build -o cdx ./cmd/cdx
 ```
 
@@ -75,7 +74,7 @@ When you have the error as a file, give the file instead of the code.
 The file may hold a saved JSON Ledger API error body, a bare code, or raw
 error text such as a log line, and is at most 256 KiB. The path is
 relative to the current directory; absolute paths, `..`, symbolic links
-and non-regular files are refused. To run the exact sample below, run from a clone of the repository (`git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx`), which keeps sample error files under `cmd/cdx/testdata/explain/`. With your own saved error file, pass its relative path instead:
+and non-regular files are refused. To run the exact sample below, run from a clone of the repository (`git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.1.3`), which keeps sample error files under `cmd/cdx/testdata/explain/`. With your own saved error file, pass its relative path instead:
 
 ```sh
 cdx explain cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt

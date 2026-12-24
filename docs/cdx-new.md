@@ -77,8 +77,7 @@ is executable.
 
 ## Next steps
 
-```sh
-# illustrative: needs dpm, the Daml SDK and JDK 21
+```sh illustrative
 cdx new my-project
 cd my-project
 dpm build

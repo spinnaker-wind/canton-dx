@@ -716,6 +716,8 @@ exit codes:
   10  internal error
 
 precedence (highest wins): 10 > 2 > 4 > 5 > 1 > 3 > 6 > 0
+
+Run "cdx help <command>" or "cdx <command> --help" for help on one command.
 ```
 
 ### Flags
@@ -750,6 +752,8 @@ exit codes:
   10  internal error
 
 precedence (highest wins): 10 > 2 > 4 > 5 > 1 > 3 > 6 > 0
+
+Run "cdx help <command>" or "cdx <command> --help" for help on one command.
 
 Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit.
 ```

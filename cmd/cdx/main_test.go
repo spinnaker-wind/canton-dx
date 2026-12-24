@@ -133,8 +133,8 @@ func TestRunUsageErrorPrintsClaimsScope(t *testing.T) {
 		// claims.Scope. It must contain claims.Scope verbatim so
 		// the usage-error footer cannot drift from internal/claims.
 		got := errb.String()
-		if !strings.Contains(got, claims.Scope) {
-			t.Errorf("run(%q) stderr missing claims.Scope:\n%s", args, got)
+		if strings.Contains(got, claims.Scope) {
+			t.Errorf("run(%q) stderr must not carry claims.Scope on usage error:\n%s", args, got)
 		}
 		if out.Len() != 0 {
 			t.Errorf("run(%q) wrote stdout %q", args, out.String())
@@ -279,8 +279,8 @@ func TestVersionUsageErrors(t *testing.T) {
 		if want := golden(t, r.file, r.subs...); errb.String() != want {
 			t.Errorf("%s: stderr =\n%s\nwant\n%s", r.name, errb.String(), want)
 		}
-		if !strings.HasSuffix(errb.String(), claims.Scope+"\n") {
-			t.Errorf("%s: stderr must end with claims.Scope, byte for byte", r.name)
+		if strings.Contains(errb.String(), claims.Scope) {
+			t.Errorf("%s: usage error stderr must not carry claims.Scope", r.name)
 		}
 	}
 }
@@ -464,7 +464,7 @@ func TestHelpCommandEqualsCommandHelp(t *testing.T) {
 // synopsis and hint that follow the cause line of a top-level usage
 // error, plus the blank line before claims.Scope. It is the whole stderr
 // text when cdx is run with no arguments, apart from the scope sentence.
-const wantShortUsage = "usage: cdx <command> [flags]\nRun \"cdx help\" for commands, examples and exit codes.\n\n"
+const wantShortUsage = "usage: cdx <command> [flags]\nRun \"cdx help\" for commands, examples and exit codes.\n"
 
 // TestShortUsageErrors checks the short frame of a top-level mistake:
 // exit 4, stdout empty, stderr is the cause line, the one-line synopsis,
@@ -512,7 +512,7 @@ func TestShortUsageErrors(t *testing.T) {
 	for _, r := range rows {
 		var out, errb bytes.Buffer
 		code := run(r.args, &out, &errb)
-		want := wantShortUsage + claims.Scope + "\n"
+		want := wantShortUsage
 		if r.first != "" {
 			want = r.first + "\n" + want
 		}

@@ -384,7 +384,7 @@ func flagErrorMessage(oe *optionError) string {
 // [emit]). Commands added later that fail on a path or on input are
 // meant to follow the same rule.
 func usageError(stderr io.Writer, message string) int {
-	_, _ = fmt.Fprintf(stderr, "%s\n\n%s\n", message, claims.Scope)
+	_, _ = fmt.Fprintf(stderr, "%s\n", message)
 	return int(exitcode.InvalidInput)
 }
 
@@ -442,6 +442,7 @@ func usageText() string {
 	var text bytes.Buffer
 	text.WriteString("usage: cdx <command> [flags]\n\ncommands:\n  version   print cdx version and toolchain pins (--format text|json)\n  test      run a scenario file against a fresh local sandbox (--report PATH)\n  matrix    print a scenario's visibility matrix, party x step x template (--derived)\n  new       create a new Daml project from a template (--template basic|multi-party)\n  explain   explain a Canton or Daml ledger error from the built-in catalog\n  dry-run   prepare one command on a fresh local sandbox, without committing it (--step ID)\n  mcp       serve a read-only MCP server for AI agents on stdin and stdout (--workspace DIR)\n\n")
 	_ = exitcode.WriteTable(&text)
+	text.WriteString("\nRun \"cdx help <command>\" or \"cdx <command> --help\" for help on one command.\n")
 	text.WriteString("\n" + claims.Scope + "\n")
 	return text.String()
 }

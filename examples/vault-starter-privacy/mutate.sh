@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # mutate.sh DEST_DIR: make a MUTATED COPY of the vault-starter-privacy example.
 #
-# Role: the scripted edit of the mutation twin (M3 slice S11, M3-X4). It copies
+# Role: the scripted edit of the mutation twin. It copies
 # the example's Daml package and scenarios into the new directory DEST_DIR and
 # applies the edit in mutations/inv2-borrowposition-funders-observer.recipe to
 # the copy: one line, "observer funders", is inserted after the signatory line

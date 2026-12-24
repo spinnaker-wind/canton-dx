@@ -1,6 +1,6 @@
 # Cookbook
 
-The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives the command or YAML to use, the result to expect, and the one caveat that matters, so you can find an answer without reading a whole guide. Recipes that run a scenario need `cdx` on Linux x86-64 (for example the [v0.1.2 release binary](installation.md#install-from-the-v012-release)) and the pinned tools from the [installation guide](installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21). Several recipes use the `corpus/` and `examples/` directories, which are in the repository and not in the release archive. Unless a recipe says otherwise, the commands assume you are in the root of a checkout of the repository, and that `cdx` is on your `PATH`, whether you installed the release binary or built it from source. The repository is public, so the clone needs no GitHub account: `git clone https://github.com/spinnaker-wind/canton-dx.git`.
+The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives the command or YAML to use, the result to expect, and the one caveat that matters, so you can find an answer without reading a whole guide. Recipes that run a scenario need `cdx` on Linux x86-64 (for example the [v0.1.3 release binary](installation.md#install-from-the-v013-release)) and the pinned tools from the [installation guide](installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21). Several recipes use the `corpus/` and `examples/` directories, which are in the repository and not in the release archive. Unless a recipe says otherwise, the commands assume you are in the root of a checkout of the repository, and that `cdx` is on your `PATH`, whether you installed the release binary or built it from source. The repository is public, so the clone needs no GitHub account: `git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.1.3`.
 
 ## Contents
 
@@ -15,7 +15,7 @@ The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives
 
 ### Build `cdx` and print the version
 
-If you installed `cdx` from the [v0.1.2 release](installation.md#install-from-the-v012-release), skip the build: `cdx version` prints `cdx 0.1.2 (sdk pin 3.7.4, dpm pin 1.1.3)`, and the JSON output shows `"0.1.2"`. To build from source, go to the repository root and run:
+If you installed `cdx` from the [v0.1.3 release](installation.md#install-from-the-v013-release), skip the build: `cdx version` prints `cdx 0.1.3 (sdk pin 3.7.4, dpm pin 1.1.3)`, and the JSON output shows `"0.1.3"`. To build from source, go to the repository root and run:
 
 ```sh illustrative
 GOTOOLCHAIN=local go build -o cdx ./cmd/cdx
@@ -127,7 +127,12 @@ cdx matrix: "c01-create-observers": derived view
 step "create-note": committed
   template          Alice    Bob      Carol
   C01:ObservedNote  witness  witness  non-witness
+
+cells: 3 (2 visible, 1 not visible, 0 inconclusive)
+disagreements: none
 ```
+
+(The output ends with the scope sentence that `cdx` prints after every matrix.)
 
 The exit code means the same as for the observed view. A cell marked `*` is a disagreement between the two views. [How `cdx` decides visibility](concepts/how-cdx-decides-visibility.md) explains both views.
 

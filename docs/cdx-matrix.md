@@ -1,5 +1,7 @@
 # `cdx matrix` reference
 
+**Who this is for / You will need.** Daml and Canton developers who want to inspect every party's visibility across every step and template of a scenario. Running `cdx matrix` needs Linux x86-64 with `cdx`, JDK 21, dpm 1.1.3 and Daml SDK 3.7.4 ([installation guide](installation.md)); reading this reference needs nothing installed.
+
 `cdx matrix [--derived] SCENARIO` runs a scenario on a fresh local sandbox, exactly as
 `cdx test` does, and prints the visibility matrix: one table per step, one row per
 template (`Module:Entity`), one column per scenario party. It does not evaluate the

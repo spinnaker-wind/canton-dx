@@ -6,6 +6,9 @@ export default defineConfig({
   site: 'https://spinnaker-wind.github.io',
   base: '/canton-dx',
   outDir: './dist',
+  markdown: {
+    smartypants: false,
+  },
   integrations: [
     starlight({
       title: 'canton-dx',
@@ -83,6 +86,7 @@ export default defineConfig({
             { label: 'Cheat sheet', slug: 'docs/reference/cheat-sheet' },
             { label: 'CLI reference', slug: 'docs/reference/cli' },
             { label: 'Scenario file format', slug: 'docs/scenario-format' },
+            { label: 'Output paths', slug: 'docs/output-paths' },
             { label: 'cdx test exit codes', slug: 'docs/cdx-test-exit-codes' },
             { label: 'cdx matrix', slug: 'docs/cdx-matrix' },
             { label: 'cdx new', slug: 'docs/cdx-new' },
@@ -124,7 +128,6 @@ export default defineConfig({
             { label: 'For contributors: build release archives', slug: 'docs/how-to/release-workflow' },
             { label: 'For contributors: CI process hardening', slug: 'docs/ci-process-hardening' },
             { label: 'For contributors: error catalog notes', slug: 'docs/error-catalog' },
-            { label: 'For contributors: output paths', slug: 'docs/output-paths' },
             { label: 'For contributors: upstream watch', slug: 'docs/upstream-watch' },
             { label: 'Security', slug: 'security' },
             { label: 'Changelog', slug: 'changelog' },

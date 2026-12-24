@@ -3,7 +3,7 @@
 **Who this is for / You will need.** Anyone who wants to get a `cdx`
 binary, and maintainers who publish releases. To install the published
 release, start with
-[Install from the v0.1.2 release](installation.md#install-from-the-v012-release). It also explains how
+[Install from the v0.1.3 release](installation.md#install-from-the-v013-release). It also explains how
 to check the release archives that the release dry-run builds. Reading
 this page does not contact a network. To follow the source build you
 need Go (see [`tooling/versions.env`](../tooling/versions.env)) and a
@@ -15,13 +15,13 @@ checkout of this repository. To check archives you need `sha256sum` (or
 - The repository is at <https://github.com/spinnaker-wind/canton-dx>. It is
   public, so a checkout needs no GitHub account.
 - The current release is
-  [v0.1.2](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.2).
+  [v0.1.3](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.3).
   It has prebuilt binaries for linux/amd64 and
   darwin/arm64, a CycloneDX SBOM for each, and `SHA256SUMS`. The release
   files are not signed. There are no published packages or container
   images.
 - You can get `cdx` from the release, as described in
-  [Install from the v0.1.2 release](installation.md#install-from-the-v012-release),
+  [Install from the v0.1.3 release](installation.md#install-from-the-v013-release),
   or **build it from a checkout of the source**, as described next.
 - The Go module path in [`go.mod`](../go.mod) is
   `github.com/spinnaker-wind/canton-dx`. It matches the repository
@@ -264,7 +264,7 @@ which Go modules the binary contains. You need the two archives, the two
 SBOMs and `SHA256SUMS` in one directory, plus `sha256sum` (from GNU
 coreutils, on most Linux systems) or `shasum` (on macOS), and `tar`.
 You can download these files from the
-[v0.1.2 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.2)
+[v0.1.3 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.3)
 without a GitHub account, or build them yourself from a checkout with the
 release dry-run (see
 [Release dry-run: archive layout](#release-dry-run-archive-layout)).
@@ -337,6 +337,25 @@ directory of release files:
 tooling/release-dry-run.sh --verify-dir <dir> --version <version>
 ```
 
+To reproduce a named release (for example `v0.1.3`) from its tag with the pinned Go 1.27.5 and `cyclonedx-gomod` 1.12.0 tools:
+
+```sh illustrative
+git clone https://github.com/spinnaker-wind/canton-dx.git
+cd canton-dx
+git checkout v0.1.3
+export CDX_TOOLS_DIR="$HOME/tools/cdx-tools"
+mkdir -p -m 700 "$CDX_TOOLS_DIR"
+./ci.sh go-install
+export PATH="$CDX_TOOLS_DIR/go-1.27.5/bin:$PATH"
+curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL -o "$CDX_TOOLS_DIR/cyclonedx-gomod_1.12.0_linux_amd64.tar.gz" \
+  https://github.com/CycloneDX/cyclonedx-gomod/releases/download/v1.12.0/cyclonedx-gomod_1.12.0_linux_amd64.tar.gz
+echo "004b9f5cc595b797fb5423e2ae4c97bcf0f18c712ed2faee1640b09e5efd6d15  $CDX_TOOLS_DIR/cyclonedx-gomod_1.12.0_linux_amd64.tar.gz" | sha256sum -c -
+tar -xzf "$CDX_TOOLS_DIR/cyclonedx-gomod_1.12.0_linux_amd64.tar.gz" -C "$CDX_TOOLS_DIR" cyclonedx-gomod
+echo "2238adac4b5e36926d388461e72ef1ae8caaf4ac11c221ac5fab4e76d7a29861  $CDX_TOOLS_DIR/cyclonedx-gomod" | sha256sum -c -
+go mod download
+CDX_CYCLONEDX_GOMOD="$CDX_TOOLS_DIR/cyclonedx-gomod" tooling/release-dry-run.sh --version 0.1.3 --out-dir "$CDX_TOOLS_DIR/repro-0.1.3" --keep-out
+```
+
 This needs the pinned `cyclonedx-gomod` tool, whose absolute path is
 passed in `CDX_CYCLONEDX_GOMOD`. It prints `VERIFY PASS` and exits 0 when
 every check passes. Users who only want to check checksums do not need
@@ -359,7 +378,7 @@ module path was aligned to match the repository path, before any tag.**
 | `module` line in `go.mod` | `github.com/spinnaker-wind/canton-dx` |
 | Git remote `origin` | `https://github.com/spinnaker-wind/canton-dx.git` |
 | Repository visibility | public |
-| Releases | [v0.1.0](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0), [v0.1.1](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.1), [v0.1.2](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.2) |
+| Releases | [v0.1.0](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0), [v0.1.1](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.1), [v0.1.2](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.2), [v0.1.3](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.3) |
 
 The facts that follow from this:
 
