@@ -221,7 +221,7 @@ func runDPMVersion(ctx context.Context, dpm string) (string, error) {
 	out := &headBuf{max: maxDPMVersionOutput}
 	cmd := exec.CommandContext(ctx, dpm, "--version")
 	if probeDir, err := os.MkdirTemp("", "cdx-dpm-probe-*"); err == nil {
-		defer os.RemoveAll(probeDir)
+		defer func() { _ = os.RemoveAll(probeDir) }()
 		cmd.Dir = probeDir
 	}
 	cmd.Env = lifecycle.ToolEnv(os.Environ())
