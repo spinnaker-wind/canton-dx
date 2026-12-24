@@ -24,7 +24,6 @@ usage: cdx <command> [flags]
 | [`explain`](#cdx-explain) | explain a Canton or Daml ledger error from the built-in catalog |
 | [`dry-run`](#cdx-dry-run) | prepare one command on a fresh local sandbox, without committing it (--step ID) |
 | [`mcp`](#cdx-mcp) | serve a read-only MCP server for AI agents on stdin and stdout (--workspace DIR) |
-| [`help`](#cdx-help) | print this command list and the exit codes, or the help of one command (`cdx help <command>`) |
 
 ## Exit codes
 

@@ -351,7 +351,9 @@ func renderCLI(m *cliModel) string {
 	for _, c := range m.commands {
 		fmt.Fprintf(&b, "| [`%s`](#cdx-%s) | %s |\n", c.name, c.name, mdCell(c.summary))
 	}
-	fmt.Fprintf(&b, "| [`help`](#cdx-help) | print this command list and the exit codes, or the help of one command (`cdx help <command>`) |\n")
+	// No "help" row here: the command table lists exactly the commands that
+	// "cdx help" prints under "commands:", and that list does not include
+	// help. The "## cdx help" section below still documents "cdx help".
 	b.WriteString("\n")
 
 	b.WriteString("## Exit codes\n\n")
