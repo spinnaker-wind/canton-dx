@@ -101,7 +101,7 @@ exactly one assertion.
 ## Run it
 
 ```sh
-# illustrative: not run by the documentation snippet harness
+# illustrative: needs dpm, the Daml SDK and JDK 21
 cd examples/vault-starter-privacy
 dpm build
 dpm test
@@ -119,7 +119,7 @@ then becomes a stakeholder and sees each position, so INV-2 must fail. The edit
 is made on a **temporary copy**; the files in this directory are never changed.
 
 ```sh
-# illustrative: not run by the documentation snippet harness
+# illustrative: needs dpm, the Daml SDK and JDK 21
 copy="$(mktemp -d)/mutant"
 ./mutate.sh "$copy"
 cd "$copy"

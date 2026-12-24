@@ -92,11 +92,11 @@ var llmsSkip = []struct{ prefix, why string }{
 // llmsRootNotes are the descriptions of the root Markdown pages that
 // llms.txt lists, because docs/README.md does not index root files.
 var llmsRootNotes = map[string]string{
-	"README.md":       "Project status, the build, the commands that exist, and the documentation list.",
-	"CONTRIBUTING.md": "How to contribute, including the Developer Certificate of Origin sign-off.",
-	"SECURITY.md":     "How to report a security vulnerability privately.",
-	"CHANGELOG.md":    "Notable changes across releases. Install from the v0.1.2 release.",
-	"corpus/README.md": "Conformance corpus: nine Daml privacy scenarios covering observers, nested creates, fetches, divulgence, multi-actAs, propose-accept, mutation leaks, and observer rights.",
+	"README.md":                             "Project status, the build, the commands that exist, and the documentation list.",
+	"CONTRIBUTING.md":                       "How to contribute, including the Developer Certificate of Origin sign-off.",
+	"SECURITY.md":                           "How to report a security vulnerability privately.",
+	"CHANGELOG.md":                          "Notable changes across releases. Install from the v0.1.2 release.",
+	"corpus/README.md":                      "Conformance corpus: nine Daml privacy scenarios covering observers, nested creates, fetches, divulgence, multi-actAs, propose-accept, mutation leaks, and observer rights.",
 	"corpus/c01-create-observers/README.md": "Signatory and contract observer see a created contract; an outsider does not.",
 	"corpus/c02-choice-observers/README.md": "A contract observer is not informed of a non-consuming exercise, only of a consuming archival.",
 	"corpus/c03-nested-create/README.md":    "Witness closure: a choice observer on the outer exercise also witnesses the nested child create.",
@@ -420,13 +420,13 @@ func TestLLMSTxtPlantedTwins(t *testing.T) {
 			llmsEditFile(t, dir, "docs/what-cdx-does-not-claim.md", replace("# What cdx does not claim", "# What cdx does not claim, renamed"))
 		}, "differs from the generated file"},
 		{"index description changed", func(t *testing.T, dir string) {
-			llmsEditFile(t, dir, "docs/README.md", replace("| [cdx-matrix.md](cdx-matrix.md) | ", "| [cdx-matrix.md](cdx-matrix.md) | Planted. "))
+			llmsEditFile(t, dir, "docs/README.md", replace("| [cdx matrix reference](cdx-matrix.md) | ", "| [cdx matrix reference](cdx-matrix.md) | Planted. "))
 		}, "differs from the generated file"},
 		{"new how-to page added and indexed", func(t *testing.T, dir string) {
 			if err := os.WriteFile(filepath.Join(dir, "docs", "how-to", "planted.md"), []byte("# Planted how-to\n"), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			llmsEditFile(t, dir, "docs/README.md", replace("| [how-to/corpus-cases.md](how-to/corpus-cases.md) |", "| [how-to/planted.md](how-to/planted.md) | A planted page. |\n| [how-to/corpus-cases.md](how-to/corpus-cases.md) |"))
+			llmsEditFile(t, dir, "docs/README.md", replace("| [How to add a corpus case](how-to/corpus-cases.md) |", "| [how-to/planted.md](how-to/planted.md) | A planted page. |\n| [How to add a corpus case](how-to/corpus-cases.md) |"))
 		}, "differs from the generated file"},
 		{"listed page removed", func(t *testing.T, dir string) {
 			if err := os.Remove(filepath.Join(dir, "docs", "how-to", "mcp-client.md")); err != nil {

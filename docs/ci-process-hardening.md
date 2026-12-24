@@ -92,7 +92,7 @@ Exit codes of the script: 0 every assertion held; 1 a safety rule or an asserted
 
 ## 9. Dry-run check (`./ci.sh dry-run-check` and `./ci.sh dry-run-selftest`)
 
-`cdx dry-run` ([cdx-dry-run.md](cdx-dry-run.md)) prepares one command on a throw-away sandbox. Its Go tests use fake ledgers and the real prepare answers captured from SDK 3.7.4; they cannot prove that the real participant accepts the request cdx builds, that the default user `cdx` may prepare on the authorization-off sandbox, that the ledger end really stays put, or that two real runs give the same normalized tree. `dry-run-check` proves those four things live. It runs in the existing `sdk` job of `ci.yml` (no new job, no new permission, no new network access, no token), as the step after the prepare spike, and it inherits the job's Java4Shell flag.
+`cdx dry-run` ([cdx-dry-run.md](cdx-dry-run.md)) prepares one command on a throw-away sandbox. Its Go tests use fake ledgers and the real prepare answers captured from SDK 3.7.4; they cannot prove that the real participant accepts the request cdx builds, that the default user `cdx` may prepare on the authorization-off sandbox, that the ledger end really stays put, or that two real runs give the same normalized tree. `dry-run-check` proves those four things live. It runs in the existing `sdk` job of `ci.yml` (no new job, no new permission, no new network access, no token), as the step after the prepare spike, and it inherits the job's JDK advisory flag (`-XX:-UseBASE64Intrinsics`, set through `JAVA_TOOL_OPTIONS`).
 
 What it does, in one fresh directory made with `mktemp -d` (removed by an `EXIT` trap; the step fails if the directory is still there):
 
@@ -116,7 +116,7 @@ If you add a template to `cdx new`, add a target for it to `DRYRUN_TARGETS` in `
 
 ## 10. Example check (`./ci.sh example-check` and `./ci.sh example-selftest`)
 
-`examples/vault-starter-privacy` ([README](../examples/vault-starter-privacy/README.md)) is a Daml example whose Go tests prove only that its files agree with each other. `example-check` is the live proof, and it is the step that turns the example's "expected" results into observed ones. It runs in the existing `sdk` job of `ci.yml` (no new job, no new permission, no new network access, no token), right after the sandbox smoke step (before the corpus steps, so that a red run says so early), and it inherits the job's Java4Shell flag. The design note for this step, with the spec-first oracle table, is kept with the maintainer records under `docs/internal/`.
+`examples/vault-starter-privacy` ([README](../examples/vault-starter-privacy/README.md)) is a Daml example whose Go tests prove only that its files agree with each other. `example-check` is the live proof, and it is the step that turns the example's "expected" results into observed ones. It runs in the existing `sdk` job of `ci.yml` (no new job, no new permission, no new network access, no token), right after the sandbox smoke step (before the corpus steps, so that a red run says so early), and it inherits the job's JDK advisory flag (`-XX:-UseBASE64Intrinsics`, set through `JAVA_TOOL_OPTIONS`). The design note for this step, with the spec-first oracle table, is kept with the maintainer records under `docs/internal/`.
 
 What it does, in one fresh `mktemp -d` directory that an `EXIT` trap removes (removal is checked), on a **copy** of the example:
 

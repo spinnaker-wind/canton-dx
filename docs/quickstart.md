@@ -110,8 +110,8 @@ Once step 1 works, you can ask the ledger what one step would do without committ
 |---|---|
 | 0 | every assertion passed and, if `--golden` was given, the report matched |
 | 1 | an assertion failed, or the report differs from the golden (`cdx matrix`: an unexplained observed/derived disagreement) |
-| 2 | an environment problem, such as dpm or Java missing, a `dpm build` that could not start, or a sandbox that did not stop cleanly |
-| 4 | invalid input: the command line, the scenario file or a path, or a `dpm build` that failed, for example because your Daml does not compile or the pinned SDK is not installed (`SDK_NOT_INSTALLED`) |
+| 2 | an environment problem, such as dpm, Java or the pinned Daml SDK missing (`SDK_NOT_INSTALLED`, whatever the working directory), a `dpm build` that could not start, or a sandbox that did not stop cleanly |
+| 4 | invalid input: the command line, the scenario file or a path, or a `dpm build` that failed, for example because your Daml does not compile |
 | 5 | policy denied: a reader user holds more than `CanReadAs` for its own party (corpus C-12) |
 | 6 | inconclusive: the ledger answer could not be trusted (`cdx matrix`: a cell is inconclusive) |
 | 10 | internal error: a bug in `cdx` itself |

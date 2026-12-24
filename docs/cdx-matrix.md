@@ -3,7 +3,7 @@
 `cdx matrix [--derived] SCENARIO` runs a scenario on a fresh local sandbox, exactly as
 `cdx test` does, and prints the visibility matrix: one table per step, one row per
 template (`Module:Entity`), one column per scenario party. It does not evaluate the
-scenario's `expect` blocks; use `cdx test` for those. The design note behind this command is kept with the maintainer records
+scenario's `expect` blocks; use `cdx test` for those.
 
 ## Cells
 
@@ -42,6 +42,7 @@ cdx matrix corpus/c01-create-observers/c01-create-observers.scenario.yaml
 cdx matrix --derived corpus/c11-mutation/c11-mutation.scenario.yaml
 ```
 
-The committed outputs are `corpus/c01-create-observers/*.matrix*.golden.txt` and
-From a repository clone, run `cdx matrix` on any corpus scenario to see its visibility grid.
+These examples use corpus scenarios, which are in the repository and not in the
+release archive, so run them from the root of a repository clone. From that
+clone, you can run `cdx matrix` on any corpus scenario to see its visibility grid.
 with them byte for byte.

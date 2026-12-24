@@ -61,7 +61,7 @@ claude mcp add cdx -- cdx mcp --workspace /absolute/path/to/your/project
 
 | Tool | Arguments | What it does |
 |---|---|---|
-| `cdx_explain_error` | `code` | Looks up a cdx error code in the built-in catalog: category, likely cause, remediation, documentation links. Reads no file. |
+| `cdx_explain_error` | `code` | Looks up a Canton error code in the built-in catalog: category, likely cause, remediation, documentation links. Reads no file. |
 | `cdx_scaffold_plan` | `name`, `template` (`basic` or `multi-party`) | Lists the files `cdx new` would write, with size and SHA-256 of each. Writes nothing; a human runs the printed command. |
 | `cdx_validate_scenario` | `path` | Checks one `*.scenario.yaml` or `*.scenario.yml` file in the workspace and returns a valid flag, counts and numbered diagnostics. It never prints scenario text. |
 | `cdx_inspect_step` | `report`, optional `stepId`, optional `party` | Summarizes a report that a human wrote with `cdx test --report PATH`: the whole run, one step, or one party's view of one step. |
@@ -185,8 +185,8 @@ flag is missing from this page.
   workspace, ending in `.scenario.yaml` or `.scenario.yml`, 1 to 200
   characters, following the path rules below.
 - **Output.** `path`, `valid` (true when the scenario loads and validates),
-  `summary` (`steps`, `parties`, `assertions`, `dars`, `secretsCount`;
-  secret values are never read out), `diagnostics` (at most 50 findings,
+  `summary` (the counts `steps`, `parties`, `assertions`, `dars` and
+  `secretsCount`, never the scenario text itself), `diagnostics` (at most 50 findings,
   each with a closed `CDX-S-*` code, `line`, `col` and a fixed `message`),
   `darCheck` (always `skipped`: DAR files are never read), `claimsScope`,
   `untrusted`, and `truncated` when a list was shortened.
@@ -552,7 +552,7 @@ the last thing sent.
 
 ```sh
 # illustrative: one request, one answer
-(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"cdx_explain_error","arguments":{"code":"CONTRACT_NOT_FOUND"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"hand","version":"0"},"io.modelcontextprotocol/clientCapabilities":{}}}}'; sleep 1) | ./cdx mcp --workspace "$PWD"
+(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"cdx_explain_error","arguments":{"code":"CONTRACT_NOT_FOUND"},"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"hand","version":"0"},"io.modelcontextprotocol/clientCapabilities":{}}}}'; sleep 1) | cdx mcp --workspace "$PWD"
 ```
 
 ## See also

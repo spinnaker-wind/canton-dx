@@ -16,11 +16,16 @@ On GitHub, the same form opens from the repository's **Security** tab with
 **Report a vulnerability**. A report opened this way is visible only to
 you and the repository maintainers.
 
-If that form is not available to you, for example because private
+The private form needs a (free) GitHub account. If you do not have one,
+create one first, then use the form.
+
+If the form is not available to you, for example because private
 vulnerability reporting is not enabled for the repository, do not post the
-details publicly. If you have a GitHub account, you can open an issue that
-only says you have a security report and asks the maintainer for a private
-channel, without any details of the problem. Private vulnerability reporting is handled through GitHub Security Advisories, which requires a free GitHub account; there is no separate email reporting address at this time. Please do not share vulnerability details in a public place.
+details publicly. With a GitHub account, the one exception to the rule
+below is an issue that only says you have a security report and asks the
+maintainer for a private channel, without any details of the problem.
+There is no separate email reporting address. Please do not share
+vulnerability details in a public place.
 
 Please **do not** open an issue, pull request, discussion or other
 shared thread for a security vulnerability: such threads are visible to

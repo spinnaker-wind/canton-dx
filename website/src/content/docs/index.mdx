@@ -44,10 +44,12 @@ steps:
     actAs: [Alice]
     create:
       template: "#c11-mutation:C11:Guarded"
-      args: { owner: "$Alice", counter: "$Bob" }
+      args:
+        owner: $Alice
+        watchers: [$Bob]
     expect:
-      visible:     { "#c11-mutation:C11:Guarded": [Alice, Bob] }
-      not_visible: { "#c11-mutation:C11:Guarded": [Carol] }`}</code></pre>
+      visible:     { Bob: ["C11:Guarded"] }
+      not_visible: { Carol: ["C11:Guarded"] }`}</code></pre>
       <p style="margin-top:1rem;">
         In the before-and-after matrix below, the <code>C11:Guarded</code> row tracks a guarded Daml contract template: Carol is <code>not visible</code> before and flips to <code>visible</code> after one edit adds her to the contract's watchers (<a href="/canton-dx/corpus/c11-mutation/">example case C-11</a>).
       </p>

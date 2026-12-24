@@ -12,8 +12,8 @@ The exit code tells you where to look first:
 |---|---|---|
 | `1` | An assertion failed, or the normalized report differs from the `--golden` file. | The report's `assertions` list (step 2). |
 | `6` | Nothing failed, but a result was inconclusive, or no assertion ran. | The `reason` of the inconclusive assertion. |
-| `4` | Invalid input: the command line, the scenario file, or a path; or a `dpm build` that failed, for example because the Daml does not compile or the SDK is not installed. | The message on standard error names the key and line, or shows the build output. |
-| `2` | Environment: dpm, the JDK, or the sandbox, or a `dpm build` that could not start. | The [installation guide](../installation.md). |
+| `4` | Invalid input: the command line, the scenario file, or a path; or a `dpm build` that failed, for example because the Daml does not compile. | The message on standard error names the key and line, or shows the build output. |
+| `2` | Environment: dpm, the JDK, or the sandbox, a `dpm build` that could not start, or a missing Daml SDK. | The [installation guide](../installation.md). |
 
 Precedence is `10 > 2 > 4 > 5 > 1 > 3 > 6 > 0`, so a failed assertion (`1`) is reported ahead of an inconclusive result (`6`). See [`cdx test` exit codes and precedence](../cdx-test-exit-codes.md).
 
@@ -145,7 +145,49 @@ cdx dry-run scenarios/main.scenario.yaml --step borrow
 echo "exit $?"
 ```
 
-The preview should exit `0` and show a tree in which the `BorrowPosition` create lists its signatories and stakeholders. In the mutated copy, the funders are among the stakeholders, which explains why the funder sees the position.
+The preview exits `0`. In the mutated copy it prints the following (captured from a live run on 2026-12-21 with dpm 1.1.3 and Daml SDK 3.7.4; the package id, contract ids, prepared-transaction hash and cost-estimation timestamp differ between builds and runs):
+
+```text
+dry-run (scenario step borrow): interpretable
+act as: [Borrower]
+prepared transaction: decoded, hash not verified
+required authorizers (root actions): [Borrower]
+prepared transaction hash: 02e2ab84f2d660455e07375bfc352abe29a82ccfa03fe282e769fae59cfc5d6b (not verified)
+tree:
+  - exercise 0 template=86c03c5e05223fff98c26648b202f1e1c84b5dff19d1a157a6a7f186ea20eb1b:Main:Market choice=Borrow consuming=false contract=00bc503ffd8c4f146474268552ead3de54dcca85bccc881bdb1b0a80c00ec69c7fca12122030ff04f3bb1f0f8003f3d3764f85037821906ed0519268fd46f244174dada200
+      signatories: [Operator]
+      stakeholders: [Borrower, Funder, Operator]
+      acting parties: [Borrower]
+    - create 1 template=86c03c5e05223fff98c26648b202f1e1c84b5dff19d1a157a6a7f186ea20eb1b:Main:BorrowPosition contract=006982fc8ecf217e65fe8450b18b407f7b5c49739df357c6f7357cd73d12583508
+        signatories: [Borrower, Operator]
+        stakeholders: [Borrower, Funder, Operator]
+cost estimation (volatile, not compared): {"confirmationRequestTrafficCostEstimation":0,"confirmationResponseTrafficCostEstimation":0,"estimationTimestamp":"2026-12-22T01:50:02.575015Z","reassignmentCosts":[],"totalTrafficCostEstimation":0}
+ledger end: 26 before, 26 after (unchanged)
+exit 0
+```
+
+Look at the `create 1` line for `Main:BorrowPosition`: its `stakeholders` are `[Borrower, Funder, Operator]`, so the funder is a stakeholder of the position. In the original example, before the mutation, the same create lists only `stakeholders: [Borrower, Operator]`:
+
+```text
+dry-run (scenario step borrow): interpretable
+act as: [Borrower]
+prepared transaction: decoded, hash not verified
+required authorizers (root actions): [Borrower]
+prepared transaction hash: 0b557bd171d11492295aeabd42ad1a1d5f3f140ec3480ffeb3c07bd9b8645970 (not verified)
+tree:
+  - exercise 0 template=a22bbcde212d577908bcf97a751a57827542036937bdf6feb29d7e80ca752e4b:Main:Market choice=Borrow consuming=false contract=002350c32227d631c9bb76d5f32d65c7648817cf7eda5e013b0b39e200e9358678ca121220ecf36c7229fc2cd2aeabb23c777d2c588452a2a7230482fb3e99c0de31ac3074
+      signatories: [Operator]
+      stakeholders: [Borrower, Funder, Operator]
+      acting parties: [Borrower]
+    - create 1 template=a22bbcde212d577908bcf97a751a57827542036937bdf6feb29d7e80ca752e4b:Main:BorrowPosition contract=007bb016c6a6684b6de461d939f2226a0709fcba65c892e13e67b33e91dc71dd85
+        signatories: [Borrower, Operator]
+        stakeholders: [Borrower, Operator]
+cost estimation (volatile, not compared): {"confirmationRequestTrafficCostEstimation":0,"confirmationResponseTrafficCostEstimation":0,"estimationTimestamp":"2026-12-22T01:50:38.430468Z","reassignmentCosts":[],"totalTrafficCostEstimation":0}
+ledger end: 26 before, 26 after (unchanged)
+exit 0
+```
+
+The funder among the stakeholders of the `BorrowPosition` create explains why the funder sees the position in the mutated copy.
 
 Keep these points in mind:
 

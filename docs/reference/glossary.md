@@ -40,7 +40,7 @@ A party that the ledger informs of a transaction node, such as a create or an ex
 
 ## Invariant
 
-A promise about a whole scenario rather than one step. The one invariant in this release is `never`: a named party must not see a named template at any committed step. Reports name invariants by position, such as `invariants[1].never`.
+A promise about a whole scenario rather than one step. The one invariant in this release is `never`: a named party must not see a named template at any committed step. Reports name invariants by position, counting from 0: the first invariant in the list is `invariants[0].never`, and the second is `invariants[1].never`.
 
 ## MCP server
 

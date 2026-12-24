@@ -163,7 +163,7 @@ const (
 	// buildVersionBody is the build-and-version block of docs/distribution.md.
 	// (The root README.md no longer prints it; docs/installation.md does, and
 	// quickstart-verify runs that page.)
-	buildVersionBody = "GOTOOLCHAIN=local go build -o cdx ./cmd/cdx\n./cdx version\n"
+	buildVersionBody = "GOTOOLCHAIN=local go build -o cdx ./cmd/cdx\nexport PATH=\"$PWD:$PATH\"\ncdx version\n"
 	// stampBody is the version-stamp build of docs/distribution.md.
 	stampBody = "CGO_ENABLED=0 go build -trimpath \\\n" +
 		"  -ldflags \"-s -w -X github.com/spinnaker-wind/canton-dx/internal/version.Version=0.0.0-test\" \\\n" +
@@ -824,13 +824,13 @@ func TestSnippetPlantedTwins(t *testing.T) {
 			plantReplace(t, dir, "docs/how-to/corpus-cases.md", "   "+corpusIgnoreBody, "   "+corpusIgnoreBody+"   touch planted\n")
 		}, "is not exactly its registered body"},
 		{"changed command line in a registered run block", func(t *testing.T, dir string) {
-			plantReplace(t, dir, "docs/distribution.md", "```sh\n"+buildVersionBody, "```sh\n"+strings.Replace(buildVersionBody, "./cdx version\n", "./cdx version --format json\n", 1))
+			plantReplace(t, dir, "docs/distribution.md", "```sh\n"+buildVersionBody, "```sh\n"+strings.Replace(buildVersionBody, "\ncdx version\n", "\ncdx version --format json\n", 1))
 		}, "is not exactly its registered body"},
 		{"removed command line in a registered run block", func(t *testing.T, dir string) {
 			plantReplace(t, dir, "docs/distribution.md", "```sh\n"+buildVersionBody, "```sh\nGOTOOLCHAIN=local go build -o cdx ./cmd/cdx\n")
 		}, "is not exactly its registered body"},
 		{"control: trailing spaces on a run block line are not a change", func(t *testing.T, dir string) {
-			plantReplace(t, dir, "docs/distribution.md", "```sh\n"+buildVersionBody, "```sh\nGOTOOLCHAIN=local go build -o cdx ./cmd/cdx   \n./cdx version\n")
+			plantReplace(t, dir, "docs/distribution.md", "```sh\n"+buildVersionBody, "```sh\nGOTOOLCHAIN=local go build -o cdx ./cmd/cdx   \nexport PATH=\"$PWD:$PATH\"\ncdx version\n")
 		}, ""},
 		// Rules 1 and 2: closed, labelled, a known language.
 		{"unclosed fence", func(t *testing.T, dir string) {

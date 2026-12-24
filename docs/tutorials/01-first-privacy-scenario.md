@@ -44,9 +44,7 @@ The model, `daml/Main.daml`, is a small propose-accept workflow:
 - `Proposal.Accept`: controller `accepter`, consuming. It archives the `Proposal` and creates an `Agreement`.
 - `Agreement`: signatories `proposer` and `accepter`, with no observers.
 
-Open `scenarios/main.scenario.yaml`. The generated scenario is:
-
-The generated file starts with a 10-line comment header explaining the keys (omitted below for brevity):
+Open `scenarios/main.scenario.yaml`. The generated file starts with a 10-line comment header explaining the keys, which is omitted below. The rest of the generated scenario is:
 
 ```yaml
 version: "1"
@@ -221,8 +219,8 @@ Keep the copy for now. [Tutorial 3](03-debug-a-failing-run.md) shows how to debu
 |---|---|
 | Exit `4` and `scenario: unknown YAML key` | A key is misspelled or in the wrong place. The message lists the keys allowed there and the line. See [Scenario file format](../scenario-format.md). |
 | Exit `4` and `"my-app" already exists` | `cdx new` never writes into an existing name. Choose another name. |
-| Exit `2` | An environment problem with dpm, the JDK, or the sandbox, or a `dpm build` that could not start. Check the [installation guide](../installation.md). |
-| Exit `4` | Invalid input, or a `dpm build` that failed, for example because your Daml does not compile or the SDK is not installed. |
+| Exit `2` | An environment problem with dpm, the JDK, or the sandbox, a `dpm build` that could not start, or a missing Daml SDK. Check the [installation guide](../installation.md). |
+| Exit `4` | Invalid input, or a `dpm build` that failed, for example because your Daml does not compile. |
 | Exit `6` | A result was inconclusive, or no assertion was evaluated. Read the report for the reason code. |
 | The report was not written | The directory of the `--report` path must exist. Create it with `mkdir -p out`. |
 

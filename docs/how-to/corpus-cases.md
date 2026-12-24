@@ -72,7 +72,7 @@ Expected output: one `ok <case>` line per case and no `MISMATCH` line.
 Pick the case id and name first, then set a shell variable you can reuse:
 
 ```sh
-# illustrative: not yet executed by the documentation snippet harness
+# illustrative: needs a shell only
 CASE=c13-example-name
 mkdir -p corpus/$CASE/daml
 ```
@@ -278,7 +278,7 @@ files, add the case directory name to `corpusCases`.
 3. Compile and test the package by hand:
 
    ```sh
-   # illustrative: not yet executed by the documentation snippet harness
+   # illustrative: needs a shell only
    cd corpus/$CASE && dpm build && dpm test
    ```
 
@@ -293,9 +293,9 @@ files, add the case directory name to `corpusCases`.
    repository root:
 
    ```sh
-   # illustrative: not yet executed by the documentation snippet harness
+   # illustrative: needs a shell only
    GOTOOLCHAIN=local go build -o cdx ./cmd/cdx
-   ./cdx test corpus/$CASE/$CASE.scenario.yaml
+   cdx test corpus/$CASE/$CASE.scenario.yaml
    ```
 
    This needs Linux, `dpm` on your `PATH` (or `CDX_DPM` set to it) at a 1.1.x
@@ -385,4 +385,4 @@ rules below summarize the report schema contract.
 | C-11 mutation | [`corpus/c11-mutation`](../../corpus/c11-mutation/README.md) | `c11-mutation` (0) and the failing twin `c11-mutation-mutant` (1) |
 | C-12 any-party reader | [`corpus/c12-any-party-reader`](../../corpus/c12-any-party-reader/README.md) | `c12-any-party-reader` (0) and the same scenario with `--plant-any-party-reader Carol` (5, `OBSERVER-RIGHTS`, no report) |
 
-A new run is added to `CORPUS_RUNS` in `ci.sh` as `<case dir>|<scenario name>|<expected exit>|<plant party>`. Every report of an exit 0 or 1 run is also checked by `go run ./internal/evaluate/checkreport <report>` (zero unexplained `CDX-W-DERIVED-MISMATCH`). `--plant-any-party-reader` is corpus fault injection only; see section 9 of the maintainer design note on the `cdx test` runner and the corpus, kept under `docs/internal/`.
+A new run is added to `CORPUS_RUNS` in `ci.sh` as `<case dir>|<scenario name>|<expected exit>|<plant party>`. Every report of an exit 0 or 1 run is also checked by `go run ./internal/evaluate/checkreport <report>` (zero unexplained `CDX-W-DERIVED-MISMATCH`). `--plant-any-party-reader` is a hidden option used only to plant faults in corpus checks; it is not part of the supported `cdx test` interface.

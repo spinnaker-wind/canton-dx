@@ -100,7 +100,7 @@ standard output, so that an AI agent (an MCP client) can ask cdx for help. You
 do not run this command in a terminal: an MCP client starts it and talks to it.
 
 The server offers five tools and nothing else:
-  cdx_explain_error       explain a cdx error code from the built-in catalog
+  cdx_explain_error       explain a Canton error code from the built-in catalog
   cdx_scaffold_plan       list the files "cdx new" would create (creates none)
   cdx_validate_scenario   check a scenario file in the workspace
   cdx_inspect_step        summarize one step of a "cdx test --report" file

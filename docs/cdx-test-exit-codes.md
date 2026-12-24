@@ -104,8 +104,7 @@ detail):
 11. Map the assertion outcomes: any fail gives **1**, otherwise any
    inconclusive gives **6**, otherwise **0**. A run that evaluated **no**
    assertion at all (an empty list of outcomes) gives **6**, never 0: it
-   checked nothing, so it proved nothing (the
-   maintainer design note for this rule is kept under `docs/internal/`). There is
+   checked nothing, so it proved nothing. There is
    no flag that allows an empty run. A normal run is unaffected, because
    every step that runs records at least one assertion.
 
@@ -117,7 +116,7 @@ detail):
    lists the rest as `skipped`, adds an inconclusive assertion with the
    id `run.ledger-end` and a matching JUnit case, and omits the window.
    Because it is an inconclusive assertion, such a run exits **6**, never
-   0. The maintainer design note on the ledger read window is kept under `docs/internal/`.
+   0.
 
 ### The golden compare
 

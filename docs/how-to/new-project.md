@@ -16,7 +16,7 @@ rules and every file a template writes, is [cdx-new.md](../cdx-new.md).
 
 ## 1. Build `cdx`
 
-If you installed `cdx` from the [v0.1.2 release](../installation.md#install-from-the-v012-release), skip this step and use `cdx` in place of `./cdx` below.
+If you installed `cdx` from the [v0.1.2 release](../installation.md#install-from-the-v012-release), skip this step.
 
 From the repository root:
 

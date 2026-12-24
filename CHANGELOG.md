@@ -30,12 +30,17 @@ install it, see
 - `cdx new` and `cdx explain`: usage errors no longer append the Scope
   banner.
 - `cdx mcp`: `cdx_explain_error` tool title and description now refer to
-  Canton error codes.
+  Canton error codes, and so does the tool list in `cdx mcp --help`.
 - Documentation and site: updated repository links to `v0.1.2`, made
   commands copy-pasteable with `cdx` on `PATH`, fixed Installation release
   step 4 (`CDX_TOOLS_DIR`), separated contributor pages, rewrote corpus
   pages C-01..C-04 and C-10 with links, expanded `llms.txt` to all site
   pages, and cleaned up stale version text and exit-code notes.
+- Documentation follow-up: every exit-code table now says a missing Daml
+  SDK exits `2`; the Documentation index lists pages by title; Tutorial 2
+  shows the captured vault matrix excerpt and Tutorial 3 the captured
+  dry-run output; remaining `./cdx` commands, maintainer notes and the
+  broken cheat sheet row are fixed.
 
 ## [0.1.1] - 2026-12-23
 

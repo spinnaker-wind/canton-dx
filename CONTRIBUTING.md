@@ -90,11 +90,10 @@ remaining work, do not use a closing keyword such as `Fixes`, `Closes` or
 `Resolves`; GitHub closes the issue when a commit with one of those
 keywords reaches the default branch.
 
-Keep trailers minimal: `Signed-off-by` is required, and an optional `Refs` trailer may link an issue. Do not add other trailers — in particular, there is no trailer that names a
-contributing group.
+Keep trailers minimal: `Signed-off-by` is required, and an optional `Refs` trailer may link an issue. Do not add other trailers.
 
-`Refs` and that optional trailer are conventions. `./ci.sh` and `.github/workflows/ci.yml`
-do not check for them. The required trailer remains `Signed-off-by` (see
+`Refs` is a convention. `./ci.sh` and `.github/workflows/ci.yml`
+do not check for it. The required trailer remains `Signed-off-by` (see
 [Sign-off](#sign-off)).
 
 ## Developer Certificate of Origin

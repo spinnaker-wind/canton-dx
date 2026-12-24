@@ -9,11 +9,11 @@ This cheat sheet gathers the `cdx` commands, their key flags, the exit codes, an
 | `cdx version [--format text\|json]` | Prints the `cdx` version and the toolchain pins. |
 | `cdx test [--report PATH] [--junit PATH] [--golden PATH] SCENARIO` | Runs a scenario on a fresh local sandbox and evaluates its assertions. |
 | `cdx matrix [--derived] SCENARIO` | Prints the visibility matrix: one table per step, one row per template, one column per party. |
-| `cdx dry-run --dar <path.dar> --act-as <Party> --create '#pkg:Mod:Tmpl' --args '{...}'   # ad-hoc form
-cdx dry-run SCENARIO --step ID` | Prepares one scenario step without committing it. |
+| `cdx dry-run SCENARIO --step ID`, or the ad-hoc form `cdx dry-run --dar <path.dar> --act-as <Party> --create '#pkg:Mod:Tmpl' --args '{...}'` | Prepares one scenario step, or one ad-hoc command, without committing it. |
 | `cdx new [--template basic\|multi-party] NAME` | Creates a new Daml project from a built-in template. |
 | `cdx explain <code\|file\|->` | Explains a Canton or Daml ledger error from the built-in catalog. |
 | `cdx mcp --workspace DIR [--policy FILE]` | Serves the read-only MCP server for AI clients on standard input and standard output. |
+| `cdx help` | Prints the command list and the exit codes. |
 | `cdx <command> --help` | Prints the help for one command. |
 
 ## Key flags

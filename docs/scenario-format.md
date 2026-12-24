@@ -5,7 +5,7 @@
 need only this page and one example file. A scenario file is a YAML file that
 tells `cdx test` which parties exist and which creates and exercises to run, in
 order, against a local sandbox. This page describes format version 1 as the
-strict YAML loader (`internal/scenario`) accepts it.
+strict YAML loader accepts it.
 
 The loader is strict: it accepts only the keys listed below, and it refuses
 every other key. It never guesses.
@@ -195,9 +195,7 @@ invariants:
 The loader reads and checks `expect` and `invariants`. After the run, `cdx test`
 builds per-step evidence from what the runner recorded (the committed
 LEDGER_EFFECTS tree, each party's observed read, the rejection code) and
-evaluates every assertion (`cmd/cdx/testevaluate.go`; rules
-in the maintainer design note on the `cdx test` runner and the corpus,
-kept under `docs/internal/`, section 7). Each result is one report assertion with the id
+evaluates every assertion. Each result is one report assertion with the id
 `<step>.expect.visible[<party>][<template>]`,
 `<step>.expect.not_visible[<party>][<template>]`, `<step>.expect.authorizers`,
 `<step>.expect.fails` or `invariants[<n>].never`, an outcome, a reason code and
@@ -210,9 +208,8 @@ A scenario without `expect` and `invariants` runs exactly as before.
 
 ### How an assertion is decided
 
-The evaluator library (`internal/evaluate`) decides every
-assertion. The maintainer design note on the assertion evaluators, kept under `docs/internal/`, has the full rules
-and the oracle table. Each assertion ends as one of:
+The assertion evaluator decides every
+assertion. Each assertion ends as one of:
 
 | Outcome | Exit code | When |
 |---|---|---|
@@ -229,8 +226,7 @@ assertion also carries a `CDX-W-DERIVED-MISMATCH` diagnostic in its
 above. A disagreement is accepted only when the committed list
 `internal/evaluate/divergences.json` explains it with its corpus case, step,
 party, template and an explanation; the list is empty today, and the check
-`evaluate.CheckReport` fails a report with any unexplained one. The maintainer design note on the observed-versus-derived agreement rule, kept under `docs/internal/`, has the rules and the
-oracle tables.
+`evaluate.CheckReport` fails a report with any unexplained one.
 
 ### The derived view and `steps[].derived`
 
@@ -242,8 +238,7 @@ acting parties, choice observers, key maintainers), so the derived view does
 not depend on what any reader observed. It is written to the report as
 `steps[].derived.informees` and `steps[].derived.witnesses`, and it is what the
 evaluator compares with the observed reads. Before it is used, the prepared
-tree must match the committed events of the step node by node (maintainer design note
-on `steps[].derived` from the prepared transaction, kept under `docs/internal/`, section 4). If it does
+tree must match the committed events of the step node by node. If it does
 not, or the prepare was refused or failed while the submit committed, the step
 has no `derived` and the report gets an inconclusive assertion
 `<step>.derived` with reason `DERIVED-UNMAPPED` or `DERIVED-UNAVAILABLE`, so the run
@@ -294,8 +289,7 @@ levels), or has more than 20000 nodes.
 
 - [quickstart.md](quickstart.md) — install the tools and run a scenario.
 - [`schemas/scenario.v1.json`](../schemas/scenario.v1.json) — the JSON Schema of
-  this format, for editors, and the maintainer design note and test table behind
-  it, kept under `docs/internal/`.
+  this format, for editors.
 - [how-to/corpus-cases.md](how-to/corpus-cases.md) — how to add a corpus case,
   with the scenario file and golden.
 - [cdx-test-exit-codes.md](cdx-test-exit-codes.md) — exit codes and their

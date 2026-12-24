@@ -38,7 +38,8 @@ checkout of this repository. To check archives you need `sha256sum` (or
 
 ```sh
 GOTOOLCHAIN=local go build -o cdx ./cmd/cdx
-./cdx version
+export PATH="$PWD:$PATH"
+cdx version
 ```
 
 The output of a plain build is `cdx 0.0.0-dev (sdk pin 3.7.4, dpm pin 1.1.3)`.

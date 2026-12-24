@@ -73,8 +73,8 @@ When a change breaks a promise, the exit code is `1`, and the report names the a
 | `0` | Every assertion passed. |
 | `1` | An assertion failed, or the normalized report differs from the `--golden` file. |
 | `6` | Nothing failed, but a result was inconclusive, or no assertion ran. |
-| `2` | Environment: dpm, the JDK, the sandbox, or a report write, or a `dpm build` that could not start. |
-| `4` | Invalid input, or a `dpm build` that failed, for example because the Daml does not compile or the SDK is not installed. |
+| `2` | Environment: dpm, the JDK, the sandbox, or a report write, a `dpm build` that could not start, or a missing Daml SDK. |
+| `4` | Invalid input, or a `dpm build` that failed, for example because the Daml does not compile. |
 | `5` | Policy denied: a reader user holds more than `CanReadAs` for its own party. |
 | `10` | Internal error: a bug in `cdx` itself. |
 

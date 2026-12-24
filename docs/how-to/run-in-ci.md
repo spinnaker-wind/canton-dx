@@ -42,7 +42,7 @@ On the [vault example](../../examples/vault-starter-privacy/README.md) as it shi
 To also compare the run with a golden, add `--golden`. Corpus case C-01, in a checkout of this repository (the repository is public, so the clone needs no GitHub account), runs like this from the repository root:
 
 ```sh illustrative
-./cdx test --golden corpus/c01-create-observers/c01-create-observers.normalized.golden.json corpus/c01-create-observers/c01-create-observers.scenario.yaml
+cdx test --golden corpus/c01-create-observers/c01-create-observers.normalized.golden.json corpus/c01-create-observers/c01-create-observers.scenario.yaml
 ```
 
 A match prints this line and exits `0`:
@@ -75,11 +75,11 @@ Notice that the step lines of that run all still read `pass`. An invariant belon
 |---|---|---|
 | `0` | Every assertion passed and, if given, the golden matched. | pass |
 | `1` | An assertion failed, or the golden differs. | fail |
-| `2` | Environment: dpm, the JDK, the sandbox, or a report write, or a `dpm build` that could not start. | fail |
-| `4` | Invalid input, including a bad output or golden path; or a `dpm build` that failed, for example because the Daml does not compile or the SDK is not installed. | fail |
+| `2` | Environment: dpm, the JDK, the sandbox, or a report write, a `dpm build` that could not start, or a missing Daml SDK. | fail |
+| `4` | Invalid input, including a bad output or golden path; or a `dpm build` that failed, for example because the Daml does not compile. | fail |
 | `5` | Policy denied: a reader user holds more than `CanReadAs` for its own party. | fail |
-| `10` | Internal error in `cdx`. | Fails the job. |
 | `6` | Inconclusive: a result could not be trusted, or no assertion ran. | fail |
+| `10` | Internal error in `cdx`. | fail |
 
 Exit `3` is not returned by `cdx test`. An unexpected ledger rejection is a failed assertion, exit `1`. There is no option to downgrade an inconclusive result. See [`cdx test` exit codes and precedence](../cdx-test-exit-codes.md).
 

@@ -240,7 +240,7 @@ Expected output:
 cdx 0.0.0-dev (sdk pin 3.7.4, dpm pin 1.1.3)
 ```
 
-Once `./cdx version` prints that line, continue to the [quickstart](quickstart.md) to run your first scenario and visibility matrix.
+Once `cdx version` prints that line, continue to the [quickstart](quickstart.md) to run your first scenario and visibility matrix.
 
 ## Troubleshooting
 

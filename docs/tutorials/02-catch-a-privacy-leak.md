@@ -5,7 +5,7 @@
     git clone https://github.com/spinnaker-wind/canton-dx.git
     cd canton-dx
 
-Start in the root of that checkout. If you built `cdx` from source, read `cdx` in the commands below as `./cdx` from the checkout root.
+Start in the root of that checkout, with `cdx` on your `PATH`.
 
 By the end of this tutorial you will have run a privacy test that passes, introduced a one-line leak into a copy of the model, and watched the same test fail and name exactly what leaked. That is the core loop `cdx` is built for: state who must never see what, then let CI tell you when a change breaks it.
 
@@ -103,7 +103,7 @@ The run exits `1`, and the report shows why:
 
 Notice what the step lines do not tell you. They still read `pass` for all four steps, and the count line still reads `4 step(s): 4 pass, 0 fail, 0 inconclusive, 0 skipped`, because an invariant belongs to no single step. The exit code and the report are what show the leak, and the assertion id in the report names it. If you also pass `--junit out/mutant.xml`, the JUnit file gets one test case per step, named by its step id, followed by one test case per assertion, named by its assertion id, so your CI can show the same failure.
 
-Also notice the exit code itself. Exit `1` means an assertion failed, which is the leak being caught. Exit `2` means an environment problem, and exit `4` means invalid input or a failed `dpm build`, for example because the Daml does not compile or the SDK is not installed. Neither counts as a catch.
+Also notice the exit code itself. Exit `1` means an assertion failed, which is the leak being caught. Exit `2` means an environment problem, such as a missing Daml SDK, and exit `4` means invalid input or a failed `dpm build`, for example because the Daml does not compile. Neither counts as a catch.
 
 ## 5. Look at who saw what
 
@@ -116,15 +116,16 @@ cdx matrix --derived scenarios/main.scenario.yaml
 
 The first command shows the observed view, which is what each party actually read. The second shows the derived view, which is what the ledger model says each party should have been informed of. Compare the mutated copy with the original example in `examples/vault-starter-privacy`, and look for the funder's cell on `Main:BorrowPosition` at the `borrow` step. [Tutorial 3](03-debug-a-failing-run.md) walks through reading the two views side by side.
 
-Expected matrix excerpt after the leak is planted (notice Carol/funder visibility flipping to `visible`):
+In the mutated copy, the observed matrix shows the funder's cell on `Main:BorrowPosition` at the `borrow` step as `visible`. This excerpt is the one captured in the [two-minute tour](../tour.md), which shows the full matrix of the same mutated copy:
 
 ```text
-cdx matrix: "vault-starter-privacy": observed view
-
 step "borrow": committed
-  template                      Operator  Borrower  Funder1   Funder2
-  Vault:BorrowPosition          visible   visible   visible   visible
+  template             Operator  Borrower  Funder
+  Main:BorrowPosition  visible   visible   visible
+  Main:Market          visible   visible   not visible
 ```
+
+In the original example, the same cell reads `not visible`.
 
 ## 6. A leak that needs no extra observer
 
