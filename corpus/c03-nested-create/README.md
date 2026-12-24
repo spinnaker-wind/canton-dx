@@ -1,8 +1,8 @@
-# Corpus C-03: Nested Exercise to Child Create
+# C-03: Nested create
 
 Models `Parent` and `Child` on Daml SDK `3.7.4` (`--target=2.3`) to demonstrate **witness closure**: in Canton, any party informed of an outer exercise also witnesses every descendant action inside that exercise's subtree, including a nested `create` of a contract they are not a stakeholder of.
 
-The files of this case are in [`corpus/c03-nested-create`](https://github.com/spinnaker-wind/canton-dx/tree/v0.1.3/corpus/c03-nested-create) in the repository: the scenario [`c03-nested-create.scenario.yaml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.3/corpus/c03-nested-create/c03-nested-create.scenario.yaml), its normalized golden [`c03-nested-create.normalized.golden.json`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.3/corpus/c03-nested-create/c03-nested-create.normalized.golden.json), the model [`daml/C03.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.3/corpus/c03-nested-create/daml/C03.daml), and the Daml Script test [`daml/C03Test.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.3/corpus/c03-nested-create/daml/C03Test.daml).
+The files of this case are in [`corpus/c03-nested-create`](https://github.com/spinnaker-wind/canton-dx/tree/v0.2.0/corpus/c03-nested-create) in the repository: the scenario [`c03-nested-create.scenario.yaml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.2.0/corpus/c03-nested-create/c03-nested-create.scenario.yaml), its normalized golden [`c03-nested-create.normalized.golden.json`](https://github.com/spinnaker-wind/canton-dx/blob/v0.2.0/corpus/c03-nested-create/c03-nested-create.normalized.golden.json), the model [`daml/C03.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.2.0/corpus/c03-nested-create/daml/C03.daml), and the Daml Script test [`daml/C03Test.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.2.0/corpus/c03-nested-create/daml/C03Test.daml).
 
 ## The model
 

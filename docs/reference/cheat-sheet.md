@@ -14,7 +14,7 @@ This cheat sheet gathers the `cdx` commands, their key flags, the exit codes, an
 | `cdx explain <code\|file\|->` | Explains a Canton or Daml ledger error from the built-in catalog. |
 | `cdx mcp --workspace DIR [--policy FILE]` | Serves the read-only MCP server for AI clients on standard input and standard output. |
 | `cdx help` | Prints the command list and the exit codes. |
-| `cdx <command> --help` | Prints the help for one command. |
+| `cdx help <command>` / `cdx <command> --help` | Prints the help for one command. |
 
 ## Key flags
 
@@ -43,7 +43,7 @@ For `--report` and `--junit`, the directory must exist, and the flags must name 
 | `3` | ledger rejected when success was expected. Used only by `cdx dry-run --expect-success`; `cdx test` never returns `3`. |
 | `4` | invalid input: the command line, the scenario file, the Daml project, or a path. Daml that does not compile is also `4`. |
 | `5` | policy denied: a reader user holds more than `CanReadAs` for its own party. |
-| `6` | inconclusive: nothing failed, but a result could not be trusted, or no assertion ran. |
+| `6` | inconclusive: nothing failed, but at least one assertion was `inconclusive`. |
 | `10` | internal error in `cdx` itself. |
 
 When more than one code applies, this order decides which one is returned:

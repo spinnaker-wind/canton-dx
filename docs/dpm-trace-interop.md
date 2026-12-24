@@ -34,7 +34,7 @@ what each party actually observed on the ledger, and compares that with the
 derived view (witness / non-witness) from the prepared transaction. A failed
 assertion names the step, the party, the template and the reason, for
 example `OBSERVED-PRESENT` for a `not_visible` claim whose party did see
-the contract. See [cdx-matrix.md](cdx-matrix.md) for the observed and
+the contract. See [cdx matrix reference](cdx-matrix.md) for the observed and
 derived views side by side, and [How `cdx` decides visibility](concepts/how-cdx-decides-visibility.md) for how each assertion is evaluated.
 
 `cdx` reports *that* the observed and expected visibility differ. To see

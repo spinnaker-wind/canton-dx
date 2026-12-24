@@ -24,8 +24,9 @@ vulnerability reporting is not enabled for the repository, do not post the
 details publicly. With a GitHub account, the one exception to the rule
 below is an issue that only says you have a security report and asks the
 maintainer for a private channel, without any details of the problem.
-There is no separate email reporting address. Please do not share
-vulnerability details in a public place.
+By explicit project decision, GitHub private vulnerability reporting is the sole
+reporting channel for this repository; there is no separate email reporting
+address. Please do not share vulnerability details in a public place.
 
 Please **do not** open an issue, pull request, discussion or other
 shared thread for a security vulnerability: such threads are visible to
@@ -64,13 +65,15 @@ details with anyone else.
 
 ## Supported versions
 
-The current release is [`v0.1.3`](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.3).
+The current release is [`v0.2.0`](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.2.0).
 Security fixes are made on the `main` branch and go
 into the next release. There are no maintained older release branches.
 
 | Version | Supported |
 |---|---|
-| `v0.1.3` (latest release) | yes |
+| `v0.2.0` (latest release) | yes |
+| `v0.1.3` | no |
+| `v0.1.2` | no |
 | `v0.1.1` | no |
 | `v0.1.0` | no |
 | `main` | yes |

@@ -46,7 +46,7 @@ Three consequences matter most in practice:
 - **A step whose prepared transaction does not map onto its committed events
   exits 6.** The report then holds an inconclusive
   `<step>.derived` assertion (reason `DERIVED-UNMAPPED` or
-  `DERIVED-UNAVAILABLE`); see [scenario-format.md](scenario-format.md).
+  `DERIVED-UNAVAILABLE`); see [Scenario file format](scenario-format.md).
   If the ledger end moves across a prepare call, the run stops with exit 2.
 
 After a run that produced its report, a report write failure is exit 2
@@ -83,7 +83,7 @@ detail):
    category, a party that is not declared, a bad template reference,
    `authorizers.minimalActAs: true`) is **exit 4** before any build. A
    well-formed assertion is evaluated after the run (see
-   [scenario-format.md](scenario-format.md)): a fail is exit 1, an
+   [Scenario file format](scenario-format.md)): a fail is exit 1, an
    inconclusive result exit 6. If the evaluator refuses the evidence cdx
    built, that is a cdx bug: **exit 10**. No sandbox, and no `dpm build`,
    has run for an exit 4 here.

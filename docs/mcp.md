@@ -92,13 +92,11 @@ never contains the input, a path or an operating-system error text.
 
 ## Tool reference
 
-This section describes each tool in full: its input, its output, its limits
-and the errors it can return. The authoritative contract of every tool is the
-committed file `internal/mcpserver/testdata/tools-contract.json`, which holds
-the input and output JSON Schema of each tool as `tools/list` reports them;
-a test compares the running server with that file. A reference test
-(`cmd/cdx/mcpdocs_reference_test.go`) fails if a tool name or a `cdx mcp`
-flag is missing from this page.
+This section describes each tool in full: its input, its output, its limits,
+and the errors it can return. Every tool's input and output JSON Schema is
+verified by automated contract tests against the running `cdx mcp` server, and
+documentation drift tests verify that every tool name and `cdx mcp` flag is
+documented on this page and in the [MCP tools reference](reference/mcp-tools.md).
 
 **Rules that hold for every tool.**
 
@@ -556,6 +554,6 @@ the last thing sent.
 
 ## See also
 
-- [cdx-explain.md](cdx-explain.md): the same error catalog from the command line.
-- [cdx-new.md](cdx-new.md): the command that `cdx_scaffold_plan` describes.
-- [scenario-format.md](scenario-format.md): the file that `cdx_validate_scenario` checks.
+- [cdx explain reference](cdx-explain.md): the same error catalog from the command line.
+- [cdx new reference](cdx-new.md): the command that `cdx_scaffold_plan` describes.
+- [Scenario file format](scenario-format.md): the file that `cdx_validate_scenario` checks.

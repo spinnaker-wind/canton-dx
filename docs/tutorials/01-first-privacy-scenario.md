@@ -115,9 +115,16 @@ cdx test scenarios/main.scenario.yaml
 echo "exit $?"
 ```
 
-`cdx test` builds the project with `dpm build`, starts a fresh local sandbox, runs the two steps, checks every assertion, and stops the sandbox. It prints one line per step and then a count line.
+`cdx test` builds the project with `dpm build`, starts a fresh local sandbox, runs the two steps, checks every assertion, and stops the sandbox. It prints one line per step and then a count line:
 
-Both steps should pass, and `echo "exit $?"` should print `0`. Notice that a step line reports the step as a whole; it does not name single assertions. To see each assertion by its id, write a report:
+```text
+cdx: test: step "create-proposal": pass
+cdx: test: step "accept": pass
+cdx: test: 2 step(s): 2 pass, 0 fail, 0 inconclusive, 0 skipped
+exit 0
+```
+
+Both steps pass, and `echo "exit $?"` prints `0`. Notice that a step line reports the step as a whole; it does not name single assertions. To see each assertion by its id, write a report:
 
 ```sh illustrative
 mkdir -p out
@@ -221,7 +228,7 @@ Keep the copy for now. [Tutorial 3](03-debug-a-failing-run.md) shows how to debu
 | Exit `4` and `"my-app" already exists` | `cdx new` never writes into an existing name. Choose another name. |
 | Exit `2` | An environment problem with dpm, the JDK, or the sandbox, a `dpm build` that could not start, or a missing Daml SDK. Check the [installation guide](../installation.md). |
 | Exit `4` | Invalid input, or a `dpm build` that failed, for example because your Daml does not compile. |
-| Exit `6` | A result was inconclusive, or no assertion was evaluated. Read the report for the reason code. |
+| Exit `6` | At least one assertion was `inconclusive`. Read the report for the reason code. |
 | The report was not written | The directory of the `--report` path must exist. Create it with `mkdir -p out`. |
 
 The exit codes and their precedence are in [`cdx test` exit codes and precedence](../cdx-test-exit-codes.md).

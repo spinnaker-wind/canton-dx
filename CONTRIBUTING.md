@@ -7,7 +7,17 @@ The repository is <https://github.com/spinnaker-wind/canton-dx>. Report a bug
 or suggest a change in the [issue tracker](https://github.com/spinnaker-wind/canton-dx/issues),
 and propose a change as a [pull request](https://github.com/spinnaker-wind/canton-dx/pulls)
 against `main`. Opening an issue or a pull request needs a GitHub account.
-Report security problems privately, as described in [SECURITY.md](SECURITY.md).
+Report security problems privately, as described in [Security policy](SECURITY.md).
+
+## Build and test setup
+
+To build `cdx` from source and run the local Go verification suite, install the pinned Go 1.27.5 toolchain following [Installation — Build from source](docs/installation.md#build-from-source), then run:
+
+```sh illustrative
+./ci.sh all-go
+```
+
+To also run scenario and corpus checks locally, follow steps 3–5 of [Installation](docs/installation.md) to install JDK 21, dpm 1.1.3, and Daml SDK 3.7.4.
 
 ## Sign-off
 

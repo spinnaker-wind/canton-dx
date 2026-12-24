@@ -55,7 +55,7 @@ cdx test --report out/main.json scenarios/main.scenario.yaml
 echo "exit $?"
 ```
 
-On the [vault example](../../examples/vault-starter-privacy/README.md) (requires a repository clone: `git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.1.3`) as it ships, the run exits `0`:
+On the [vault example](../../examples/vault-starter-privacy/README.md) (requires a repository clone: `git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.2.0`) as it ships, the run exits `0`:
 
 ```text
 cdx: test: step "create-market": pass

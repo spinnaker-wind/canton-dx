@@ -581,13 +581,15 @@ for f in "$QS_BLOCKS"/*; do
   [[ -e "$f" ]] || continue
   b="$(basename "$f")"
   case "$b" in
-    s1-*) nb="s7-${b#s1-}" ;;
-    s2-*) nb="s8-${b#s2-}" ;;
-    # Before the renumbering the quickstart headings were 7 and 8; accept those
-    # names unchanged so the check reads the same blocks either way.
-    s7-*) nb="$b" ;;
-    s8-*) nb="$b" ;;
-    *)    nb="q-$b" ;;
+    s1-*)       nb="q1-${b#s1-}" ;;
+    s2-*)       nb="q2-${b#s2-}" ;;
+    s3-*)       nb="q3-${b#s3-}" ;;
+    s4-sh1.sh)  nb="s7-sh1.sh" ;;
+    s4-text1.txt) nb="s7-text1.txt" ;;
+    s4-sh2.sh)  nb="s7-sh2.sh" ;;
+    s4-sh3.sh)  nb="s8-sh1.sh" ;;
+    s4-text2.txt) nb="s8-text1.txt" ;;
+    *)          nb="q-$b" ;;
   esac
   [[ ! -e "$BLOCKS/$nb" ]] || fail "block name collision: $nb"
   mv -- "$f" "$BLOCKS/$nb"
@@ -603,6 +605,12 @@ s4-sh1.sh
 s5-sh1.sh
 s6-sh1.sh
 s6-text1.txt
+q1-sh1.sh
+q1-sh2.sh
+q1-text1.txt
+q2-sh1.sh
+q2-text1.txt
+q3-sh1.sh
 s7-sh1.sh
 s7-sh2.sh
 s7-text1.txt
@@ -628,6 +636,11 @@ need_in s4-sh1.sh './ci.sh sdk-postcheck'
 need_in s5-sh1.sh 'dpm --version'
 need_in s6-sh1.sh 'go build'
 need_in s6-sh1.sh 'cdx version'
+need_in q1-sh1.sh 'cdx new --template multi-party demo'
+need_in q1-sh1.sh 'cdx test scenarios/main.scenario.yaml'
+need_in q1-sh2.sh '--report out/demo.json'
+need_in q2-sh1.sh 'cdx matrix scenarios/main.scenario.yaml'
+need_in q3-sh1.sh 'cdx dry-run --step create-proposal scenarios/main.scenario.yaml'
 need_in s7-sh1.sh 'cdx test --golden corpus/c01-create-observers/'
 need_in s7-sh2.sh '--report out/c01.json'
 need_in s8-sh1.sh 'cdx matrix corpus/c01-create-observers/c01-create-observers.scenario.yaml'
@@ -902,7 +915,30 @@ run_block step6-build s6-sh1.sh
 diff -u "$BLOCKS/s6-text1.txt" "$LOGS/step6-build.out" >&2 || fail "step 6: ./cdx version output differs from the doc's Expected output"
 
 qs_phase step-7
-# Step 7: c01 with --golden. The doc's text block gives the three stderr lines.
+# Quickstart steps 1-3 (D1a): scaffold multi-party demo in a fresh directory outside the
+# repository checkout, run cdx test, --report, cdx matrix, and cdx dry-run verbatim.
+QS_DEMO_ROOT="$WORK/qs-demo"
+mkdir -p "$QS_DEMO_ROOT"
+printf '%s' "$QS_DEMO_ROOT" > "$STATE_PWD"
+run_block qs1-demo-test q1-sh1.sh
+[[ "$(grep -v '^[[:space:]]*$' "$LOGS/qs1-demo-test.out" | tail -n 1)" == "0" ]] || fail "quickstart step 1: echo $? did not print 0"
+while IFS= read -r want; do
+  [[ -z "$want" ]] && continue
+  expect_line qs1-demo-test.err "$want"
+done < "$BLOCKS/q1-text1.txt"
+run_block qs1-demo-report q1-sh2.sh
+[[ -s "$QS_DEMO_ROOT/demo/out/demo.json" ]] || fail "quickstart step 1: out/demo.json is missing or empty after the --report block"
+run_block qs2-demo-matrix q2-sh1.sh
+[[ "$(grep -v '^[[:space:]]*$' "$LOGS/qs2-demo-matrix.out" | tail -n 1)" == "0" ]] || fail "quickstart step 2: echo $? did not print 0"
+head -n -1 "$LOGS/qs2-demo-matrix.out" > "$LOGS/qs2-demo-matrix.matrix"
+cmp -s "$LOGS/qs2-demo-matrix.matrix" "$BLOCKS/q2-text1.txt" || { diff -u "$BLOCKS/q2-text1.txt" "$LOGS/qs2-demo-matrix.matrix" >&2 || true; fail "quickstart step 2: cdx matrix output differs from the doc's text block"; }
+run_block qs3-demo-dryrun q3-sh1.sh
+[[ "$(grep -v '^[[:space:]]*$' "$LOGS/qs3-demo-dryrun.out" | tail -n 1)" == "0" ]] || fail "quickstart step 3: echo $? did not print 0"
+expect_contains qs3-demo-dryrun.out 'dry-run (scenario step create-proposal): interpretable'
+# Return to the repository checkout for quickstart step 4 (corpus checkout exercises).
+printf '%s' "$REPO" > "$STATE_PWD"
+
+# Step 7 (quickstart step 4): c01 with --golden. The doc's text block gives the three stderr lines.
 run_block step7-c01-golden s7-sh1.sh
 [[ "$(grep -v '^[[:space:]]*$' "$LOGS/step7-c01-golden.out" | tail -n 1)" == "0" ]] || fail "step 7: echo \$? did not print 0"
 while IFS= read -r want; do

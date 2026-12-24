@@ -5,6 +5,18 @@ All notable changes to this project are recorded in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## v0.2.0 (unreleased)
+
+### CLI & runtime
+- **Prepare settle-retry (FLK-01):** `cdx test`, `cdx matrix`, and `cdx dry-run` now retry up to twice with bounded backoff when a transient background Canton sandbox ledger-end tick lands inside a `PrepareSubmission` bracket, while keeping `dryrun.Prepare` strictly single-call and fail-closed on persistent ledger-end movement.
+- **Missing-SDK guidance (R45/N5):** Missing-SDK errors now print the full digest-checked installation sequence (`./ci.sh dpm-cli`, `./ci.sh sdk-precheck`, `./ci.sh sdk-install`, `./ci.sh sdk-precheck`, `./ci.sh sdk-postcheck`), link the version-neutral site anchor `#4-install-dpm-and-the-daml-sdk`, and warn that `dpm`'s own `dpm install 3.7.4` suggestion skips digest checks.
+- **`cdx explain` scope handling (N4):** Passing a `CDX-*` diagnostic code or uppercase hyphenated report reason code (such as `CDX-E-MCP-PATH`, `CDX-W-DERIVED-MISMATCH`, or `OBSERVED-PRESENT`) now exits `4` with a clear scope message instead of attempting to read it as a file.
+- **Unified usage-error shape (N8h, N8i):** `cdx version` and `cdx mcp` CLI usage errors now use the standard two-line shape ending with `Run "cdx <cmd> --help" for options.` (adding the fixed `V13` stderr vocabulary line `cdx mcp: Run "cdx mcp --help" for options.` to `cdx mcp`), and unknown `cdx new --template` values now include `Run "cdx new --help" for options.`.
+
+### Documentation & site
+- **Quickstart & homepage (D1a–D1e, N7):** Rebuilt the Quickstart around `cdx new --template multi-party demo` (with `c01` corpus exercises in a later checkout section) and updated `tooling/quickstart-run.sh` to verify it; pointed the homepage primary CTA at Quickstart, added an above-the-fold Install button, pointed header `Docs` at `/docs/`, linked the Glossary from the homepage, and pointed Quickstart Next at Tutorial 1.
+- **Decisions & polish (D2, D3, N1–N8g, P1–P16, NEW-DAR, NEW-EXIT6, R5, R43, L-V1):** Recorded the GitHub-only security reporting decision and added `v0.1.2`–`v0.2.0` to the supported versions table; added the unlisted test-only flag callout on C-12; fixed ad-hoc `cdx dry-run` examples (`app-0.0.1.dar` + `label`); aligned exit-6 documentation with automatic `<step>.fails` assertions; added unique per-page meta descriptions, literal tutorial outputs, all 17 Reference index entries, `set -e` in the reproduction recipe, `sdk-postcheck` in the CI how-to, `Authorizers` and A–Z order in the Glossary, consistent corpus names, and clean page titles on all rendered-page links.
+
 ## [Unreleased]
 
 Changes made after the contents listed for `v0.1.3` below go here. There
@@ -14,7 +26,7 @@ are none yet.
 
 Patch release of `cdx`, built with the pinned Go `1.27.5` toolchain. To
 install it, see
-[Install from the v0.1.3 release](docs/installation.md#install-from-the-v013-release).
+[Install from the v0.1.3 release](docs/installation.md#install-from-the-v020-release).
 
 ### Changed
 
@@ -113,12 +125,12 @@ This section lists what `v0.1.0` contains; the full history is in the git log.
 - `cdx new`: scaffolds a new Daml project from the `basic` or
   `multi-party` template.
 - `cdx dry-run`: prepares one scenario step on a throw-away local sandbox
-  without committing it (see [docs/cdx-dry-run.md](docs/cdx-dry-run.md)).
+  without committing it (see [cdx dry-run reference](docs/cdx-dry-run.md)).
 - `cdx explain`: explains a Canton or Daml ledger error code from the
   built-in, offline error catalog (see
-  [docs/cdx-explain.md](docs/cdx-explain.md)).
+  [cdx explain reference](docs/cdx-explain.md)).
 - `cdx mcp`: a read-only Model Context Protocol server for AI agents with
-  five read-only tools (see [docs/mcp.md](docs/mcp.md)).
+  five read-only tools (see [MCP server reference](docs/mcp.md)).
 - Scenario, report and policy JSON Schemas under `schemas/`, and the
   curated error catalog used by `cdx explain`.
 - Documentation under [`docs/`](docs/README.md), including the
@@ -136,7 +148,7 @@ This section lists what `v0.1.0` contains; the full history is in the git log.
 - A pre-publish audit command for maintainers (`go run ./cmd/prepublish-audit`)
   that checks content, secrets, licences, git metadata and refs, and writes
   its report outside the repository.
-- The security policy ([SECURITY.md](SECURITY.md)) and this changelog.
+- The security policy ([Security policy](SECURITY.md)) and this changelog.
 
 ### Changed
 

@@ -71,7 +71,7 @@ string "$Name" is replaced by the ledger id of party Name.
 
 Examples:
   cdx dry-run scenarios/note.scenario.yaml --step create
-  cdx dry-run --dar .daml/dist/app-0.1.0.dar --act-as Alice --party Bob --create '#app:Main:Note' --args '{"owner":"$Alice","reader":"$Bob"}'
+  cdx dry-run --dar .daml/dist/app-0.0.1.dar --act-as Alice --party Bob --create '#app:Main:Note' --args '{"owner":"$Alice","reader":"$Bob","label":"hi"}'
 
 Flags:
   --step string         scenario step to prepare (scenario form)

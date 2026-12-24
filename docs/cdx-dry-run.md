@@ -37,7 +37,7 @@ cdx builds the project (found from `--project DIR` or the nearest directory with
 
 Example (illustrative; it needs a built project whose package is named `app`):
 
-    cdx dry-run --dar .daml/dist/app-0.1.0.dar --act-as Alice --party Bob --create '#app:Main:Note' --args '{"owner":"$Alice","reader":"$Bob","body":"hi"}'
+    cdx dry-run --dar .daml/dist/app-0.0.1.dar --act-as Alice --party Bob --create '#app:Main:Note' --args '{"owner":"$Alice","reader":"$Bob","label":"hi"}'
 
 ## Input rules (checked before anything starts)
 
@@ -62,7 +62,7 @@ The command sent to prepare is always encoded by Go's `encoding/json` from typed
 
 **JSON** (`--format json`) is one object with `schema` `cdx-dry-run/v0` (not `report.v1`; the shape may still change), `status`, `mode`, `step`, `outcome` (`interpretable` or `rejected`), `rejection` (`code`, `httpStatus`), `actAs`, `requiredAuthorizers`, `tree`, `preparedTransactionHash`, `costEstimation`, `ledgerEnd` (`before`, `after`), `normalized` and `claimsScope`.
 
-The **`normalized`** object is the run-independent view: party ids are replaced by symbolic names (unknown ones by `party-1`, `party-2` and so on), contract ids by `cid-1`, `cid-2` in first-seen order, and the command id, hash, ledger offsets and cost estimation are left out. Two dry-runs of the same command on fresh sandboxes must produce identical `normalized` JSON; the `dry-run-check` step of the `sdk` CI job runs every target twice on real sandboxes and compares the two views (see [ci-process-hardening.md](ci-process-hardening.md), section 9).
+The **`normalized`** object is the run-independent view: party ids are replaced by symbolic names (unknown ones by `party-1`, `party-2` and so on), contract ids by `cid-1`, `cid-2` in first-seen order, and the command id, hash, ledger offsets and cost estimation are left out. Two dry-runs of the same command on fresh sandboxes must produce identical `normalized` JSON; the `dry-run-check` step of the `sdk` CI job runs every target twice on real sandboxes and compares the two views (see [CI process hardening](ci-process-hardening.md), section 9).
 
 Every string that came from the participant, the DAR or the user is passed through cdx's sanitizer before it is printed: terminal escape sequences, bidirectional overrides and invisible characters are removed. The participant's free-text error cause is never printed, only its allowlisted error code. Run `cdx explain CODE` for the likely cause.
 
@@ -73,7 +73,7 @@ Every string that came from the participant, the DAR or the user is passed throu
 | 0 | Answered: the command is interpretable, **or** the participant rejected it and `--expect-success` was not given (the rejection is in the output). |
 | 3 | The participant rejected the command and `--expect-success` was given. |
 | 2 | Environment: dpm missing or the wrong version, the build could not run, the sandbox failed or did not stop cleanly, a ledger-end read failed, **the ledger end changed across the prepare call**, the participant answered without a ledger decision (401, 403, 429, 5xx, transport errors), the prepared transaction could not be decoded (fail closed), or a setup step in the scenario form never got an answer. |
-| 4 | Invalid input, always detected before the sandbox boots (see the table above), plus a Daml build failure, an unknown `--step`, and a setup step that failed. |
+| 4 | Invalid input: bad flags, values, paths, or an unknown `--step` (detected before the sandbox boots), a Daml build failure (detected before the sandbox boots), or a setup step before the target step that failed on the sandbox. |
 | 10 | Internal error (a bug in cdx). |
 
 **Exit 5 (policy denied) is not used in this version.** No policy rule applies to a local dry-run while sandbox authorization is off and remote endpoints are refused. If a policy case appears later, its design note names it.

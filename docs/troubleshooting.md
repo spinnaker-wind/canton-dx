@@ -23,7 +23,7 @@ echo "exit $?"
 | `3` | ledger rejected when success was expected | only `cdx dry-run --expect-success`. `cdx test` does not produce `3`: an unexpected ledger rejection there is a failed assertion, exit `1`. |
 | `4` | invalid input | the command line, the scenario file, the Daml project, a failed `dpm build` because the Daml does not compile, an output or golden path, a `cdx new` name, or a `cdx mcp` policy file |
 | `5` | policy denied | `cdx test` and `cdx matrix`, in one case: `OBSERVER-RIGHTS`, a reader user whose rights are not exactly `CanReadAs` for its own party. No report is written and no read is made. |
-| `6` | inconclusive | nothing failed, but a result could not be trusted, or no assertion was evaluated. Inconclusive is a failure, not a warning or a skip, and there is no option to downgrade it. |
+| `6` | inconclusive | nothing failed, but at least one assertion was `inconclusive` (a result could not be trusted). Inconclusive is a failure, not a warning or a skip, and there is no option to downgrade it. |
 | `10` | internal error | a bug in `cdx` itself |
 
 When more than one code applies, the highest in this order wins:
@@ -53,11 +53,16 @@ The command succeeded. For `cdx test`, at least one assertion ran and every asse
 
 ### Exit 2: environment or prerequisite
 
-Check the tools that the [installation guide](installation.md) installs: Go, JDK 21 (`java -version`), dpm, and the Daml SDK, and that they are on `PATH`. A missing directory for `--report` or `--junit` is also exit `2`. For `cdx mcp`, exit `2` means the workspace is not an existing directory, or the process could not be confined: on Linux architectures other than amd64, `cdx mcp` refuses to start.
+Check the prerequisites from the [installation guide](installation.md) and confirm they are on `PATH`:
+
+- **Release binary users:** JDK 21 (`java -version`), dpm 1.1.3 (`dpm --version`), and Daml SDK 3.7.4 are required for `cdx test`, `cdx matrix`, and `cdx dry-run`. Go is **not** required when you use a prebuilt release binary.
+- **Source-build and contributor users:** you also need the pinned Go 1.27.5 toolchain (`GOTOOLCHAIN=local`).
+
+A missing directory for `--report` or `--junit` is also exit `2`. For `cdx mcp`, exit `2` means the workspace is not an existing directory, or the process could not be confined: on Linux architectures other than amd64, `cdx mcp` refuses to start. If a corporate proxy or firewall returns HTTP 403 from the Daml SDK registry (`europe-docker.pkg.dev`), check your network/proxy allowlist before retrying the SDK install.
 
 If the message says that the Daml SDK is not installed, dpm cannot find the installed Daml SDK (the dpm output names `SDK_NOT_INSTALLED`). When the SDK lives outside the default `~/.dpm` directory, set `DPM_HOME` to the directory that holds it, and run again. A missing SDK exits `2`, whatever directory you run `cdx` from.
 
-When `dpm` 1.1.3 is installed but Daml SDK 3.7.4 is missing, `cdx` reports `the Daml SDK is not installed: dpm build failed in "..." with SDK_NOT_INSTALLED. Install Daml SDK 3.7.4 using the digest-checked steps in docs/installation.md (./ci.sh sdk-precheck, ./ci.sh sdk-install, ./ci.sh sdk-precheck), or set DPM_HOME to the dpm directory that holds it.` and exits `2`, regardless of your working directory. Install the pinned SDK using the digest-checked steps in the [installation guide](installation.md) (`./ci.sh sdk-precheck`, `./ci.sh sdk-install`, `./ci.sh sdk-precheck`), or point `DPM_HOME` at the dpm directory that holds it.
+When `dpm` 1.1.3 is installed but Daml SDK 3.7.4 is missing, `cdx` exits `2` regardless of working directory and points to [Installation step 4](installation.md#4-install-dpm-and-the-daml-sdk) with the full digest-checked sequence (`./ci.sh dpm-cli`, `./ci.sh sdk-precheck`, `./ci.sh sdk-install`, `./ci.sh sdk-precheck`, `./ci.sh sdk-postcheck`), or setting `DPM_HOME` to the directory that holds it. Do not follow `dpm`'s own bare `dpm install 3.7.4` suggestion, because it skips digest checks.
 
 `CDX_DPM` names the `dpm` program that `cdx test`, `cdx matrix` and `cdx dry-run` use. When `CDX_DPM` is set, `cdx` runs that program; when it is unset, `cdx` uses the first `dpm` on `PATH`. Set it to the absolute path of dpm 1.1.3 when dpm is not on `PATH` or when you have more than one dpm. `cdx` prints the dpm it uses, for example `using dpm "/path/to/dpm" (version 1.1.3)`.
 
@@ -87,7 +92,7 @@ The message on standard error names the problem. Common cases:
 
 ### Exit 6: inconclusive
 
-Nothing failed, but at least one result could not be trusted, or no assertion was evaluated at all. A scenario without `expect` and without `invariants` evaluates no assertion, so it exits `6` unless a golden decides the run. Read the `reason` of each inconclusive assertion in the report (section 4). An expected failure that ends with a ledger code `cdx` does not map to a category, such as `DAML_FAILURE`, is one common cause; see [Ledger error codes](#5-ledger-error-codes).
+Nothing failed, but at least one assertion ended `inconclusive` because the evidence could not be trusted (for example, an incomplete read, an observed/derived disagreement, an unmapped or unavailable derived view, unverified semantics, or an interrupted step). Note that every executed step automatically produces a `<step>.fails` step-outcome assertion, so a scenario with no `expect:` and no `invariants:` still asserts that each step commits and exits `0` when all steps commit; the evaluator's empty-outcome-list rule is an internal fail-closed guard. Read the `reason` of each inconclusive assertion in the report (section 4). An expected failure that ends with a ledger code `cdx` does not map to a category, such as `DAML_FAILURE`, is one common cause; see [Ledger error codes](#5-ledger-error-codes).
 
 ### Exit 10: internal error
 

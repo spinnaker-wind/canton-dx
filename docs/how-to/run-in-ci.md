@@ -1,6 +1,6 @@
 # How to run `cdx` in CI
 
-**Who this is for / You will need.** You want your CI to run `cdx` scenarios and fail the build when a privacy assertion fails, a result is inconclusive, or the normalized report changes. You need a Linux x86-64 runner, the pinned toolchain from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), and `cdx`, for example from the [v0.1.3 release](../installation.md#install-from-the-v013-release). Go is only needed to build `cdx` from source.
+**Who this is for / You will need.** You want your CI to run `cdx` scenarios and fail the build when a privacy assertion fails, a result is inconclusive, or the normalized report changes. You need a Linux x86-64 runner, the pinned toolchain from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), and `cdx`, for example from the [v0.2.0 release](../installation.md#install-from-the-v020-release). Go is only needed to build `cdx` from source.
 
 **Use this when:** you want the JSON report, the JUnit XML, and an optional golden comparison in one CI run, with the report kept as a build artifact even when the run fails.
 
@@ -78,14 +78,14 @@ Notice that the step lines of that run all still read `pass`. An invariant belon
 | `2` | Environment: dpm, the JDK, the sandbox, or a report write, a `dpm build` that could not start, or a missing Daml SDK. | fail |
 | `4` | Invalid input, including a bad output or golden path; or a `dpm build` that failed, for example because the Daml does not compile. | fail |
 | `5` | Policy denied: a reader user holds more than `CanReadAs` for its own party. | fail |
-| `6` | Inconclusive: a result could not be trusted, or no assertion ran. | fail |
+| `6` | Inconclusive: at least one assertion was `inconclusive`. | fail |
 | `10` | Internal error in `cdx`. | fail |
 
 Exit `3` is not returned by `cdx test`. An unexpected ledger rejection is a failed assertion, exit `1`. There is no option to downgrade an inconclusive result. See [`cdx test` exit codes and precedence](../cdx-test-exit-codes.md).
 
 ## 5. A GitHub Actions workflow
 
-This workflow runs on `ubuntu-24.04`, the runner this repository's own workflows use, and pins `actions/checkout` and `actions/upload-artifact` by commit. It installs `cdx` from the v0.1.3 release, so it needs no Go; it performs a shallow checkout of `canton-dx` at `v0.1.3` to run the digest-checked `./ci.sh` steps for dpm 1.1.3 and Daml SDK 3.7.4, alongside the checksum-verified JDK 21. Replace `path/to/your-daml-project` and the scenario path with your own project.
+This workflow runs on `ubuntu-24.04`, the runner this repository's own workflows use, and pins `actions/checkout` and `actions/upload-artifact` by commit. It installs `cdx` from the v0.2.0 release, so it needs no Go; it performs a shallow checkout of `canton-dx` at `v0.2.0` to run the digest-checked `./ci.sh` steps for dpm 1.1.3 and Daml SDK 3.7.4, alongside the checksum-verified JDK 21. Replace `path/to/your-daml-project` and the scenario path with your own project.
 
 ```yaml
 name: cdx scenarios
@@ -102,19 +102,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install cdx 0.1.3 from the release
+      - name: Install cdx 0.2.0 from the release
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          base=https://github.com/spinnaker-wind/canton-dx/releases/download/v0.1.3
-          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO "$base/cdx_0.1.3_linux_amd64.tar.gz"
+          base=https://github.com/spinnaker-wind/canton-dx/releases/download/v0.2.0
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO "$base/cdx_0.2.0_linux_amd64.tar.gz"
           curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO "$base/SHA256SUMS"
           sha256sum --check --ignore-missing SHA256SUMS
-          tar -xzf cdx_0.1.3_linux_amd64.tar.gz
+          tar -xzf cdx_0.2.0_linux_amd64.tar.gz
           mkdir -p "$HOME/.local/bin"
-          cp cdx_0.1.3_linux_amd64/cdx "$HOME/.local/bin/cdx"
+          cp cdx_0.2.0_linux_amd64/cdx "$HOME/.local/bin/cdx"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          ./cdx_0.1.3_linux_amd64/cdx version
+          ./cdx_0.2.0_linux_amd64/cdx version
 
       - name: Install JDK 21 (Eclipse Temurin 21.0.13.1+2)
         run: |
@@ -131,7 +131,7 @@ jobs:
           set -euo pipefail
           export CDX_TOOLS_DIR="$RUNNER_TEMP/cdx-tools"
           mkdir -p -m 700 "$CDX_TOOLS_DIR"
-          git clone --depth 1 --branch v0.1.3 https://github.com/spinnaker-wind/canton-dx.git "$RUNNER_TEMP/canton-dx"
+          git clone --depth 1 --branch v0.2.0 https://github.com/spinnaker-wind/canton-dx.git "$RUNNER_TEMP/canton-dx"
           cd "$RUNNER_TEMP/canton-dx"
           ./ci.sh dpm-cli
           export PATH="$CDX_TOOLS_DIR/dpm-1.1.3:$PATH"
@@ -139,6 +139,7 @@ jobs:
           ./ci.sh sdk-precheck
           ./ci.sh sdk-install
           ./ci.sh sdk-precheck
+          ./ci.sh sdk-postcheck
 
       - name: Run the scenario
         working-directory: path/to/your-daml-project

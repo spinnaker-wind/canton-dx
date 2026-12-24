@@ -93,6 +93,51 @@ export function listTrackedFiles(repo) {
   return out.split('\0').filter(Boolean);
 }
 
+
+export function extractDescription(rawBody, title, rel) {
+  const lines = rawBody.split(/\r?\n/);
+  let inFence = false;
+  let inComment = false;
+  const para = [];
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (trimmed.startsWith('```')) { inFence = !inFence; continue; }
+    if (inFence) continue;
+    if (trimmed.startsWith('<!--')) {
+      if (!trimmed.includes('-->')) inComment = true;
+      continue;
+    }
+    if (inComment) {
+      if (trimmed.includes('-->')) inComment = false;
+      continue;
+    }
+    if (trimmed === '') {
+      if (para.length > 0) break;
+      continue;
+    }
+    if (/^(#{1,6}\s|>|\||[-*]\s|import\s|<div|<section)/.test(trimmed)) {
+      if (para.length > 0) break;
+      continue;
+    }
+    para.push(trimmed);
+  }
+  let text = para.join(' ')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text || text.length < 25) {
+    text = title + ' — canton-dx documentation (' + rel + ').';
+  }
+  if (text.length > 160) {
+    text = text.slice(0, 157).replace(/\s+\S*$/, '') + '...';
+  }
+  return text;
+}
+
 export function extractTitleAndStripH1(raw, fallbackTitle) {
   const lines = raw.split(/\r?\n/);
   let title = fallbackTitle;
@@ -210,7 +255,7 @@ function enhanceTutorial2Mdx(body) {
 
 // GitHub base for repository files that the site does not publish as pages.
 export const GITHUB_REPO = 'https://github.com/spinnaker-wind/canton-dx';
-export const GITHUB_REF = 'v0.1.3';
+export const GITHUB_REF = 'v0.2.0';
 
 let trackedCache = null;
 let trackedRoot = null;
@@ -354,6 +399,7 @@ export function syncContent({ repoDir, siteRoot }) {
   }
 
   const titles = new Map();
+  const usedDescriptions = new Set();
   for (const [rel, meta] of sources.entries()) {
     const full = regularFileUnder(repo, rel);
     if (!full) throw new Error('missing source: ' + rel);
@@ -361,11 +407,24 @@ export function syncContent({ repoDir, siteRoot }) {
     const fallback = rel.replace(/\/README\.md$/, '').replace(/\.md$/, '').split('/').pop();
     const { title, body } = extractTitleAndStripH1(raw, fallback);
     titles.set(rel, title);
+    let desc = extractDescription(body, title, rel);
+    if (usedDescriptions.has(desc)) {
+      desc = title + ': ' + desc;
+      if (desc.length > 160) desc = desc.slice(0, 157).replace(/\s+\S*$/, '') + '...';
+    }
+    if (usedDescriptions.has(desc)) {
+      desc = title + ' (' + rel + ')';
+    }
+    usedDescriptions.add(desc);
     let processed = rewriteLinksInMarkdown(rel, body);
     if (rel === 'docs/tour.md') processed = enhanceTourMdx(processed);
     else if (rel === 'docs/concepts/how-cdx-decides-visibility.md') processed = enhanceVisibilityMdx(processed);
     else if (rel === 'docs/tutorials/02-catch-a-privacy-leak.md') processed = enhanceTutorial2Mdx(processed);
-    const frontmatter = '---\ntitle: ' + JSON.stringify(title) + '\n---\n\n';
+    let extraFm = '';
+    if (rel === 'docs/quickstart.md') {
+      extraFm = 'next:\n  label: "1. First privacy scenario"\n  link: "/canton-dx/docs/tutorials/01-first-privacy-scenario/"\n';
+    }
+    const frontmatter = '---\ntitle: ' + JSON.stringify(title) + '\ndescription: ' + JSON.stringify(desc) + '\n' + extraFm + '---\n\n';
     const dest = safeResolveUnder(outDocs, meta.destRel);
     if (!dest) throw new Error('unsafe destination path: ' + meta.destRel);
     mkdirSync(dirname(dest), { recursive: true });
@@ -384,7 +443,7 @@ export function syncContent({ repoDir, siteRoot }) {
       }
       return '- `corpus/' + c + '` (scenario and goldens in repository; see [Examples](' + BASE + '/examples/))';
     });
-    const corpusIndex = '---\ntitle: "Conformance corpus"\n---\n\nCases in the `corpus/` folder of the `canton-dx` repository. Each case with a README has a page on this site.\n\n' + lines.join('\n') + '\n';
+    const corpusIndex = '---\ntitle: "Conformance corpus"\ndescription: "Conformance corpus of nine Daml privacy scenarios in canton-dx."\n---\n\nCases in the `corpus/` folder of the `canton-dx` repository. Each case with a README has a page on this site.\n\n' + lines.join('\n') + '\n';
     const dest = safeResolveUnder(outDocs, 'corpus/index.md');
     if (!dest) throw new Error('unsafe destination path: corpus/index.md');
     mkdirSync(dirname(dest), { recursive: true });

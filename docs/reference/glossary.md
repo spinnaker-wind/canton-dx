@@ -2,6 +2,10 @@
 
 This glossary explains, in plain English, the Canton, Daml, and `cdx` terms that the rest of the documentation uses. Each entry gives the meaning in one or two sentences and points to the page where the term is used in practice. Terms are listed alphabetically.
 
+## Authorizers
+
+The set of parties whose authority a step's root ledger action requires (the signatories of a `create`, or the acting parties of an `exercise`). Scenarios check this set with `expect.authorizers` (`exactly` or `includes`). See [Scenario file format](../scenario-format.md).
+
 ## Consuming choice
 
 A choice that archives the contract it is exercised on. This is the default in Daml. A consuming exercise informs the stakeholders of the exercised contract, so its contract observers can witness contracts created inside it. See [How `cdx` decides visibility](../concepts/how-cdx-decides-visibility.md).
@@ -50,13 +54,13 @@ A server that speaks the Model Context Protocol, which lets an AI coding client 
 
 A choice declared `nonconsuming`, which leaves the contract it is exercised on active. A non-consuming exercise informs only the signatories, the actors, and the choice observers, not the contract observers. The vault example pins `Market.Borrow` as non-consuming for this reason.
 
-## Observer
-
-A contract observer: a party named in a template's `observer` clause, which sees the contract without authorizing it. Naming a party in an ordinary field does not make it an observer.
-
 ## Observed view
 
 What each party's own read of the ledger held at a step. `cdx matrix` prints it by default, with cells `visible`, `not visible`, or `inconclusive (<reason>)`.
+
+## Observer
+
+A contract observer: a party named in a template's `observer` clause, which sees the contract without authorizing it. Naming a party in an ordinary field does not make it an observer.
 
 ## Party
 

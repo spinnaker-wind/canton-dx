@@ -12,17 +12,11 @@ you, instead of copying them from a corpus case.
 
 `cdx new` writes files only. It contacts no ledger or network, runs no
 other program and never runs `git`. The full reference, with the name
-rules and every file a template writes, is [cdx-new.md](../cdx-new.md).
+rules and every file a template writes, is [cdx new reference](../cdx-new.md).
 
-## 1. Build `cdx`
+## 1. Install `cdx`
 
-If you installed `cdx` from the [v0.1.3 release](../installation.md#install-from-the-v013-release), skip this step.
-
-From the repository root:
-
-```sh illustrative
-GOTOOLCHAIN=local go build -o cdx ./cmd/cdx
-```
+Install the prebuilt `cdx` binary from the [v0.2.0 release](../installation.md#install-from-the-v020-release) and put it on your `PATH` (no Go required). If you prefer to build from source instead, follow [Build from source](../installation.md#build-from-source).
 
 ## 2. Create the project in an empty directory
 
@@ -112,6 +106,6 @@ example built from the `multi-party` template is
 
 ## Related
 
-- [cdx-new.md](../cdx-new.md): the reference for `cdx new`
-- [scenario-format.md](../scenario-format.md): the scenario file format
+- [cdx new reference](../cdx-new.md): the reference for `cdx new`
+- [Scenario file format](../scenario-format.md): the scenario file format
 - [How to explain a ledger error](explain-an-error.md)

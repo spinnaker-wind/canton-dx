@@ -204,7 +204,7 @@ evidence. Any fail is exit 1; otherwise any inconclusive is exit 6. A step with 
 mapped to the category (an unmapped code is inconclusive, `CATEGORY-UNKNOWN`).
 `authorizers.minimalActAs: true` is still refused with exit 4.
 
-A scenario without `expect` and `invariants` runs exactly as before.
+Every executed step automatically produces a `<step>.fails` step-outcome assertion (asserting commit unless `expect.fails` is set). A scenario without `expect:` or `invariants:` therefore still asserts that every step commits, and exits `0` when all steps commit.
 
 ### How an assertion is decided
 
@@ -217,8 +217,7 @@ assertion. Each assertion ends as one of:
 | `fail` | 1 | The opposite was observed: the party saw a template it must not see (`OBSERVED-PRESENT`), did not see one it must see while both sources agree (`OBSERVED-ABSENT`), the authorizer set differs (`AUTHORIZERS-MISMATCH`), the step committed or was rejected for another reason (`STEP-COMMITTED`, `CATEGORY-MISMATCH`). |
 | `inconclusive` | 6 | The evidence cannot decide: a read that did not complete (`INCOMPLETE-READ:<why>`), an unconfirmed commit, observed and ledger model disagree (`DERIVED-MISMATCH`), the ledger-model view or the outcome is missing, a template that cannot be told apart, or semantics that are not verified yet (divulgence, `UNVERIFIED-SEMANTICS:C-05`, only while the C-05 corpus case does not pass: `corpus/c05-divulgence` is committed and passes, and `cdx test` lists C-05 as verified, so a divulgence assertion is now decided like any other; C-06 interface, C-07 key lookup and C-08 rollback stay unverified in this release). |
 
-There is no option to downgrade `inconclusive`, and a run that evaluates no
-assertion exits 6, not 0.
+There is no option to downgrade `inconclusive`. Exit `6` occurs when any assertion is `inconclusive` (the evaluator also fails closed with exit `6` if given an empty outcome list, which cannot happen during normal step execution because each executed step emits `<step>.fails`).
 
 Whenever the party's read and the ledger model disagree about a template, the
 assertion also carries a `CDX-W-DERIVED-MISMATCH` diagnostic in its
@@ -287,10 +286,10 @@ levels), or has more than 20000 nodes.
 
 ## Where to go next
 
-- [quickstart.md](quickstart.md) — install the tools and run a scenario.
+- [Quickstart](quickstart.md) — install the tools and run a scenario.
 - [`schemas/scenario.v1.json`](../schemas/scenario.v1.json) — the JSON Schema of
   this format, for editors.
-- [how-to/corpus-cases.md](how-to/corpus-cases.md) — how to add a corpus case,
+- [Add a corpus case](how-to/corpus-cases.md) — how to add a corpus case,
   with the scenario file and golden.
-- [cdx-test-exit-codes.md](cdx-test-exit-codes.md) — exit codes and their
+- [cdx test exit codes](cdx-test-exit-codes.md) — exit codes and their
   precedence.

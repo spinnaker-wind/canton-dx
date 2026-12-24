@@ -1,8 +1,8 @@
-# Corpus C-09: Multiple actAs Parties
+# C-09: Multiple actAs parties
 
 Models `Joint` on Daml SDK `3.7.4` (`--target=2.3`) for a step submitted by more than one party, and for the `authorizers` assertion.
 
-The files of this case are in [`corpus/c09-multi-actas`](https://github.com/spinnaker-wind/canton-dx/tree/v0.1.3/corpus/c09-multi-actas) in the repository: the scenario [`c09-multi-actas.scenario.yaml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.3/corpus/c09-multi-actas/c09-multi-actas.scenario.yaml), its normalized golden [`c09-multi-actas.normalized.golden.json`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.3/corpus/c09-multi-actas/c09-multi-actas.normalized.golden.json), the model [`daml/C09.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.3/corpus/c09-multi-actas/daml/C09.daml) and the Daml Script test [`daml/C09Test.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.3/corpus/c09-multi-actas/daml/C09Test.daml). CI builds and tests the package in the `corpus-test` step and runs `cdx test --golden` on it in the `corpus-golden` step, where the expected exit is 0.
+The files of this case are in [`corpus/c09-multi-actas`](https://github.com/spinnaker-wind/canton-dx/tree/v0.2.0/corpus/c09-multi-actas) in the repository: the scenario [`c09-multi-actas.scenario.yaml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.2.0/corpus/c09-multi-actas/c09-multi-actas.scenario.yaml), its normalized golden [`c09-multi-actas.normalized.golden.json`](https://github.com/spinnaker-wind/canton-dx/blob/v0.2.0/corpus/c09-multi-actas/c09-multi-actas.normalized.golden.json), the model [`daml/C09.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.2.0/corpus/c09-multi-actas/daml/C09.daml) and the Daml Script test [`daml/C09Test.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.2.0/corpus/c09-multi-actas/daml/C09Test.daml). Automated tests build and verify the package and confirm that `cdx test --golden` exits `0` against the committed golden.
 
 ## The model
 

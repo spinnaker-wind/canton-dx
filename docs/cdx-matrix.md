@@ -20,7 +20,7 @@ scenario's `expect` blocks; use `cdx test` for those.
 
 The reasons are those of assertions: `DERIVED-MISMATCH`, `INCOMPLETE-READ:<CAUSE>`,
 `UNCONFIRMED-COMMIT`, `DERIVED-UNAVAILABLE`, `AMBIGUOUS-TEMPLATE`,
-`UNVERIFIED-SEMANTICS:<case>`. A rejected step has no cells; a step that did not run
+`UNVERIFIED-SEMANTICS:<case>` (meaning the step uses Daml semantics — such as interface views, contract key lookups, or rollbacks — that `cdx` has not yet verified against a passing conformance corpus case; see [Scenario file format](scenario-format.md#how-an-assertion-is-decided) and [Troubleshooting](troubleshooting.md#4-reason-codes-in-reports-and-matrices)). A rejected step has no cells; a step that did not run
 is `inconclusive (STEP-NOT-RUN)`.
 
 ## Exit codes

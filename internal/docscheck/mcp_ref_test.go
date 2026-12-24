@@ -317,7 +317,7 @@ func renderMCPTools(tools []mcpTool) string {
 	// regenerate it with CDX_UPDATE_MCP_REF=1 (see the file comment).
 	// Maintainer regeneration instructions live in the file comment above, not in user-facing text.
 	b.WriteString("A policy file (`cdx mcp --policy FILE`) can only narrow this list; see\n")
-	b.WriteString("[mcp.md](../mcp.md) for the policy file, the results of each tool, the\n")
+	b.WriteString("[MCP server reference](../mcp.md) for the policy file, the results of each tool, the\n")
 	b.WriteString("tool error codes and the security model.\n\n")
 
 	fmt.Fprintf(&b, "## Tools\n\nThe server lists %d tools.\n\n", len(tools))

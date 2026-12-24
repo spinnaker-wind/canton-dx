@@ -5,8 +5,9 @@ code, a saved JSON Ledger API error body, or a log line with an error in it,
 and wants to know what it means and what to try. You need a `cdx` build.
 `cdx explain` needs no dpm, SDK, JDK, ledger or network.
 
-`cdx explain` is a local lookup in the error catalog built into `cdx`. It
-does not contact a ledger or a network and runs no other program.
+`cdx explain` is a local lookup in the built-in **Canton and Daml ledger error catalog**. It does not contact a ledger or a network and runs no other program.
+
+**Scope:** `cdx explain` explains Canton and Daml ledger error codes (such as `CONTRACT_NOT_FOUND` or `DAML_AUTHORIZATION_ERROR`). It does **not** explain `cdx`'s own `CDX-*` diagnostic codes or report/evaluator reason codes (such as `CDX-E-MCP-PATH`, `CDX-W-DERIVED-MISMATCH`, or `OBSERVED-PRESENT`); passing one exits `4` and directs you to [Troubleshooting](troubleshooting.md#4-reason-codes-in-reports-and-matrices).
 
 ## Synopsis
 
@@ -42,7 +43,7 @@ whose name is itself a well-formed code, write it with `./`, for example
   looked up. If there is no `code`, the text is searched as raw text.
 - Otherwise the text is searched for a whole word equal to a catalog code,
   then for one of the catalog's literal signal phrases (see
-  [error-catalog.md](error-catalog.md)). The output then adds a line
+  [Contributor error catalog notes](error-catalog.md)). The output then adds a line
   `matched by: code` or `matched by: signal`.
 
 ## Output

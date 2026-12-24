@@ -8,7 +8,7 @@ server offers, its annotations and its input arguments. You need a `cdx`
 build. Reading this page does not contact a ledger or a network.
 
 A policy file (`cdx mcp --policy FILE`) can only narrow this list; see
-[mcp.md](../mcp.md) for the policy file, the results of each tool, the
+[MCP server reference](../mcp.md) for the policy file, the results of each tool, the
 tool error codes and the security model.
 
 ## Tools

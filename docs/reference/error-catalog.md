@@ -7,7 +7,7 @@ ledger error and wants every entry of the error catalog built into
 `cdx`, with all of its fields, on one page. You need nothing but a text
 editor. Reading this page does not contact a ledger or a network.
 
-See [error-catalog.md](../error-catalog.md) for what the catalog is for,
+See [Contributor error catalog notes](../error-catalog.md) for what the catalog is for,
 the rules of its file and how `cdx explain` uses it.
 
 ## Entries

@@ -1,10 +1,10 @@
 # Tutorial 2: Catch a privacy leak
 
-**Who this is for / You will need.** You have finished [Tutorial 1](01-first-privacy-scenario.md) and want to see a privacy check fail when the model leaks. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), `cdx` on Linux x86-64 (for example the [v0.1.3 release binary](../installation.md#install-from-the-v013-release), on your `PATH`), and a checkout of `canton-dx`, because the vault example is in the repository and not in the release archive. The repository is public, so the clone needs no GitHub account:
+**Who this is for / You will need.** You have finished [Tutorial 1](01-first-privacy-scenario.md) and want to see a privacy check fail when the model leaks. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), `cdx` on Linux x86-64 (for example the [v0.2.0 release binary](../installation.md#install-from-the-v020-release), on your `PATH`), and a checkout of `canton-dx`, because the vault example is in the repository and not in the release archive. The repository is public, so the clone needs no GitHub account:
 
     git clone https://github.com/spinnaker-wind/canton-dx.git
     cd canton-dx
-    git checkout v0.1.3
+    git checkout v0.2.0
 
 Start in the root of that checkout, with `cdx` on your `PATH`.
 
@@ -96,7 +96,18 @@ cdx test --report out/mutant.json scenarios/main.scenario.yaml
 echo "exit $?"
 ```
 
-The run exits `1`, and the report shows why:
+The run exits `1` and prints:
+
+```text
+cdx: test: step "create-market": pass
+cdx: test: step "deposit": pass
+cdx: test: step "borrow": pass
+cdx: test: step "repay": pass
+cdx: test: 4 step(s): 4 pass, 0 fail, 0 inconclusive, 0 skipped
+exit 1
+```
+
+And the report shows why:
 
 - `echo "exit $?"` prints exactly `1`.
 - In `out/mutant.json`, the one failing assertion is `invariants[1].never`, with reason `OBSERVED-PRESENT`: the funder's read contained a `BorrowPosition` create.
@@ -140,7 +151,23 @@ cdx test scenarios/divulgence-never-twin.scenario.yaml
 echo "exit $?"
 ```
 
-`scenarios/divulgence.scenario.yaml` exits `0` with both steps passing: it expects the funder to see the nested position, and the funder does. Its twin, `scenarios/divulgence-never-twin.scenario.yaml`, asserts the opposite and exits exactly `1`, failing only on `invariants[0].never` with `OBSERVED-PRESENT`.
+`scenarios/divulgence.scenario.yaml` exits `0` with both steps passing: it expects the funder to see the nested position, and the funder does:
+
+```text
+cdx: test: step "create-consuming-market": pass
+cdx: test: step "consuming-borrow": pass
+cdx: test: 2 step(s): 2 pass, 0 fail, 0 inconclusive, 0 skipped
+exit 0
+```
+
+Its twin, `scenarios/divulgence-never-twin.scenario.yaml`, asserts the opposite and exits `1`, failing only on `invariants[0].never` with `OBSERVED-PRESENT`:
+
+```text
+cdx: test: step "create-consuming-market": pass
+cdx: test: step "consuming-borrow": pass
+cdx: test: 2 step(s): 2 pass, 0 fail, 0 inconclusive, 0 skipped
+exit 1
+```
 
 Notice that nothing in the model gained an observer here. The leak comes from a consuming choice, which is exactly why `Market.Borrow` in the main model is non-consuming. The [example README](../../examples/vault-starter-privacy/README.md) explains the case in more detail.
 

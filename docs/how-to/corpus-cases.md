@@ -135,7 +135,7 @@ The test:
 ### 4. Write the case README
 
 Put it in `corpus/$CASE/README.md`. Use
-[`corpus/c01-create-observers/README.md`](../../corpus/c01-create-observers/README.md)
+[C-01: Create with observers](../../corpus/c01-create-observers/README.md)
 as the model. It has, in order:
 
 1. a title, `# Corpus C-NN: <name>`;
@@ -176,7 +176,7 @@ as the model.
 
 The loader accepts only these keys. It refuses everything else, including
 `users`, `secrets` and a step's `user`, as unknown keys. It also reads `expect`
-and `invariants` (see [scenario-format.md](../scenario-format.md)).
+and `invariants` (see [Scenario file format](../scenario-format.md)).
 `cdx test` evaluates them, and every corpus case carries the `expect` blocks
 for its privacy oracle. Each
 evaluated assertion is one more entry in the golden's `assertions` list, after

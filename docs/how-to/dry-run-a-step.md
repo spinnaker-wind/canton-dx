@@ -2,7 +2,7 @@
 
 **Who this is for / You will need.** A Daml developer who wants to see
 what one step of a scenario would do on the ledger before it is
-committed. You need `cdx` (for example from the [v0.1.3 release](../installation.md#install-from-the-v013-release)), a Daml project with a scenario file,
+committed. You need `cdx` (for example from the [v0.2.0 release](../installation.md#install-from-the-v020-release)), a Daml project with a scenario file,
 and the pinned dpm 1.1.3, Daml SDK 3.7.4 and JDK 21, the same
 prerequisites as `cdx test` (see the [quickstart](../quickstart.md)).
 
@@ -10,7 +10,7 @@ prerequisites as `cdx test` (see the [quickstart](../quickstart.md)).
 the parties whose authority its root action needs, and the participant's
 cost estimation, without committing that step.
 
-The examples below use corpus case C-02, which is in the repository and not in the release archive. Get a clone first (`git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.1.3`), with `cdx` on your `PATH`. The full reference is [cdx-dry-run.md](../cdx-dry-run.md).
+The examples below use corpus case C-02, which is in the repository and not in the release archive. Get a clone first (`git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.2.0`), with `cdx` on your `PATH`. The full reference is [cdx dry-run reference](../cdx-dry-run.md).
 
 ## 1. Pick the step
 
@@ -56,12 +56,13 @@ fresh sandboxes give identical `normalized` JSON.
 
 ## 4. Prepare one command without a scenario
 
-The ad-hoc form prepares one create or one exercise in a project. The
+The ad-hoc form prepares one create or one exercise against a compiled DAR.
+For example, if you scaffolded a `basic` project named `app` (`cdx new --template basic app`, `cd app`) and built it with `dpm build`, `dpm` writes `.daml/dist/app-0.0.1.dar` (named from `name: app` and `version: 0.0.1` in `daml.yaml`). The
 parties named by `--act-as` and `--party` are allocated, and in `--args` a
 string `"$Name"` is replaced by the ledger id of party Name:
 
 ```sh illustrative
-cdx dry-run --dar .daml/dist/app-0.1.0.dar --act-as Alice --party Bob --create '#app:Main:Note' --args '{"owner":"$Alice","reader":"$Bob"}'
+cdx dry-run --dar .daml/dist/app-0.0.1.dar --act-as Alice --party Bob --create '#app:Main:Note' --args '{"owner":"$Alice","reader":"$Bob","label":"hi"}'
 ```
 
 On a fresh sandbox no contract exists yet, so an ad-hoc `--exercise`
@@ -80,12 +81,12 @@ created, use the scenario form.
 
 | You see | Cause and fix |
 |---|---|
-| exit 4 | Invalid input, found before the sandbox boots: a bad flag or value, an unknown `--step`, or a refused `--args` file. Also a Daml build failure or a setup step that failed. Check the input rules in [cdx-dry-run.md](../cdx-dry-run.md). |
+| exit 4 | Invalid input, found before the sandbox boots: a bad flag or value, an unknown `--step`, or a refused `--args` file. Also a Daml build failure or a setup step that failed. Check the input rules in [cdx dry-run reference](../cdx-dry-run.md). |
 | exit 2 | An environment problem: dpm missing or the wrong version, the sandbox failed or did not stop cleanly, or the ledger end changed across the prepare call. |
 | exit 3 | The participant rejected the command and `--expect-success` was given. The output names the rejection code. Look it up in the [error catalog reference](../reference/error-catalog.md); `cdx explain` knows only the 10 codes listed there, and reports any other code, such as `COMMAND_PREPROCESSING_FAILED`, as unknown. |
 
 ## Related
 
-- [cdx-dry-run.md](../cdx-dry-run.md): the reference for `cdx dry-run`
-- [scenario-format.md](../scenario-format.md): the scenario file format
-- [quickstart.md](../quickstart.md): install the prerequisites and run `cdx test`
+- [cdx dry-run reference](../cdx-dry-run.md): the reference for `cdx dry-run`
+- [Scenario file format](../scenario-format.md): the scenario file format
+- [Quickstart](../quickstart.md): install the prerequisites and run `cdx test`

@@ -22,13 +22,13 @@ request or schedule starts it.
 1. It checks out the repository without keeping credentials.
 2. It checks the version input. The version must look like `0.1.0` or
    `0.1.0-rc.1` and must not contain `..`. The maintainer types the
-   version to build, for example `0.1.3`; the workflow form offers
+   version to build, for example `0.2.0`; the workflow form offers
    `0.1.0` as its default value, so it must be changed to the version
    being built. When `tooling/release-dry-run.sh` is run locally without
    `--version`, it uses `0.0.0-dryrun`.
 
    Every release archive must be built with the exact Go version pinned in
-   `tooling/versions.env` (Go 1.27.5 for v0.1.3). The workflow installs that
+   `tooling/versions.env` (Go 1.27.5 for v0.2.0). The workflow installs that
    pinned toolchain, and `release-dry-run.sh` checks the first line of
    `go version -m` of each built binary against `GO_VERSION`. It fails, and
    writes no release files, if a binary was built with any other Go version.
@@ -88,7 +88,7 @@ the checksum check, unpacking an archive, and reading an SBOM. With a
 checkout of this repository, maintainers can also run the full
 `--verify-dir` check.
 
-The release files are not signed. To install the current release, see [Install from the v0.1.3 release](../installation.md#install-from-the-v013-release).
+The release files are not signed. To install the current release, see [Install from the v0.2.0 release](../installation.md#install-from-the-v020-release).
 
 ## Related
 

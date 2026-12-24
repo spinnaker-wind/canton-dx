@@ -1,8 +1,8 @@
-# Corpus C-02: Consuming vs Non-Consuming Exercise with Choice Observer
+# C-02: Choice observers
 
 Models `Watchable` on Daml SDK `3.7.4` (`--target=2.3`) to contrast consuming and non-consuming exercise visibility. The key Canton rule demonstrated here: **a contract observer is not informed of a non-consuming exercise** on that contract — only the actor and explicit choice observers see it. By contrast, a consuming exercise archives the contract, so contract observers are informed.
 
-The files of this case are in [`corpus/c02-choice-observers`](https://github.com/spinnaker-wind/canton-dx/tree/v0.1.3/corpus/c02-choice-observers) in the repository: the scenario [`c02-choice-observers.scenario.yaml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.3/corpus/c02-choice-observers/c02-choice-observers.scenario.yaml), its normalized golden [`c02-choice-observers.normalized.golden.json`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.3/corpus/c02-choice-observers/c02-choice-observers.normalized.golden.json), the model [`daml/C02.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.3/corpus/c02-choice-observers/daml/C02.daml), and the Daml Script test [`daml/C02Test.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.3/corpus/c02-choice-observers/daml/C02Test.daml).
+The files of this case are in [`corpus/c02-choice-observers`](https://github.com/spinnaker-wind/canton-dx/tree/v0.2.0/corpus/c02-choice-observers) in the repository: the scenario [`c02-choice-observers.scenario.yaml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.2.0/corpus/c02-choice-observers/c02-choice-observers.scenario.yaml), its normalized golden [`c02-choice-observers.normalized.golden.json`](https://github.com/spinnaker-wind/canton-dx/blob/v0.2.0/corpus/c02-choice-observers/c02-choice-observers.normalized.golden.json), the model [`daml/C02.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.2.0/corpus/c02-choice-observers/daml/C02.daml), and the Daml Script test [`daml/C02Test.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.2.0/corpus/c02-choice-observers/daml/C02Test.daml).
 
 ## The model
 

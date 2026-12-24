@@ -92,10 +92,10 @@ var llmsSkip = []struct{ prefix, why string }{
 // llmsRootNotes are the descriptions of the root Markdown pages that
 // llms.txt lists, because docs/README.md does not index root files.
 var llmsRootNotes = map[string]string{
-	"README.md":                             "Project status, the build, the commands that exist, and the documentation list.",
+	"README.md":                             "Homepage: overview of canton-dx, Quickstart and Install entry points, the two-minute tour, a before-and-after leak-catch example, and links to tutorials, how-to guides, reference pages, and the glossary.",
 	"CONTRIBUTING.md":                       "How to contribute, including the Developer Certificate of Origin sign-off.",
 	"SECURITY.md":                           "How to report a security vulnerability privately.",
-	"CHANGELOG.md":                          "Notable changes across releases. Install from the v0.1.3 release.",
+	"CHANGELOG.md":                          "Notable changes across releases. Install from the v0.2.0 release.",
 	"corpus/README.md":                      "Conformance corpus: nine Daml privacy scenarios covering observers, nested creates, fetches, divulgence, multi-actAs, propose-accept, mutation leaks, and observer rights.",
 	"corpus/c01-create-observers/README.md": "Signatory and contract observer see a created contract; an outsider does not.",
 	"corpus/c02-choice-observers/README.md": "A contract observer is not informed of a non-consuming exercise, only of a consuming archival.",
@@ -241,7 +241,7 @@ func generateLLMSTxt(root string) (string, error) {
 	b.WriteString("# canton-dx\n\n")
 	b.WriteString("<!-- Generated file. Do not edit by hand. -->\n\n")
 	b.WriteString("> cdx is a developer toolkit command-line interface for Daml and Canton projects.\n")
-	b.WriteString("> It is pre-alpha: nothing is stable or supported yet. The current release is v0.1.3.\n\n")
+	b.WriteString("> It is pre-alpha: nothing is stable or supported yet. The current release is v0.2.0.\n\n")
 	b.WriteString("Links are absolute URLs of the documentation site, " + llmsSiteBase + ",\n")
 	b.WriteString("so they work from this file in the repository and from the copy published at\n")
 	b.WriteString(llmsSiteBase + "llms.txt. To install cdx, see " + llmsSiteURL("docs/installation.md") + ".\n")
@@ -265,7 +265,7 @@ func generateLLMSTxt(root string) (string, error) {
 				desc, ok = llmsRootNotes[rel]
 			}
 			if !ok && rel == "docs/README.md" {
-				desc, ok = "Index of every file under docs/.", true
+				desc, ok = "Documentation index: entry points for users, operators, and contributors.", true
 			}
 			if !ok {
 				return "", fmt.Errorf("llms.txt generator: %s has no row in the docs/README.md index", rel)

@@ -6,7 +6,7 @@ MCP tool result) and wants to know what it does and does not prove.
 Reading this page needs nothing installed and contacts no ledger or
 network.
 
-`cdx` is pre-alpha. The current release is `v0.1.3`, and nothing
+`cdx` is pre-alpha. The current release is `v0.2.0`, and nothing
 here is stable or supported yet. This page collects the limits that the other
 pages state one by one, so that a result is not read as more than it is.
 
@@ -46,11 +46,11 @@ Daml SDK. It is a regression test for the Daml model.
 
 | Command | Limit |
 |---|---|
-| `cdx matrix` | An inconclusive cell is never shown as `not visible`. The scenario's `expect` blocks are not evaluated; use `cdx test` for them. See [cdx-matrix.md](cdx-matrix.md). |
-| `cdx dry-run` | It prepares one command and never executes, submits or signs it. The prepared-transaction hash is reported, not verified ("decoded, hash not verified"). It talks only to its own local sandbox. See [cdx-dry-run.md](cdx-dry-run.md). |
-| `cdx explain` | It prints catalog text for the codes in its built-in catalog. An unknown code is reported as unknown, and remote lookup is not supported. See [cdx-explain.md](cdx-explain.md). |
-| `cdx mcp` | It is read-only: no tool writes a file, runs a program or connects to a network. The kernel confinement applies on Linux/amd64; other Linux architectures refuse to start, and macOS and Windows run without that filter. See [mcp.md](mcp.md#confinement). |
-| `cdx new` | It writes files only and never runs `git` or any other program. It does not build or test the project it writes. See [cdx-new.md](cdx-new.md). |
+| `cdx matrix` | An inconclusive cell is never shown as `not visible`. The scenario's `expect` blocks are not evaluated; use `cdx test` for them. See [cdx matrix reference](cdx-matrix.md). |
+| `cdx dry-run` | It prepares one command and never executes, submits or signs it. The prepared-transaction hash is reported, not verified ("decoded, hash not verified"). It talks only to its own local sandbox. See [cdx dry-run reference](cdx-dry-run.md). |
+| `cdx explain` | It prints catalog text for the codes in its built-in catalog. An unknown code is reported as unknown, and remote lookup is not supported. See [cdx explain reference](cdx-explain.md). |
+| `cdx mcp` | It is read-only: no tool writes a file, runs a program or connects to a network. The kernel confinement applies on Linux/amd64; other Linux architectures refuse to start, and macOS and Windows run without that filter. See [MCP server confinement](mcp.md#confinement). |
+| `cdx new` | It writes files only and never runs `git` or any other program. It does not build or test the project it writes. See [cdx new reference](cdx-new.md). |
 
 ## Platforms
 
@@ -58,16 +58,16 @@ Only Linux runs `cdx test`: the sandbox lifecycle is implemented for
 Linux only, and on any other operating system it refuses to start a
 sandbox. CI builds and tests on linux/amd64 only. The release dry-run
 builds linux/amd64 and darwin/arm64 archives; the darwin/arm64 binary is
-built and checked, not run, in CI. See [distribution.md](distribution.md).
+built and checked, not run, in CI. See [Distribution and the module path](distribution.md).
 
 ## Releases and stability
 
 Nothing is published, tagged or uploaded by this repository's release
-dry-run, which writes local archives only. The current release is `v0.1.3` on GitHub, and interfaces may still change without notice. See
-[distribution.md](distribution.md).
+dry-run, which writes local archives only. The current release is `v0.2.0` on GitHub, and interfaces may still change without notice. See
+[Distribution and the module path](distribution.md).
 
 ## Related
 
-- [quickstart.md](quickstart.md): run `cdx test` and compare with the golden
-- [reference/cli.md](reference/cli.md): every command, flag and exit code
-- [README.md](../README.md): project status and documentation index
+- [Quickstart](quickstart.md): run `cdx test` and compare with the golden
+- [CLI reference](reference/cli.md): every command, flag and exit code
+- [canton-dx overview](../README.md): project status and documentation index

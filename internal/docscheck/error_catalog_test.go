@@ -97,7 +97,7 @@ func renderErrorCatalog(entries []errcatalog.Entry) string {
 	b.WriteString("`cdx`, with all of its fields, on one page. You need nothing but a text\n")
 	b.WriteString("editor. Reading this page does not contact a ledger or a network.\n\n")
 	// Maintainer regeneration instructions live in the file comment above, not in user-facing text.
-	b.WriteString("See [error-catalog.md](../error-catalog.md) for what the catalog is for,\n")
+	b.WriteString("See [Contributor error catalog notes](../error-catalog.md) for what the catalog is for,\n")
 	b.WriteString("the rules of its file and how `cdx explain` uses it.\n\n")
 
 	fmt.Fprintf(&b, "## Entries\n\nThe catalog holds %d entries.\n\n", len(entries))

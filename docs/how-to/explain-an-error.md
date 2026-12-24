@@ -10,21 +10,15 @@ network.
 summary, likely cause and remediation steps, without pasting the error
 into a search engine.
 
-`cdx explain` looks the error up in the catalog built into `cdx`. It
+`cdx explain` looks the error up in the built-in **Canton and Daml ledger error catalog**. It
 prints catalog text only and never repeats the server's own message
-text. The full reference is [cdx-explain.md](../cdx-explain.md), and
-every catalog entry is listed in
-[reference/error-catalog.md](../reference/error-catalog.md).
+text. **Scope:** `cdx explain` covers Canton and Daml ledger error codes only — not `cdx`'s own `CDX-*` CLI/MCP diagnostic codes or report reason codes such as `OBSERVED-PRESENT` (passing one exits `4` and points to [Troubleshooting](../troubleshooting.md#4-reason-codes-in-reports-and-matrices)). The full reference is the [cdx explain reference](../cdx-explain.md), and
+every catalog entry is listed in the
+[Error catalog reference](../reference/error-catalog.md).
 
-## 1. Build `cdx`
+## 1. Install `cdx`
 
-If you installed `cdx` from the [v0.1.3 release](../installation.md#install-from-the-v013-release) and put it on your `PATH`, skip this step.
-
-From the repository root:
-
-```sh illustrative
-GOTOOLCHAIN=local go build -o cdx ./cmd/cdx
-```
+Install the prebuilt `cdx` binary from the [v0.2.0 release](../installation.md#install-from-the-v020-release) and put it on your `PATH` (no Go, JDK, or Daml SDK is needed for `cdx explain`). If you prefer to build from source, see [Build from source](../installation.md#build-from-source).
 
 ## 2. Explain a code you already have
 
@@ -74,7 +68,7 @@ When you have the error as a file, give the file instead of the code.
 The file may hold a saved JSON Ledger API error body, a bare code, or raw
 error text such as a log line, and is at most 256 KiB. The path is
 relative to the current directory; absolute paths, `..`, symbolic links
-and non-regular files are refused. To run the exact sample below, run from a clone of the repository (`git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.1.3`), which keeps sample error files under `cmd/cdx/testdata/explain/`. With your own saved error file, pass its relative path instead:
+and non-regular files are refused. To run the exact sample below, run from a clone of the repository (`git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.2.0`), which keeps sample error files under `cmd/cdx/testdata/explain/`. With your own saved error file, pass its relative path instead:
 
 ```sh
 cdx explain cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt
@@ -150,6 +144,6 @@ No catalog entry. This is not one of the 10 Canton error codes in the cdx error 
 
 ## Related
 
-- [cdx-explain.md](../cdx-explain.md): the reference for `cdx explain`
-- [error-catalog.md](../error-catalog.md): the catalog file and how to add an entry
+- [cdx explain reference](../cdx-explain.md): the reference for `cdx explain`
+- [Contributor error catalog notes](../error-catalog.md): the catalog file and how to add an entry
 - [How to start a Daml project with `cdx new`](new-project.md)

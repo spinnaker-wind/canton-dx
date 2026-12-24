@@ -71,7 +71,7 @@ The write probe is a `POST` to `actions/runs/0/cancel`. Run id 0 never exists, s
 
 ## 8. Live prepare check (`./ci.sh prepare-spike` and `./ci.sh prepare-spike-selftest`)
 
-This check (invoked as `./ci.sh prepare-spike`) verifies that the JSON Ledger API endpoint `POST /v2/interactive-submission/prepare` interprets commands for ordinary local parties on the pinned sandbox (dpm 1.1.3, Daml SDK 3.7.4) and leaves the ledger unchanged. It runs as the last step of the `sdk` job, after the scaffold check.
+This check (invoked as `./ci.sh prepare-spike` — the command keeps its original `prepare-spike` name for CI workflow stability even though the check is now a permanent CI gate) verifies that the JSON Ledger API endpoint `POST /v2/interactive-submission/prepare` interprets commands for ordinary local parties on the pinned sandbox (dpm 1.1.3, Daml SDK 3.7.4) and leaves the ledger unchanged. It runs as the last step of the `sdk` job, after the scaffold check.
 
 How it works:
 
@@ -92,7 +92,7 @@ Exit codes of the script: 0 every assertion held; 1 a safety rule or an asserted
 
 ## 9. Dry-run check (`./ci.sh dry-run-check` and `./ci.sh dry-run-selftest`)
 
-`cdx dry-run` ([cdx-dry-run.md](cdx-dry-run.md)) prepares one command on a throw-away sandbox. Its Go tests use fake ledgers and the real prepare answers captured from SDK 3.7.4; they cannot prove that the real participant accepts the request cdx builds, that the default user `cdx` may prepare on the authorization-off sandbox, that the ledger end really stays put, or that two real runs give the same normalized tree. `dry-run-check` proves those four things live. It runs in the existing `sdk` job of `ci.yml` (no new job, no new permission, no new network access, no token), as the step after the live prepare check, and it inherits the job's JDK advisory flag (`-XX:-UseBASE64Intrinsics`, set through `JAVA_TOOL_OPTIONS`).
+`cdx dry-run` ([cdx dry-run reference](cdx-dry-run.md)) prepares one command on a throw-away sandbox. Its Go tests use fake ledgers and the real prepare answers captured from SDK 3.7.4; they cannot prove that the real participant accepts the request cdx builds, that the default user `cdx` may prepare on the authorization-off sandbox, that the ledger end really stays put, or that two real runs give the same normalized tree. `dry-run-check` proves those four things live. It runs in the existing `sdk` job of `ci.yml` (no new job, no new permission, no new network access, no token), as the step after the live prepare check, and it inherits the job's JDK advisory flag (`-XX:-UseBASE64Intrinsics`, set through `JAVA_TOOL_OPTIONS`).
 
 What it does, in one fresh directory made with `mktemp -d` (removed by an `EXIT` trap; the step fails if the directory is still there):
 
@@ -100,7 +100,7 @@ What it does, in one fresh directory made with `mktemp -d` (removed by an `EXIT`
 2. **Per-document assertions.** Each JSON document must have schema `cdx-dry-run/v0`, outcome `interpretable`, a non-empty tree, a 64-hex prepared-transaction hash, exactly the required authorizers above (in the full and the normalized view), a **non-empty `costEstimation` object** (presence and shape only, never a value), and **`ledgerEnd.before` equal to `ledgerEnd.after`**: the ledger end is unchanged across the prepare. The normalized view must hold no ledger party id (no string containing `::`) and no raw contract id.
 3. **Two-run normalized equality.** The `normalized` objects of run 1 and run 2 must be equal as canonical JSON (sorted keys). Party ids, contract ids, the hash, offsets and cost are not in that view, so any difference is a real difference in the interpreted tree.
 4. **One real rejection.** An ad-hoc `cdx dry-run --exercise 00<32 x 0x11> --choice Archive` of a non-suffixed V1 contract id must be answered with a rejection: code `COMMAND_PREPROCESSING_FAILED`, HTTP 400, tree absent, ledger end unchanged. It matches the `interp-fail-contract-not-found` fixture, now through the real cdx path.
-5. **Orphan check.** After the runs, `orphan-check` fails the step if any `dpm`, `canton` or `java` process exists that was not there when the step started. This is the repository-level orphan check that [cdx-dry-run.md](cdx-dry-run.md) refers to.
+5. **Orphan check.** After the runs, `orphan-check` fails the step if any `dpm`, `canton` or `java` process exists that was not there when the step started. This is the repository-level orphan check that [cdx dry-run reference](cdx-dry-run.md) refers to.
 6. **Failing twin, in the live step.** Using the real documents of the first target, the step plants six faults and requires each to be refused: a ledger end that moved (`after = before + 1`), a wrong outcome, a ledger party id in the normalized view, a missing `costEstimation`, an empty `costEstimation`, and (for equality) an extra authorizer. If any planted copy is accepted, the check could not fail, and the step fails.
 
 `DPM_AUTO_INSTALL` is forced to `false`, the pinned dpm is used through `CDX_DPM`, and `JAVA_TOOL_OPTIONS` is only read: the step fails closed if it lacks `-XX:-UseBASE64Intrinsics`. It takes five sandbox boots (two targets twice, one ad-hoc rejection), and its step timeout is 25 minutes.

@@ -1,6 +1,6 @@
 # Cookbook
 
-The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives the command or YAML to use, the result to expect, and the one caveat that matters, so you can find an answer without reading a whole guide. Recipes that run a scenario need `cdx` on Linux x86-64 (for example the [v0.1.3 release binary](installation.md#install-from-the-v013-release)) and the pinned tools from the [installation guide](installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21). Several recipes use the `corpus/` and `examples/` directories, which are in the repository and not in the release archive. Unless a recipe says otherwise, the commands assume you are in the root of a checkout of the repository, and that `cdx` is on your `PATH`, whether you installed the release binary or built it from source. The repository is public, so the clone needs no GitHub account: `git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.1.3`.
+The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives the command or YAML to use, the result to expect, and the one caveat that matters, so you can find an answer without reading a whole guide. Recipes that run a scenario need `cdx` on Linux x86-64 (for example the [v0.2.0 release binary](installation.md#install-from-the-v020-release)) and the pinned tools from the [installation guide](installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21). Several recipes use the `corpus/` and `examples/` directories, which are in the repository and not in the release archive. Unless a recipe says otherwise, the commands assume you are in the root of a checkout of the repository, and that `cdx` is on your `PATH`, whether you installed the release binary or built it from source. The repository is public, so the clone needs no GitHub account: `git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.2.0`.
 
 ## Contents
 
@@ -15,7 +15,7 @@ The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives
 
 ### Build `cdx` and print the version
 
-If you installed `cdx` from the [v0.1.3 release](installation.md#install-from-the-v013-release), skip the build: `cdx version` prints `cdx 0.1.3 (sdk pin 3.7.4, dpm pin 1.1.3)`, and the JSON output shows `"0.1.3"`. To build from source, go to the repository root and run:
+If you installed `cdx` from the [v0.2.0 release](installation.md#install-from-the-v020-release), skip the build: `cdx version` prints `cdx 0.2.0 (sdk pin 3.7.4, dpm pin 1.1.3)`, and the JSON output shows `"0.2.0"`. To build from source, go to the repository root and run:
 
 ```sh illustrative
 GOTOOLCHAIN=local go build -o cdx ./cmd/cdx
@@ -271,11 +271,11 @@ If an earlier step fails, the dry-run stops with exit `4` (exit `2` when the led
 
 ### Prepare one command without a scenario
 
-The ad-hoc form prepares one command against a built project. From a built project whose package is named `app`:
+The ad-hoc form prepares one command against a built project. From a built `basic` template project named `app` (`cdx new --template basic app && cd app && dpm build`, which writes `.daml/dist/app-0.0.1.dar`):
 
 ```sh illustrative
-cdx dry-run --dar .daml/dist/app-0.1.0.dar --act-as Alice --party Bob \
-  --create '#app:Main:Note' --args '{"owner":"$Alice","reader":"$Bob"}'
+cdx dry-run --dar .daml/dist/app-0.0.1.dar --act-as Alice --party Bob \
+  --create '#app:Main:Note' --args '{"owner":"$Alice","reader":"$Bob","label":"hi"}'
 ```
 
 In `--args`, a string `"$Name"` is replaced by the ledger id of party `Name`. On a fresh sandbox no contract exists, so an ad-hoc `--exercise` normally gets a rejection, which is still an answer and exits `0`. With `--expect-success`, a rejection exits `3` instead.

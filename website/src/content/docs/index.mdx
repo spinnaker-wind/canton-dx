@@ -1,6 +1,6 @@
 ---
 title: Local privacy testing for Daml and Canton
-description: Catch Daml privacy bugs before your contracts ship.
+description: Catch Daml privacy bugs before your contracts ship with canton-dx, a pre-alpha local privacy test runner for Daml and Canton.
 template: splash
 editUrl: false
 prev: false
@@ -17,14 +17,17 @@ import LeakCatchDiagram from '../../components/LeakCatchDiagram.astro';
       An open-source, pre-alpha local privacy test runner for Daml and Canton developers. <code>canton-dx</code> turns your privacy expectations into YAML scenarios that fail when a party sees a contract it shouldn't.
     </p>
     <div class="cdx-hero-actions">
-      <a class="cdx-btn cdx-btn-primary" href="/canton-dx/docs/tutorials/02-catch-a-privacy-leak/">
-        Catch a privacy leak
+      <a class="cdx-btn cdx-btn-primary" href="/canton-dx/docs/quickstart/">
+        Run the Quickstart
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M3.5 8h9m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </a>
+      <a class="cdx-btn cdx-btn-secondary" href="/canton-dx/docs/installation/">
+        Install cdx
+      </a>
       <a class="cdx-btn cdx-btn-secondary" href="/canton-dx/docs/tour/">
-        Take the two-minute tour
+        Two-minute tour
       </a>
     </div>
   </section>
@@ -51,7 +54,7 @@ steps:
       visible:     { Bob: ["C11:Guarded"] }
       not_visible: { Carol: ["C11:Guarded"] }`}</code></pre>
       <p style="margin-top:1rem;">
-        In the before-and-after matrix below, the <code>C11:Guarded</code> row tracks a guarded Daml contract template: Carol is <code>not visible</code> before and flips to <code>visible</code> after one edit adds her to the contract's watchers (<a href="/canton-dx/corpus/c11-mutation/">example case C-11</a>).
+        In the before-and-after matrix below, the <code>C11:Guarded</code> row tracks a guarded Daml contract template: Carol is <code>not visible</code> before and flips to <code>visible</code> after one edit adds her to the contract's watchers (<a href="/canton-dx/corpus/c11-mutation/">example case C-11</a>). For a full end-to-end walkthrough on a multi-step vault model, try the featured example: <a href="/canton-dx/docs/tutorials/02-catch-a-privacy-leak/">Tutorial 2: Catch a privacy leak</a>.
       </p>
     </div>
 
@@ -95,7 +98,7 @@ steps:
         </span>
         <h3>Learn the basics.</h3>
         <p>
-          New to <code>cdx</code>? Take the <a href="/canton-dx/docs/tour/">two-minute tour</a>, then <a href="/canton-dx/docs/quickstart/">install and run your first scenario</a>.
+          New to <code>cdx</code>? Take the <a href="/canton-dx/docs/tour/">two-minute tour</a>, then <a href="/canton-dx/docs/installation/">install <code>cdx</code></a> and run the <a href="/canton-dx/docs/quickstart/">Quickstart</a>.
         </p>
       </article>
 
@@ -108,7 +111,7 @@ steps:
         </span>
         <h3>Follow a tutorial.</h3>
         <p>
-          Write your own visibility checks, then <a href="/canton-dx/docs/tutorials/02-catch-a-privacy-leak/">catch a planted privacy leak</a> in the vault example.
+          Start with <a href="/canton-dx/docs/tutorials/01-first-privacy-scenario/">your first privacy scenario</a>, then <a href="/canton-dx/docs/tutorials/02-catch-a-privacy-leak/">catch a planted privacy leak</a> in the vault example.
         </p>
       </article>
 
@@ -132,7 +135,7 @@ steps:
         </span>
         <h3>Look something up.</h3>
         <p>
-          Consult the <a href="/canton-dx/docs/reference/cli/">command-line reference</a>, the <a href="/canton-dx/docs/scenario-format/">scenario format</a>, or the <a href="/canton-dx/docs/cdx-test-exit-codes/">exit codes</a>.
+          Consult the <a href="/canton-dx/docs/reference/cli/">command-line reference</a>, the <a href="/canton-dx/docs/scenario-format/">scenario format</a>, the <a href="/canton-dx/docs/cdx-test-exit-codes/">exit codes</a>, or the <a href="/canton-dx/docs/reference/glossary/">glossary</a>.
         </p>
       </article>
     </div>
@@ -154,7 +157,7 @@ steps:
     <div class="cdx-before-install-grid">
       <div class="cdx-before-install-card">
         <p>
-          Scenario runs (<code>cdx test</code>, <code>cdx matrix</code>, and <code>cdx dry-run</code>) need Linux x86-64 and a local <code>dpm sandbox</code>. To get <code>cdx</code>, <a href="/canton-dx/docs/installation/#install-from-the-v013-release">install it from the v0.1.3 release</a>. The <a href="/canton-dx/docs/installation/">installation guide</a> lists every prerequisite and platform.
+          Scenario runs (<code>cdx test</code>, <code>cdx matrix</code>, and <code>cdx dry-run</code>) need Linux x86-64 and a local <code>dpm sandbox</code>. To get <code>cdx</code>, <a href="/canton-dx/docs/installation/#install-from-the-v020-release">install it from the v0.2.0 release</a>. The <a href="/canton-dx/docs/installation/">installation guide</a> lists every prerequisite and platform.
         </p>
       </div>
       <div class="cdx-before-install-card">

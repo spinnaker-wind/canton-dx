@@ -1,19 +1,19 @@
 # vault-starter-privacy
 
-**Clone note.** This example lives in the repository (not in the release archive). Clone the repository first: `git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.1.3 && cd examples/vault-starter-privacy`.
+**Clone note.** This example lives in the repository (not in the release archive). Clone the repository first: `git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.2.0 && cd examples/vault-starter-privacy`.
 
 **Who this is for / You will need.** A Daml developer who wants to see, in a few hundred lines
 of commented Daml and three scenario files, how `cdx test` checks who can see what
 in a vault-shaped model, and how to prove that a check can fail. You need the
 pinned Daml package manager (`dpm`) 1.1.3, Daml SDK 3.7.4, a JDK 21 and `cdx`
-(see [docs/quickstart.md](../../docs/quickstart.md)). Reading this page needs
+(see [Quickstart](../../docs/quickstart.md)). Reading this page needs
 nothing installed. Nothing here contacts a network; `cdx test` runs a
 throwaway local sandbox.
 
 A **scenario file** is a YAML file that tells `cdx test` which parties exist
 and which creates and exercises to run, in order, against a local sandbox, and
 what each party must or must not see (format:
-[docs/scenario-format.md](../../docs/scenario-format.md)). A **stakeholder** is
+[Scenario file format](../../docs/scenario-format.md)). A **stakeholder** is
 a signatory (it authorizes the contract) or a contract observer (it sees the
 contract without authorizing it). An **informee** is a party the ledger
 records as seeing one event. A **witness** is an informee of a node or of any
@@ -168,5 +168,5 @@ nothing in the same situation, which is why a ledger-effects check is needed.
 
 ## Where to go next
 
-- [docs/scenario-format.md](../../docs/scenario-format.md): the scenario format and the assertion keys.
-- [docs/cdx-new.md](../../docs/cdx-new.md): the `multi-party` template this example is built from.
+- [Scenario file format](../../docs/scenario-format.md): the scenario format and the assertion keys.
+- [cdx new reference](../../docs/cdx-new.md): the `multi-party` template this example is built from.
