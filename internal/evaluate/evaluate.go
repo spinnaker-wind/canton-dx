@@ -837,7 +837,7 @@ func checkInput(in Input, cfg config) error {
 	}
 	for i, c := range in.VerifiedCases {
 		if c != caseDivulgence {
-			return bad("verified case #%d: only C-05 can be verified in v0.1.0", i)
+			return bad("verified case #%d: only C-05 can be verified", i)
 		}
 	}
 	if cfg.shape {

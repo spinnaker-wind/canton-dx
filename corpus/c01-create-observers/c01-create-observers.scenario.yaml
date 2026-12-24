@@ -2,7 +2,7 @@
 #
 # Alice (signatory) creates one ObservedNote and names Bob as its
 # contract observer. Carol is a declared outsider and does not act.
-# Assertions (expect blocks, issue #292 slice 2) are checked by cdx test;
+# Assertions (expect blocks) are checked by cdx test;
 # their expected outcomes come from docs/design/m2-test-runner-corpus.md.
 # Expected results live in the sibling normalized golden, not in this
 # file. They were written by hand, and a live run matches them byte

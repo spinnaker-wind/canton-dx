@@ -676,7 +676,11 @@ func TestDivulgenceCase(t *testing.T) {
 			path = filepath.Join(repoRoot(t), designNoteRel)
 		}
 		text := readText(t, path)
-		for _, s := range []string{"INFO-7", "OBSERVED-PRESENT", "Divulgence:DivulgedPosition"} {
+		want := []string{"OBSERVED-PRESENT", "Divulgence:DivulgedPosition"}
+		if name == designNoteRel {
+			want = append(want, "INFO-7")
+		}
+		for _, s := range want {
 			if !strings.Contains(text, s) {
 				t.Errorf("%s does not mention %s", name, s)
 			}

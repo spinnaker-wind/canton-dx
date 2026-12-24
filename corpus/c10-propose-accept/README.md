@@ -1,18 +1,26 @@
 # Corpus C-10: Propose-Accept Workflow
 
-Models `Proposal` and `Agreement` using the `Propose-Accept (Daml)` pattern on Daml SDK `3.7.4` (Daml-LF `2.3`, `--target=2.3`). A signatory authorizes creation and archival; a contract observer sees both without authorizing.
-Status: the package builds and its Daml Script test passes with the pinned dpm 1.1.3 and SDK 3.7.4 (`dpm test`, run locally); CI runs `dpm build` and `dpm test` on it in the `corpus-test` step, and runs `cdx test --golden` on it twice in the `corpus-golden` step. The scenario file and its normalized golden are in this directory.
+Models `Proposal` and `Agreement` using the standard Daml propose-accept pattern on Daml SDK `3.7.4` (`--target=2.3`): the proposer and accepter both see the proposal, its archival on `Accept`, and the resulting bilateral agreement, while an outsider sees none of them.
 
-## Expected Observed Visibility
+The files of this case are in [`corpus/c10-propose-accept`](https://github.com/spinnaker-wind/canton-dx/tree/v0.1.2/corpus/c10-propose-accept) in the repository: the scenario [`c10-propose-accept.scenario.yaml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.2/corpus/c10-propose-accept/c10-propose-accept.scenario.yaml), its normalized golden [`c10-propose-accept.normalized.golden.json`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.2/corpus/c10-propose-accept/c10-propose-accept.normalized.golden.json), the model [`daml/C10.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.2/corpus/c10-propose-accept/daml/C10.daml), and the Daml Script test [`daml/C10Test.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.2/corpus/c10-propose-accept/daml/C10Test.daml).
 
-Daml Script checks Active Contract Set (`ACS`) presence only. Informee checks (which parties the ledger records as seeing an event) on `Accept` archival and resulting creation are checked by `cdx test` with the scenario file and golden in this directory, not in Script.
+## The model
 
-| Step | Event | `alice` (proposer) | `bob` (accepter) | `carol` (outsider) | Check status |
-|---|---|---|---|---|---|
-| 1 | Create `Proposal` | Visible | Visible | Not visible | `Proposal` ACS queried for all three parties in `C10Test`; informees checked by the golden |
-| 2 | `Accept` (archives `Proposal`, creates `Agreement`) | Informed / `Proposal` absent, `Agreement` visible | Informed / `Proposal` absent, `Agreement` visible | Not informed / not visible | Post-`Accept` `Proposal` absence (`alice`, `bob`) and `Agreement` ACS (all three parties) queried in `C10Test`; exercise informees checked by the golden |
+- `Proposal` is signed by `proposer` (Alice) and observed by `accepter` (Bob).
+- Its consuming choice `Accept`, controlled by Bob, archives `Proposal` and creates `Agreement` signed by both Alice and Bob. Carol is an outsider.
 
-## Boundary and Negative Behavior
+## The scenario
 
-- **Unilateral agreement:** `alice` cannot create `Agreement` without `bob` exercising `Accept` (`submitMustFail`).
-- **Non-controller accept:** `alice` cannot exercise `Accept` on `Proposal` (`submitMustFail`).
+| Step | What happens | Expected visibility |
+|---|---|---|
+| `propose` | Alice creates `Proposal` with Bob as observer. | Alice and Bob see `C10:Proposal`; Carol does not. |
+| `accept` | Bob exercises `Accept`, archiving `Proposal` and creating `Agreement`. | Alice and Bob see the archival and `C10:Agreement`; Carol sees nothing. |
+
+The Daml Script test `C10Test` also checks that Alice cannot create `Agreement` unilaterally or exercise `Accept` on Bob's behalf.
+
+Run it from the root of a repository clone with `cdx` on your `PATH` (`cdx test` builds the Daml project itself):
+
+    cdx test --golden corpus/c10-propose-accept/c10-propose-accept.normalized.golden.json corpus/c10-propose-accept/c10-propose-accept.scenario.yaml
+    cdx matrix corpus/c10-propose-accept/c10-propose-accept.scenario.yaml
+
+See [How cdx decides visibility](../../docs/concepts/how-cdx-decides-visibility.md) and [Tutorial 1](../../docs/tutorials/01-first-privacy-scenario.md).

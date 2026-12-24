@@ -4,7 +4,6 @@
 `cdx test` does, and prints the visibility matrix: one table per step, one row per
 template (`Module:Entity`), one column per scenario party. It does not evaluate the
 scenario's `expect` blocks; use `cdx test` for those. The design note behind this command is kept with the maintainer records
-under `docs/internal/` and is not part of the user documentation.
 
 ## Cells
 
@@ -31,7 +30,7 @@ is `inconclusive (STEP-NOT-RUN)`.
 | 2 | environment: dpm, the sandbox, standard output, or a sandbox that did not stop cleanly |
 | 4 | invalid input: the command line, the scenario file, or Daml that does not compile |
 | 5 | policy denied: a reader user holds more than `CanReadAs` for its own party |
-| 6 | a cell or step is inconclusive (SPEC rule 5: inconclusive fails CI) |
+| 6 | a cell or step is inconclusive (inconclusive results always fail CI) |
 | 10 | internal error |
 
 Precedence is the same as for `cdx test`: `10 > 2 > 4 > 5 > 1 > 3 > 6 > 0`.
@@ -39,10 +38,10 @@ Precedence is the same as for `cdx test`: `10 > 2 > 4 > 5 > 1 > 3 > 6 > 0`.
 ## Example
 
 ```sh illustrative
-./cdx matrix corpus/c01-create-observers/c01-create-observers.scenario.yaml
-./cdx matrix --derived corpus/c11-mutation/c11-mutation.scenario.yaml
+cdx matrix corpus/c01-create-observers/c01-create-observers.scenario.yaml
+cdx matrix --derived corpus/c11-mutation/c11-mutation.scenario.yaml
 ```
 
 The committed outputs are `corpus/c01-create-observers/*.matrix*.golden.txt` and
-`corpus/c11-mutation/*.matrix*.golden.txt`; `./ci.sh matrix-golden` compares live runs
+From a repository clone, run `cdx matrix` on any corpus scenario to see its visibility grid.
 with them byte for byte.

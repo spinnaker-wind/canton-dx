@@ -83,13 +83,10 @@ func llmsSiteURL(rel string) string {
 // list, with the reason.
 var llmsSkip = []struct{ prefix, why string }{
 	{"docs/internal/", "internal architecture decision records, design notes and spike reports"},
-	{"docs/ci-process-hardening.md", "CI operator guide for maintainers"},
-	{"docs/upstream-watch.md", "pin watch list for maintainers"},
-	{"corpus/", "corpus case notes"},
 	{"internal/", "package notes"},
 	{"cmd/", "test data notes"},
 	{"tooling/", "CI tooling notes"},
-	{"examples/", "examples are listed through the docs/README.md index row of the example"},
+	{"website/", "generated site copy"},
 }
 
 // llmsRootNotes are the descriptions of the root Markdown pages that
@@ -98,7 +95,17 @@ var llmsRootNotes = map[string]string{
 	"README.md":       "Project status, the build, the commands that exist, and the documentation list.",
 	"CONTRIBUTING.md": "How to contribute, including the Developer Certificate of Origin sign-off.",
 	"SECURITY.md":     "How to report a security vulnerability privately.",
-	"CHANGELOG.md":    "Notable changes; the first release, v0.1.0, was published on 2026-12-23. Install from the v0.1.1 release.",
+	"CHANGELOG.md":    "Notable changes across releases. Install from the v0.1.2 release.",
+	"corpus/README.md": "Conformance corpus: nine Daml privacy scenarios covering observers, nested creates, fetches, divulgence, multi-actAs, propose-accept, mutation leaks, and observer rights.",
+	"corpus/c01-create-observers/README.md": "Signatory and contract observer see a created contract; an outsider does not.",
+	"corpus/c02-choice-observers/README.md": "A contract observer is not informed of a non-consuming exercise, only of a consuming archival.",
+	"corpus/c03-nested-create/README.md":    "Witness closure: a choice observer on the outer exercise also witnesses the nested child create.",
+	"corpus/c04-fetch-visibility/README.md": "A non-stakeholder actor fetches a disclosed contract while the target's observer is not informed.",
+	"corpus/c05-divulgence/README.md":       "Divulgence lets a party see a fetched contract, but acting on it later requires explicit disclosure.",
+	"corpus/c09-multi-actas/README.md":      "Joint authority when a single step submits with more than one actAs party.",
+	"corpus/c10-propose-accept/README.md":   "Propose-accept archival and bilateral agreement stay invisible to an outsider.",
+	"corpus/c11-mutation/README.md":         "One-line observer mutation that leaks a contract to Carol and fails cdx test.",
+	"corpus/c12-any-party-reader/README.md": "Observer-rights guard: a reader with CanReadAsAnyParty is refused with OBSERVER-RIGHTS (exit 5).",
 }
 
 // llmsSection is one section of llms.txt: its heading and the pages in it,
@@ -110,6 +117,9 @@ type llmsSection struct {
 
 // llmsSkipped reports whether rel is left out of llms.txt.
 func llmsSkipped(rel string) bool {
+	if strings.HasPrefix(rel, "corpus/") && path.Base(rel) != "README.md" {
+		return true
+	}
 	for _, s := range llmsSkip {
 		if strings.HasSuffix(s.prefix, "/") && strings.HasPrefix(rel, s.prefix) || rel == s.prefix {
 			return true
@@ -152,7 +162,7 @@ func llmsPages(root string) ([]llmsSection, error) {
 		return nil, err
 	}
 	sort.Strings(all)
-	secs := []llmsSection{{title: "Start here"}, {title: "Guides"}, {title: "How-to guides"}, {title: "Reference"}, {title: "Project"}}
+	secs := []llmsSection{{title: "Start here"}, {title: "Guides"}, {title: "How-to guides"}, {title: "Reference"}, {title: "Examples and corpus"}, {title: "Project"}}
 	var other []string
 	for _, rel := range all {
 		switch {
@@ -162,9 +172,11 @@ func llmsPages(root string) ([]llmsSection, error) {
 			secs[2].pages = append(secs[2].pages, rel)
 		case strings.HasPrefix(rel, "docs/reference/"):
 			secs[3].pages = append(secs[3].pages, rel)
+		case strings.HasPrefix(rel, "examples/") || strings.HasPrefix(rel, "corpus/"):
+			secs[4].pages = append(secs[4].pages, rel)
 		case !strings.Contains(rel, "/"):
 			if _, ok := llmsRootNotes[rel]; ok {
-				secs[4].pages = append(secs[4].pages, rel)
+				secs[5].pages = append(secs[5].pages, rel)
 			} else {
 				other = append(other, rel)
 			}
@@ -229,12 +241,7 @@ func generateLLMSTxt(root string) (string, error) {
 	b.WriteString("# canton-dx\n\n")
 	b.WriteString("<!-- Generated file. Do not edit by hand. See the note below. -->\n\n")
 	b.WriteString("> cdx is a developer toolkit command-line interface for Daml and Canton projects.\n")
-	b.WriteString("> It is pre-alpha: nothing is stable or supported yet. The current release is v0.1.1.\n\n")
-	b.WriteString("This file is **generated** by `TestLLMSTxtNoDrift` in `internal/docscheck/llms_txt_test.go`\n")
-	b.WriteString("from the Markdown pages of this tree and the descriptions in the `docs/README.md` index.\n")
-	b.WriteString("It is generated, so edits made here are overwritten. The test regenerates it in memory and fails when\n")
-	b.WriteString("the committed file differs. After adding, removing or retitling a page, regenerate it with\n")
-	b.WriteString("`CDX_UPDATE_LLMS_TXT=1 go test ./internal/docscheck -run TestLLMSTxtNoDrift` and commit the result.\n\n")
+	b.WriteString("> It is pre-alpha: nothing is stable or supported yet. The current release is v0.1.2.\n\n")
 	b.WriteString("Links are absolute URLs of the documentation site, " + llmsSiteBase + ",\n")
 	b.WriteString("so they work from this file in the repository and from the copy published at\n")
 	b.WriteString(llmsSiteBase + "llms.txt. To install cdx, see " + llmsSiteURL("docs/installation.md") + ".\n")

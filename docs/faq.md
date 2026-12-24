@@ -4,21 +4,21 @@ Short answers to common questions about `canton-dx` and the `cdx` command, each 
 
 ## How do I install `cdx`?
 
-Follow the [installation guide](installation.md). It installs the pinned toolchain (Go 1.27.5, dpm 1.1.3, Daml SDK 3.7.4, and JDK 21) on Linux x86-64 and builds the standalone `cdx` binary from source with `GOTOOLCHAIN=local go build -o cdx ./cmd/cdx`. The [quickstart](quickstart.md) then runs your first scenario.
+Follow the [installation guide](installation.md#install-from-the-v012-release) to download the prebuilt `v0.1.2` release binary (no Go required), or build from source if you prefer. For `cdx test`, `cdx matrix`, and `cdx dry-run`, also install the pinned JDK 21, `dpm` 1.1.3, and Daml SDK 3.7.4 on Linux x86-64. The [quickstart](quickstart.md) then runs your first scenario.
 
 To check a release archive, compare it with `SHA256SUMS`, as [Verifying release archives](distribution.md#verifying-release-archives) describes.
 
 ## Can I install `cdx` with `go install`?
 
-No. `go install github.com/spinnaker-wind/canton-dx/cmd/cdx@<version>` is not a supported install path for v0.1.0. Build `cdx` from source as the [installation guide](installation.md) shows. See [The module path](distribution.md#the-module-path).
+No. `go install github.com/spinnaker-wind/canton-dx/cmd/cdx@<version>` is not a supported install path. Download the prebuilt archive from the [v0.1.2 release](installation.md#install-from-the-v012-release) or build from source as the [installation guide](installation.md) shows. See [The module path](distribution.md#the-module-path).
 
 ## Can I run `cdx` as `dpm cdx`?
 
-Not in this release. The name `cdx` was chosen so that it can later work as a `dpm` plugin, invoked as `dpm cdx`, but that packaging is not verified for v0.1.0. Use the standalone `cdx` binary. See [About canton-dx](about.md).
+Not in this release. The name `cdx` was chosen so that it can later work as a `dpm` plugin, invoked as `dpm cdx`, but that packaging is not available yet. Use the standalone `cdx` binary. See [About canton-dx](about.md).
 
 ## Does `cdx` run on macOS or Windows?
 
-Running scenarios needs Linux x86-64 (`linux/amd64`). `cdx test`, `cdx matrix`, and `cdx dry-run` start a local `dpm sandbox`, and the sandbox lifecycle is implemented for Linux only. On macOS Apple Silicon you can build `cdx` and use `cdx new`, `cdx explain`, `cdx mcp`, and `cdx version`, but not the sandbox-backed commands; use a Linux x86-64 virtual machine or container for those. On Windows, use WSL 2 with a Linux x86-64 distribution. See [Platform compatibility](installation.md#platform-compatibility).
+Running scenarios needs Linux x86-64 (`linux/amd64`). `cdx test`, `cdx matrix`, and `cdx dry-run` start a local `dpm sandbox`, and the sandbox lifecycle is implemented for Linux only. On macOS Apple Silicon you can download the prebuilt `darwin_arm64` binary from the [v0.1.2 release](installation.md#install-from-the-v012-release) (or build from source) to run `cdx new`, `cdx explain`, `cdx mcp`, and `cdx version`, but not the sandbox-backed commands; use a Linux x86-64 virtual machine or container for those. On Windows, use WSL 2 with a Linux x86-64 distribution. See [Platform compatibility](installation.md#platform-compatibility).
 
 ## What does a passing run prove?
 

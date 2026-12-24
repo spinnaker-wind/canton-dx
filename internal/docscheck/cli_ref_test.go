@@ -340,15 +340,7 @@ func renderCLI(m *cliModel) string {
 	b.WriteString("page that lists every command, its usage, its flags and the exit codes.\n")
 	b.WriteString("You need a `cdx` build. Reading this page does not contact a ledger or a\n")
 	b.WriteString("network.\n\n")
-	b.WriteString("This page is **generated** from the `cdx` binary built from this tree:\n")
-	b.WriteString("from the output of `cdx help` (the command list and the exit-code table)\n")
-	b.WriteString("and of `cdx help <command>` for every command (the same text as\n")
-	b.WriteString("`cdx <command> --help`). It is generated, so edits made here are overwritten. The test\n")
-	b.WriteString("`TestCLIReferenceNoDrift` in `internal/docscheck/cli_ref_test.go`\n")
-	b.WriteString("regenerates it in memory and fails when the committed page differs. After\n")
-	b.WriteString("a deliberate change to the CLI help, regenerate it with\n")
-	b.WriteString("`CDX_UPDATE_CLI_REF=1 go test ./internal/docscheck -run TestCLIReferenceNoDrift`\n")
-	b.WriteString("and commit the result.\n\n")
+	// Maintainer regeneration instructions live in the file comment above, not in user-facing text.
 
 	b.WriteString("## Synopsis\n\n")
 	writeVerbatim(&b, []string{m.synopsis})

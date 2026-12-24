@@ -94,28 +94,28 @@ func runNew(parentDir string, args []string, stdout, stderr io.Writer) int {
 		return emit(stdout, stderr, newHelp+"\n"+claims.Scope+"\n")
 	case errors.As(err, &oe):
 		if oe.MissingValue {
-			return usageError(stderr, fmt.Sprintf("cdx: new: option %s needs a value (basic or multi-party).\n%s", quote(oe.Token), newHint))
+			return newUsageError(stderr, fmt.Sprintf("cdx: new: option %s needs a value (basic or multi-party).\n%s", quote(oe.Token), newHint))
 		}
-		return usageError(stderr, fmt.Sprintf("cdx: new: unknown option %s.\n%s", quote(oe.Token), newHint))
+		return newUsageError(stderr, fmt.Sprintf("cdx: new: unknown option %s.\n%s", quote(oe.Token), newHint))
 	case err != nil:
-		return usageError(stderr, "cdx: new: "+safeio.DisplayPath(err.Error()))
+		return newUsageError(stderr, "cdx: new: "+safeio.DisplayPath(err.Error()))
 	case len(operands) == 0:
-		return usageError(stderr, "cdx: new: no project name given.\n"+newHint)
+		return newUsageError(stderr, "cdx: new: no project name given.\n"+newHint)
 	case len(operands) > 1:
-		return usageError(stderr, fmt.Sprintf("cdx: new: unexpected argument %s; give one project name.\n%s", quote(operands[1]), newHint))
+		return newUsageError(stderr, fmt.Sprintf("cdx: new: unexpected argument %s; give one project name.\n%s", quote(operands[1]), newHint))
 	}
 	_ = *noGit
 	name := operands[0]
 	paths, err := scaffold.Create(parentDir, *tmpl, name)
 	switch {
 	case errors.Is(err, scaffold.ErrUnknownTemplate):
-		return usageError(stderr, fmt.Sprintf("cdx: new: unknown --template %s (want %s).%s", quote(*tmpl), strings.Join(scaffold.Templates, " or "), didYouMean(*tmpl, scaffold.Templates)))
+		return newUsageError(stderr, fmt.Sprintf("cdx: new: unknown --template %s (want %s).%s", quote(*tmpl), strings.Join(scaffold.Templates, " or "), didYouMean(*tmpl, scaffold.Templates)))
 	case errors.Is(err, scaffold.ErrInvalidName):
 		// The error text states the rule and never repeats the name.
 		_, rule, _ := strings.Cut(err.Error(), ": invalid project name: ")
-		return usageError(stderr, fmt.Sprintf("cdx: new: invalid project name %s: %s.\n%s", quote(name), rule, newHint))
+		return newUsageError(stderr, fmt.Sprintf("cdx: new: invalid project name %s: %s.\n%s", quote(name), rule, newHint))
 	case errors.Is(err, safeio.ErrExists):
-		return usageError(stderr, fmt.Sprintf("cdx: new: %s already exists in this directory; cdx new never writes into an existing file, directory or symbolic link. Choose another name or remove it first.", quote(name)))
+		return newUsageError(stderr, fmt.Sprintf("cdx: new: %s already exists in this directory; cdx new never writes into an existing file, directory or symbolic link. Choose another name or remove it first.", quote(name)))
 	case errors.Is(err, scaffold.ErrRender):
 		_, _ = fmt.Fprintf(stderr, "cdx: new: internal error: %s\n", safeio.DisplayPath(err.Error()))
 		return int(exitcode.Internal)
@@ -132,4 +132,10 @@ func runNew(parentDir string, args []string, stdout, stderr io.Writer) int {
 	}
 	fmt.Fprintf(&out, "\nNext steps:\n  cd %s\n  dpm build\n  dpm test\n  cdx test scenarios/main.scenario.yaml\n", name)
 	return emit(stdout, stderr, out.String())
+}
+
+// newUsageError writes a "cdx new" usage error without the Scope banner and returns exit 4.
+func newUsageError(stderr io.Writer, message string) int {
+	_, _ = fmt.Fprintf(stderr, "%s\n", message)
+	return int(exitcode.InvalidInput)
 }

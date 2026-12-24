@@ -16,7 +16,7 @@ rules and every file a template writes, is [cdx-new.md](../cdx-new.md).
 
 ## 1. Build `cdx`
 
-If you installed `cdx` from the [v0.1.1 release](../installation.md#install-from-the-v011-release), skip this step and use `cdx` in place of `./cdx` below.
+If you installed `cdx` from the [v0.1.2 release](../installation.md#install-from-the-v012-release), skip this step and use `cdx` in place of `./cdx` below.
 
 From the repository root:
 
@@ -27,20 +27,19 @@ GOTOOLCHAIN=local go build -o cdx ./cmd/cdx
 
 ## 2. Create the project in an empty directory
 
-The block below works in a fresh temporary directory, so it leaves this
-checkout unchanged. `repo` remembers the repository root, so `"$repo/cdx"`
-is the binary you built in step 1. In your own work, run `cdx new NAME`
-in the directory where the new project should go.
+The block below works in a fresh temporary directory, with `cdx` on your
+`PATH`. In your own work, run `cdx new NAME` in the directory where the
+new project should go.
 
 ```sh
-repo=$PWD
 work=$(mktemp -d)
-cd "$work"
-"$repo/cdx" new demo-notes
-echo "exit $?"
-"$repo/cdx" new demo-notes
-echo "exit $?"
-cd "$repo"
+(
+  cd "$work"
+  cdx new demo-notes
+  echo "exit $?"
+  cdx new demo-notes
+  echo "exit $?"
+)
 rm -rf "$work"
 ```
 
@@ -71,15 +70,9 @@ changes nothing, writes this to standard error:
 
 ```text
 cdx: new: "demo-notes" already exists in this directory; cdx new never writes into an existing file, directory or symbolic link. Choose another name or remove it first.
-
-Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit.
 ```
 
 and `echo "exit $?"` prints `4` (invalid input).
-
-The snippet harness (`internal/docscheck`, part of `go test ./...`) runs
-this block in a temporary directory and compares both outputs and both
-exit codes with the text on this page.
 
 ## 3. Choose the other template, if you need it
 

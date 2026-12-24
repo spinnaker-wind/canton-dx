@@ -8,7 +8,7 @@
 - the **required authorizers**: the parties whose authority the *root* action needs (the signatories of a create; the acting parties, that is the controllers, of an exercise or fetch);
 - the participant's **cost estimation** (traffic cost), shown as given and marked volatile.
 
-It uses the Ledger API interactive-submission **prepare** endpoint (Tier 1 in the specification). Prepare interprets the command and returns the transaction an external signer would sign; cdx decodes that transaction with its fail-closed decoder (`internal/prepared`) and prints it. The output always says **"decoded, hash not verified"**: cdx does not recompute the prepared-transaction hash in this version.
+It uses the Ledger API interactive-submission **prepare** endpoint. Prepare interprets the command and returns the transaction an external signer would sign; cdx decodes that transaction with its fail-closed decoder and prints it. The output always says **"decoded, hash not verified"**: cdx does not recompute the prepared-transaction hash in this version.
 
 ## What it never does
 
@@ -66,7 +66,7 @@ The **`normalized`** object is the run-independent view: party ids are replaced 
 
 Every string that came from the participant, the DAR or the user is passed through cdx's sanitizer before it is printed: terminal escape sequences, bidirectional overrides and invisible characters are removed. The participant's free-text error cause is never printed, only its allowlisted error code. Run `cdx explain CODE` for the likely cause.
 
-## Exit codes (SPEC section 7)
+## Exit codes
 
 | Exit | Meaning |
 |---|---|
@@ -83,11 +83,11 @@ A rejection counts as an answer only for a **closed list** of participant error 
 - HTTP 400 or 409 with one of `DAML_AUTHORIZATION_ERROR`, `COMMAND_PREPROCESSING_FAILED`, `DAML_INTERPRETATION_ERROR`, `UNHANDLED_EXCEPTION`, `INTERPRETATION_USER_ERROR`, `TEMPLATE_PRECONDITION_VIOLATED`, `DUPLICATE_CONTRACT_KEY`, `INCONSISTENT_CONTRACT_KEY` or `CONTRACT_NOT_ACTIVE`;
 - HTTP 404 with exactly `CONTRACT_NOT_FOUND`.
 
-Every other answer is environment (exit 2): a 400 with a request-format code such as `INVALID_ARGUMENT` or `MISSING_FIELD`, a transient code such as `LOCAL_VERDICT_LOCKED_CONTRACTS`, an unknown code, or a 400, 404 or 409 with no code. The two answers observed from the real 3.7.4 sandbox (HTTP 400 `DAML_AUTHORIZATION_ERROR` and HTTP 400 `COMMAND_PREPROCESSING_FAILED`) are in the list, and the unit tests feed those real response files through the real ledger client to prove it. The list is `rejectionCode` in `internal/dryrun/prepare.go`; a test pins its exact content.
+Every other answer is environment (exit 2): a 400 with a request-format code such as `INVALID_ARGUMENT` or `MISSING_FIELD`, a transient code such as `LOCAL_VERDICT_LOCKED_CONTRACTS`, an unknown code, or a 400, 404 or 409 with no code.
 
 ## Sandbox safety
 
-The sandbox is the same one `cdx test` uses (`internal/lifecycle`, `internal/backend/sandbox`): random loopback ports; a check that every socket of the process group is loopback, at start and again before stop; the Java advisory flag `-XX:-UseBASE64Intrinsics` forced on the JVM (the J4S flag; the sandbox refuses to start if the JVM did not pick it up); `DPM_AUTO_INSTALL=false` for the build; and teardown on return, error, panic, Ctrl-C and SIGTERM. Teardown kills the whole process group, reaps it, checks the ports are free and removes the temp directory. A teardown failure is exit 2 even when the dry-run answered (the answer is still printed). The `dry-run-check` step of the `sdk` CI job runs the repository-level orphan check after its dry-runs, so a leftover `dpm`, `canton` or `java` process fails CI.
+The sandbox is the same one `cdx test` uses: random loopback ports; a check that every socket of the process group is loopback, at start and again before stop; the Java advisory flag `-XX:-UseBASE64Intrinsics` forced on the JVM (the sandbox refuses to start if the JVM did not pick it up); `DPM_AUTO_INSTALL=false` for the build; and teardown on return, error, panic, Ctrl-C and SIGTERM. Teardown kills the whole process group, reaps it, checks the ports are free and removes the temp directory. A teardown failure is exit 2 even when the dry-run answered (the answer is still printed).
 
 ## Limits of this version
 
@@ -97,17 +97,3 @@ The sandbox is the same one `cdx test` uses (`internal/lifecycle`, `internal/bac
 - In the scenario form, the step to prepare is recognised by its position and by its command id (the run id, a hyphen, then exactly the step id). If a submit *before* that position already carries the target's own command id, the run fails closed instead of committing what may be the target. An earlier step whose id merely ends with the target id after a hyphen (for example `pre-arch` before `arch`) is a different step and runs normally.
 - The hash is reported, not verified.
 
-## For contributors: where the code is
-
-| Path | What it does |
-|---|---|
-| `cmd/cdx/dryruncmd.go` | Flags, the pre-boot checks, the pipeline (dpm, project, build, boot) and the exit mapping. |
-| `internal/dryrun/grammar.go` | Template id, choice, contract id and party name grammars. |
-| `internal/dryrun/args.go` | Strict `--args` parsing, the confined `@FILE` read, `$Name` substitution. |
-| `internal/dryrun/command.go` | The typed command structures and strict re-encoding of runner-built commands. |
-| `internal/dryrun/prepare.go` | The ledger-end bracket around prepare and the classification of the answer. |
-| `internal/dryrun/intercept.go` | Scenario form: commits the earlier steps through the unchanged scenario runner and captures the target step instead of submitting it. |
-| `internal/dryrun/report.go` | Required authorizers, normalization, text and JSON output. |
-| `internal/ledger/synchronizers.go` | `ConnectedSynchronizer`: the one synchronizer id prepare needs. |
-
-What the unit tests prove without a sandbox, and what only the live `dry-run-check` CI step or a real sandbox can prove, is listed at the top of `internal/dryrun/dryrun_test.go` and `cmd/cdx/dryruncmd_test.go`.

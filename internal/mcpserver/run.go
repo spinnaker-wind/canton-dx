@@ -91,7 +91,7 @@ const (
 	// (exit 2). Nothing is served.
 	LineV7 = NoticePrefix + "confinement failed; refusing to start"
 	// LineV8: Linux on an architecture without a filter (exit 2).
-	LineV8 = NoticePrefix + "unsupported platform for v0.1.0"
+	LineV8 = NoticePrefix + "unsupported platform"
 	// LineV9: an operating system without kernel confinement (darwin,
 	// windows); the process continues unconfined.
 	LineV9 = NoticePrefix + "confinement: unavailable"

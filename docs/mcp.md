@@ -275,7 +275,7 @@ never contains a path or a file's content.
 | `cdx mcp: inbound message exceeds the size limit` | 4 |
 | `cdx mcp: protocol error; session ended` | 4 |
 | `cdx mcp: confinement failed; refusing to start` | 2 |
-| `cdx mcp: unsupported platform for v0.1.0` | 2 |
+| `cdx mcp: unsupported platform` | 2 |
 | `cdx mcp: confinement: unavailable` | none: the server continues |
 | `cdx mcp: internal error (recovered)` | none: the call gets `CDX-E-MCP-INTERNAL` and the server continues |
 | `cdx mcp: internal error` | 10 |
@@ -304,7 +304,7 @@ What each line means, for a beginner who sees it:
 - `cdx mcp: confinement failed; refusing to start`: on Linux/amd64 the
   kernel filter could not be installed or checked, or the client passed an
   unexpected descriptor (see [Confinement](#confinement)).
-- `cdx mcp: unsupported platform for v0.1.0`: this is Linux on an
+- `cdx mcp: unsupported platform`: this is Linux on an
   architecture other than amd64, for example arm64.
 - `cdx mcp: confinement: unavailable`: this is macOS or Windows, where
   there is no kernel filter; the server continues without it, by design.
@@ -417,9 +417,9 @@ than the schema can: it refuses repeated keys and a second document.
 
 ## Not part of the server
 
-The server described on this page is complete for v0.1.0: the five tools,
+The server described on this page provides: the five tools,
 the kernel confinement on Linux/amd64 and the policy file are all present.
-Two pieces of the milestone are repository checks rather than server
+Two additional checks live in the repository test suite rather than in the server
 features, and this page does not describe them: the `ci.sh` step that runs
 the MCP tests in CI and the security verification checks.
 
@@ -514,7 +514,7 @@ for the Go runtime and a hard ceiling of 2 GiB on the address space.
 |---|---|
 | Linux/amd64 | filter installed; a failure is a refused start (exit 2) |
 | Linux/amd64 on a kernel without seccomp, WSL1, or inside a sandbox that forbids `seccomp(2)` or `prctl` | cannot run `cdx mcp`: `cdx mcp: confinement failed; refusing to start`, exit 2 |
-| Linux on another architecture, including Linux/arm64 | refused start: `cdx mcp: unsupported platform for v0.1.0`, exit 2 |
+| Linux on another architecture, including Linux/arm64 | refused start: `cdx mcp: unsupported platform`, exit 2 |
 | macOS and Windows | `cdx mcp: confinement: unavailable` on standard error, then the server continues **without** kernel confinement, by design |
 
 In short, the confinement scope is: the filter is installed on Linux/amd64

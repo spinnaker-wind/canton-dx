@@ -310,6 +310,11 @@ check_binary_metadata() {
 
   go version -m "$bin" > "$meta_out"
 
+  local expected_go got_go
+  expected_go="go$(versions_env_pin GO_VERSION)"
+  got_go="$(awk 'NR == 1 { print $NF; exit }' "$meta_out")"
+  [[ "$got_go" == "$expected_go" ]] || die "binary Go version mismatch for ${target_os}/${target_arch}: got '${got_go}', want '${expected_go}' (pinned in tooling/versions.env)"
+
   local mod_line
   mod_line="$(awk '$1 == "mod" { print $2; exit }' "$meta_out")"
   [[ "$mod_line" == "$MOD_PATH" ]] || die "binary module mismatch for ${target_os}/${target_arch}: got '${mod_line}', want '${MOD_PATH}'"

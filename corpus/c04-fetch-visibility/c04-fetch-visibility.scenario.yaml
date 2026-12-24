@@ -6,7 +6,7 @@
 # fetch it unless the Target is disclosed to him: the read-target step
 # lists it under disclose, and the runner sends its created-event blob.
 # Bob sees the Target create but is not informed of the fetch.
-# Assertions (expect blocks, issue #292 slice 2) are checked by cdx test;
+# Assertions (expect blocks) are checked by cdx test;
 # their expected outcomes come from docs/design/m2-test-runner-corpus.md.
 # Expected results live in the sibling normalized golden, not in this
 # file.

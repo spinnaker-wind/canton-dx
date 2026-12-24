@@ -5,7 +5,7 @@
 # observer (the "outerWatcher" argument). SpawnChild creates a Child
 # inside the exercise. Bob is a choice observer, never a stakeholder.
 # Carol is a declared outsider and does not act.
-# Assertions (expect blocks, issue #292 slice 2) are checked by cdx test;
+# Assertions (expect blocks) are checked by cdx test;
 # their expected outcomes come from docs/design/m2-test-runner-corpus.md.
 # Expected results live in the sibling normalized golden, not in this
 # file. The golden was checked against a live sandbox run with

@@ -1,30 +1,17 @@
 # `cdx test` exit codes and precedence
 
-**Who this is for / You will need.** Anyone who runs `cdx test` from a
-script or a CI job and branches on its exit code, and anyone changing
-`cmd/cdx/testrun.go` or `internal/scenario` who must keep that contract.
-You need nothing beyond this repository; reading this page does not
-contact a ledger or a network.
-
-This page describes behaviour that exists in this tree. It is the
-user-facing side of the E3 exit-code harness. The harness itself,
-which checks every statement in the case table below, is
-[`cmd/cdx/e3_harness_test.go`](../cmd/cdx/e3_harness_test.go)
-(`TestE3Harness` and its companions). The two must change together: a
-change to a code or to the order of checks needs a matching change to
-the harness row and to this page, and a code change needs the maintainers'
-approval first.
+**Who this is for / You will need.** Anyone who runs `cdx test` from a script or a CI job and branches on its exit code. Reading this page needs nothing installed.
 
 ## The table
 
-`cdx help` prints the full exit-code table (`internal/exitcode`, `Table`).
+`cdx help` prints the full exit-code table.
 `cdx test` uses only part of it:
 
 | Code | Meaning | Produced by `cdx test`? |
 |---|---|---|
 | 0 | ok | yes: at least one assertion ran and every assertion passed |
 | 1 | assertion failed | yes: at least one assertion failed, or `--golden` was given and the normalized report differs from the golden file |
-| 2 | environment / prerequisite | yes: dpm, the project walk, `dpm build` that could not run, the sandbox, the report write |
+| 2 | environment / prerequisite | yes: missing `dpm`, missing Daml SDK (regardless of working directory), `dpm build` that could not start, sandbox start/teardown failure, or report write failure |
 | 3 | ledger rejected when success was expected | **no**. Returned only by `cdx dry-run --expect-success`, when the participant rejects the command. |
 | 4 | invalid input | yes: the command line, the scenario file, the Daml project, the `--report` path, the `--golden` file |
 | 5 | policy denied | **yes**, one case: `OBSERVER-RIGHTS`, a reader user whose rights are not exactly `CanReadAs` for its own party (corpus C-12). No report is written and no read is made. Otherwise reserved for future policy checks. |
@@ -43,7 +30,7 @@ When more than one code applies, the highest in this order wins
 10 > 2 > 4 > 5 > 1 > 3 > 6 > 0
 ```
 
-Two consequences matter most in practice:
+Three consequences matter most in practice:
 
 - **Environment beats invalid input (2 beats 4).** If the scenario file
   is wrong *and* the environment is broken (for example dpm is missing),
@@ -104,8 +91,8 @@ detail):
    compile): **exit 4**. dpm could not start, was killed by a signal,
    was canceled, or ran past its time limit: **exit 2**.
 6. Validate the scenario: at least one step, unique legal step ids,
-   declared parties and users, **every typed selector names an earlier
-   step**, no `#` in secrets, and every listed DAR exists after the
+   declared parties, **every typed selector names an earlier
+   step**, and every listed DAR exists after the
    build. Any failure: **exit 4**. No sandbox has been started.
 7. Read the DARs: **exit 4** on failure.
 8. Boot a fresh sandbox and run the steps. A sandbox or runner error
@@ -194,8 +181,7 @@ These are checked: the `contract` of an exercise, and every string, at
 any depth, in the `args` of a create or an exercise.
 
 These are **not** refused before boot, and stay run-time failures
-(exit 1), on purpose (E3-X02, "a typo in a substitution is a hard
-failure and exits 1"):
+(exit 1), on purpose:
 
 - a selector the selector parser refuses, such as
   `$issue.creatd[Mod:Note]`;
@@ -223,50 +209,3 @@ beats `pass`. A step whose status is `failed` is `fail`. The step id is cleaned
 like any other value on a stderr line. A run that stops before it has a report
 (an environment or input error) prints no summary.
 
-## The E3 case matrix
-
-These are the cases the maintainers approved. Each has at least one row in
-`TestE3Harness` (the row names start with the case id), except X08,
-which is `TestE3X08StdoutUnwritable` plus the existing
-`TestStdoutWriteFailureExitsTwo`.
-
-| Id | Input | Exit | Harness rows |
-|---|---|---|---|
-| E3-X01 | passing scenario | 0 | `E3-X01 passing scenario` |
-| E3-X02 | failing assertion step; a substitution typo; an unexpected rejection; a `--golden` mismatch | 1 | `E3-X02 fails step commits`, `E3-X02 unexpected rejection is 1 not 3`, `E3-X02 selector syntax typo`, `E3-X02 selector template typo`, `E3-X02 party alias typo`, `E3-X02 golden mismatch` (its passing twin is `TestE3GoldenMatchesOwnReport`) |
-| E3-X03 | unknown key, duplicate step id, dangling reference, a missing `--golden` file (no sandbox) | 4 | `E3-X03 unknown key`, `E3-X03 duplicate step id`, `E3-X03 dangling reference to a missing step`, `E3-X03 dangling reference to a later step`, `E3-X03 golden file missing` |
-| E3-X04 | dpm missing or not executable | 2 | `E3-X04 dpm missing`, `E3-X04 dpm not executable` |
-| E3-X05 | invalid input and an environment failure together | 2 | `E3-X05 dpm missing and unknown key`, `E3-X05 dpm missing and dangling reference`, `E3-X05 build cannot start and duplicate step id`, plus `TestE3X05Precedence` |
-| E3-X06 | a failed assertion and an inconclusive one | 1 | `E3-X06 fail and inconclusive from the runner`, `E3-X06 seam fail then inconclusive`, `E3-X06 seam inconclusive then fail` |
-| E3-X07 | only passes and an inconclusive; a run with no assertion at all | 6 | `E3-X07 pass and inconclusive from the runner`, `E3-X07 seam pass and inconclusive`, `E3-X07 seam no assertions` |
-| E3-X08 | stdout unwritable on `help` / `version` | 2, one stderr line | `TestE3X08StdoutUnwritable` |
-| E3-X09 | no `daml.yaml` found | 4 | `E3-X09 no daml.yaml found` |
-
-**E3-X09 pin.** X09 was held back until it was pinned against the
-project walk. This page and the harness row are that pin: a walk
-that completes without finding `daml.yaml` is invalid input, exit 4, and
-nothing is built or booted. A walk that cannot complete stays exit 2
-(`TestRunTestProjectErrors`).
-
-`TestE3HarnessCoversMatrix` fails if a case id loses its last row, or if
-a row ever expects exit 3 or 5.
-
-## How the harness runs
-
-Each row calls `runTest`, the same function `cdx test` calls, with the
-production strict YAML loader reading a real scenario file in a
-temporary Daml project. dpm, `dpm build` and the sandbox boot are fakes,
-so no JVM, network or dpm binary is needed and the harness runs in the
-ordinary `go test ./...` of `./ci.sh test`. The run step is the real
-runner (`runner.RunWith`) against a small in-memory ledger whose answer
-each row chooses (commit, a ledger rejection, or an HTTP 503), so exits
-0, 1 and 6 come from the runner's own rules. "Seam" rows replace the
-runner with a fixed list of outcomes to pin the outcome-to-exit mapping
-on its own.
-
-Two rows load an in-memory scenario instead of a YAML file because they
-mark a step as expected to fail through the harness's in-memory
-loader instead of a YAML file. The strict YAML loader spells an
-expected failure as `expect.fails` (see
-[scenario-format.md](scenario-format.md#expect)). Everything after the
-loader is the same for those rows.

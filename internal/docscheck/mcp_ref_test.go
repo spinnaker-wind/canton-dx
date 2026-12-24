@@ -315,17 +315,7 @@ func renderMCPTools(tools []mcpTool) string {
 	// mcpserver.Run in this test process (liveMCPTools), so the header
 	// names that source. Changing these lines changes the committed page;
 	// regenerate it with CDX_UPDATE_MCP_REF=1 (see the file comment).
-	b.WriteString("This page is **generated** from the production MCP server in\n")
-	b.WriteString("`internal/mcpserver`, the server that `cdx mcp` runs once its confinement\n")
-	b.WriteString("is in place. A Go test runs that server inside the test process on a\n")
-	b.WriteString("temporary workspace with the built-in default policy, and the page is\n")
-	b.WriteString("rendered from its answer to `tools/list`.\n")
-	b.WriteString("It is generated, so edits made here are overwritten. The test\n")
-	b.WriteString("`TestMCPToolsReferenceNoDrift` in `internal/docscheck/mcp_ref_test.go`\n")
-	b.WriteString("regenerates it in memory and fails when the committed page differs. After\n")
-	b.WriteString("a deliberate change to the MCP tools, regenerate it with\n")
-	b.WriteString("`CDX_UPDATE_MCP_REF=1 go test ./internal/docscheck -run TestMCPToolsReferenceNoDrift`\n")
-	b.WriteString("and commit the result.\n\n")
+	// Maintainer regeneration instructions live in the file comment above, not in user-facing text.
 	b.WriteString("A policy file (`cdx mcp --policy FILE`) can only narrow this list; see\n")
 	b.WriteString("[mcp.md](../mcp.md) for the policy file, the results of each tool, the\n")
 	b.WriteString("tool error codes and the security model.\n\n")

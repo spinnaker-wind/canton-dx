@@ -2,7 +2,7 @@
 
 **Who this is for / You will need.** Anyone who debugs a failed `cdx test`
 visibility assertion and wants to see *why* a party did or did not see a
-contract, using the separate `dpm trace` tool (Walnut's `dpm-trace`).
+contract, using the separate `dpm trace` tool (an optional third-party Daml transaction-tracing plugin).
 `dpm trace` is not a dependency of `cdx`, is not pinned in
 `tooling/versions.env`, and is not run by CI. This page only says how the
 two tools fit together and which `dpm trace` flag names to use.
@@ -35,9 +35,7 @@ derived view (witness / non-witness) from the prepared transaction. A failed
 assertion names the step, the party, the template and the reason, for
 example `OBSERVED-PRESENT` for a `not_visible` claim whose party did see
 the contract. See [cdx-matrix.md](cdx-matrix.md) for the observed and
-derived views side by side, and
-the maintainer design note on the assertion evaluators, kept under
-`docs/internal/`, for every reason code.
+derived views side by side, and [How `cdx` decides visibility](concepts/how-cdx-decides-visibility.md) for how each assertion is evaluated.
 
 `cdx` reports *that* the observed and expected visibility differ. To see
 *why* a party saw (or did not see) a node, the v0.1.5 trace output

@@ -184,10 +184,10 @@ var snippetRuns = []snippetRun{
 	{"docs/distribution.md", "internal/version.Version=0.0.0-test", "TestDistributionVersionStamp", stampBody},
 	{"docs/how-to/corpus-cases.md", "sed -n 's/^name: *//p'", "TestCorpusCaseHowTo", corpusNameBody},
 	{"docs/how-to/corpus-cases.md", "git check-ignore -v", "TestCorpusCaseHowTo", corpusIgnoreBody},
-	{"docs/how-to/new-project.md", "\"$repo/cdx\" new demo-notes", "TestHowToRunBlocks", howToRuns[0].body},
-	{"docs/how-to/explain-an-error.md", "./cdx explain CONTRACT_NOT_FOUND\n", "TestHowToRunBlocks", howToRuns[1].body},
-	{"docs/how-to/explain-an-error.md", "./cdx explain - < cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt", "TestHowToRunBlocks", howToRuns[2].body},
-	{"docs/how-to/explain-an-error.md", "./cdx explain NOT_A_REAL_CODE", "TestHowToRunBlocks", howToRuns[3].body},
+	{"docs/how-to/new-project.md", "cdx new demo-notes", "TestHowToRunBlocks", howToRuns[0].body},
+	{"docs/how-to/explain-an-error.md", "cdx explain CONTRACT_NOT_FOUND\n", "TestHowToRunBlocks", howToRuns[1].body},
+	{"docs/how-to/explain-an-error.md", "cdx explain - < cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt", "TestHowToRunBlocks", howToRuns[2].body},
+	{"docs/how-to/explain-an-error.md", "cdx explain NOT_A_REAL_CODE", "TestHowToRunBlocks", howToRuns[3].body},
 }
 
 // registeredRun returns the entry of snippetRuns for file and anchor.

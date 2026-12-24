@@ -7,15 +7,42 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Changes made after the contents listed for `v0.1.1` below go here. There
+Changes made after the contents listed for `v0.1.2` below go here. There
 are none yet.
+
+## [0.1.2] - 2026-12-24
+
+Patch release of `cdx`, built with the pinned Go `1.27.5` toolchain. To
+install it, see
+[Install from the v0.1.2 release](docs/installation.md#install-from-the-v012-release).
+
+### Changed
+
+- Reproducible release build: built with pinned Go `1.27.5` (matching
+  `tooling/versions.env`), and `tooling/release-dry-run.sh` now checks
+  `go version -m` against `GO_VERSION` and fails closed on any mismatch.
+- Binary strings: removed previous-version `v0.1.0` strings from
+  `cdx explain`, `cdx mcp`, the embedded error catalog, and evaluator
+  messages.
+- `cdx test`, `cdx matrix`, and `cdx dry-run`: a missing Daml SDK
+  (`SDK_NOT_INSTALLED`) now consistently exits `2` (environment) regardless
+  of the working directory.
+- `cdx new` and `cdx explain`: usage errors no longer append the Scope
+  banner.
+- `cdx mcp`: `cdx_explain_error` tool title and description now refer to
+  Canton error codes.
+- Documentation and site: updated repository links to `v0.1.2`, made
+  commands copy-pasteable with `cdx` on `PATH`, fixed Installation release
+  step 4 (`CDX_TOOLS_DIR`), separated contributor pages, rewrote corpus
+  pages C-01..C-04 and C-10 with links, expanded `llms.txt` to all site
+  pages, and cleaned up stale version text and exit-code notes.
 
 ## [0.1.1] - 2026-12-23
 
 Patch release of `cdx`. It fixes text that the `v0.1.0` binary and
 schema printed or showed, and points the documentation at `v0.1.1`. To
 install it, see
-[Install from the v0.1.1 release](docs/installation.md#install-from-the-v011-release).
+[Installation guide](docs/installation.md).
 
 ### Changed
 
@@ -26,13 +53,13 @@ install it, see
 - `cdx help test`: lists exit `5` (policy denied), which `cdx test`
   returns for `OBSERVER-RIGHTS`.
 - `cdx explain`: the remote lookup message and the help text no longer
-  name the internal issue `#72`. The message now reads "remote lookup is
+  reference an internal tracker issue number. The message now reads "remote lookup is
   not supported".
 - The scenario schema (`schemas/scenario.v1.json` and the copy embedded in
   `cdx`): the descriptions of `expect` and `invariants` no longer say
   "not evaluated yet"; they say that `cdx test` evaluates them.
-- Corpus goldens of cases c03, c04 and c10: the sandbox-without-
-  authentication notes no longer say "(#151 open item)".
+- Corpus goldens of cases c03, c04 and c10: removed stale internal open-item notes from the sandbox-without-
+  authentication descriptions.
 - Documentation: the installation guide, README, documentation index,
   quickstart, cookbook, distribution page, how-to guides, tutorials,
   homepage and `llms.txt` point readers to the `v0.1.1` release.

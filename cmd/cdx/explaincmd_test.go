@@ -440,3 +440,16 @@ func TestExplainImportGuardTwin(t *testing.T) {
 		t.Errorf("clean source reported: %v %v", bad, err)
 	}
 }
+
+func TestExplainUsageNoScope(t *testing.T) {
+	for _, args := range [][]string{{}, {"--nope"}, {"a", "b"}} {
+		var out, errb bytes.Buffer
+		code := runExplain(t.TempDir(), strings.NewReader(""), args, &out, &errb)
+		if code != 4 || out.Len() != 0 {
+			t.Errorf("runExplain(%q) = %d, stdout %q", args, code, out.String())
+		}
+		if strings.Contains(errb.String(), claims.Scope) {
+			t.Errorf("runExplain(%q) printed Scope banner on usage error: %q", args, errb.String())
+		}
+	}
+}

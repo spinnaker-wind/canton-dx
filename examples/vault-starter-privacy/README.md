@@ -1,5 +1,7 @@
 # vault-starter-privacy
 
+**Clone note.** This example lives in the repository (not in the release archive). Clone the repository first: `git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx/examples/vault-starter-privacy`.
+
 **Who this is for / You will need.** A Daml developer who wants to see, in a few hundred lines
 of commented Daml and three scenario files, how `cdx test` checks who can see what
 in a vault-shaped model, and how to prove that a check can fail. You need the
@@ -104,6 +106,7 @@ cd examples/vault-starter-privacy
 dpm build
 dpm test
 cdx test scenarios/main.scenario.yaml
+cdx matrix scenarios/main.scenario.yaml
 cdx test scenarios/divulgence.scenario.yaml
 ```
 
@@ -123,8 +126,8 @@ cd "$copy"
 cdx test scenarios/main.scenario.yaml   # must exit exactly 1 and name invariants[1].never
 ```
 
-Exit 1 with `invariants[1].never` in the output is the pass condition. Exit 2
-is a build error, a different failure that does **not** count: it would mean
+Exit 1 with `invariants[1].never` in the output is the pass condition. Exit 4
+is a Daml compile error (and exit 2 is an environment error such as a missing `dpm` or Daml SDK), different failures that do **not** count: they would mean
 the mutant does not compile. The unmutated example must pass in the same step.
 `example_test.go` applies the same edit in Go to a temporary copy and checks
 that exactly one line was added to `daml/Main.daml`, that the copy still loads
@@ -133,7 +136,7 @@ invariant, and that `mutate.sh` makes a byte-identical copy.
 
 ## The divulged nested-node case
 
-This is the divulgence regression case (INFO-7): before it, no committed case asserted that a party can see a contract
+This is the divulgence regression case: before it, no committed case asserted that a party can see a contract
 that is nested under an exercise it is informed of, without being a stakeholder.
 Divulgence here means exactly that: the contract is sent to the party in the
 transaction, but it is not in the party's active contract set.
@@ -141,7 +144,7 @@ transaction, but it is not in the party's active contract set.
 `daml/Divulgence.daml` defines `ConsumingMarket`, which is `Market` with a
 **consuming** borrow (`ConsumingBorrow`), and the nested `DivulgedPosition`.
 `scenarios/divulgence.scenario.yaml` runs it. Expected outcomes, written from
-SPEC section 5 (witness closure) before any live run:
+Canton witness closure before any live run:
 
 | Assertion id | Expected | Why |
 |---|---|---|

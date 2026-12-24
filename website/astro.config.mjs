@@ -26,6 +26,7 @@ export default defineConfig({
         PageFrame: './src/components/PageFrame.astro',
         Footer: './src/components/Footer.astro',
         PageTitle: './src/components/PageTitle.astro',
+        SocialIcons: './src/components/SocialIcons.astro',
       },
       tableOfContents: {
         minHeadingLevel: 2,
@@ -63,7 +64,6 @@ export default defineConfig({
             { label: 'Explain a ledger error', slug: 'docs/how-to/explain-an-error' },
             { label: 'Connect an MCP client', slug: 'docs/how-to/mcp-client' },
             { label: 'Coming from EVM & Foundry', slug: 'docs/how-to/coming-from-evm-foundry' },
-            { label: 'Add a corpus case', slug: 'docs/how-to/corpus-cases' },
             { label: 'Cookbook', slug: 'docs/cookbook' },
           ],
         },
@@ -120,6 +120,7 @@ export default defineConfig({
             { label: 'Documentation index', slug: 'docs' },
             { label: 'Distribution', slug: 'docs/distribution' },
             { label: 'Contributing', slug: 'contributing' },
+            { label: 'For contributors: add a corpus case', slug: 'docs/how-to/corpus-cases' },
             { label: 'For contributors: build release archives', slug: 'docs/how-to/release-workflow' },
             { label: 'For contributors: CI process hardening', slug: 'docs/ci-process-hardening' },
             { label: 'For contributors: error catalog notes', slug: 'docs/error-catalog' },

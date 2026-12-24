@@ -722,3 +722,28 @@ main:has(.cdx-home) > .content-panel:first-child:not(:has(*:not(.sl-container)))
     );
   }
 }
+
+/* Desktop header Docs link (second Duet review fix) */
+.cdx-header-docs-link {
+  color: var(--sl-color-text);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: var(--sl-text-sm);
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+}
+.cdx-header-docs-link:hover {
+  color: var(--sl-color-text-accent);
+}
+.cdx-home-yaml {
+  background: var(--sl-color-gray-6);
+  border: 1px solid var(--sl-color-hairline-shade);
+  border-radius: 0.5rem;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  font-family: var(--sl-font-mono);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin: 1rem 0 0;
+  text-align: left;
+}

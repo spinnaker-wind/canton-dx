@@ -72,7 +72,7 @@ and quoted, and a generic message:
 ```text
 Unknown error code "NOT_A_REAL_CODE".
 
-No catalog entry. This is not one of the 10 Canton error codes cdx explains in v0.1.0; see the Canton error code documentation for details.
+No catalog entry. This is not one of the 10 Canton error codes in the cdx error catalog; see the Canton error code documentation for details.
 ```
 
 Sanitizing removes terminal escape sequences, control characters and
@@ -82,7 +82,7 @@ terminal. Raw text that names no catalog code and no signal phrase prints
 
 ## Remote lookup is not supported
 
-The specification lists `--endpoint` and `--command-id` for looking up a
+Other Canton tools use `--endpoint` and `--command-id` for looking up a
 command on a remote ledger. Remote endpoints are deferred. Both flags, in
 any spelling (`-endpoint`, `--endpoint=...`, and the same for
 `--command-id`), exit 4 and print exactly one line:
@@ -109,17 +109,3 @@ cdx explain - < error.log
 | 2 | Standard output cannot be written. |
 | 10 | Internal error: the catalog built into `cdx` does not load. |
 
-## Safety checks in the tests
-
-- Golden output for each of the 10 catalog entries, written from the
-  catalog text, for lookup by code and from a JSON error body.
-- `--endpoint` and `--command-id` exit 4 with the one-line message.
-- A planted fake secret and ANSI and bidirectional sequences in file and
-  standard input content never appear in standard output or error output;
-  control and bidirectional characters in command-line tokens are printed
-  only in escaped, quoted form.
-- An import guard checks that the explain command files and
-  `internal/errcatalog` import none of `net`, `net/http`, `os/exec`,
-  `syscall`, `text/template`, `html/template`, `internal/ledger` or
-  `internal/backend`, and a planted-import twin proves the guard catches
-  each of them.

@@ -456,6 +456,9 @@ var errNoLoader = fmt.Errorf("internal error: this build has no scenario loader.
 func buildExit(cancelled bool, err error) int {
 	var ee *exec.ExitError
 	if !cancelled && errors.As(err, &ee) && ee.ExitCode() >= 0 {
+		if strings.Contains(err.Error(), sdkNotInstalledMarker) {
+			return int(exitcode.Environment)
+		}
 		return int(exitcode.InvalidInput)
 	}
 	return int(exitcode.Environment)
@@ -494,6 +497,9 @@ func buildErr(proj, dpmPath string, limit time.Duration, err error) error {
 		return fmt.Errorf("dpm build stopped at the time limit (%s) in %q. Run \"dpm build\" in that directory to see whether it finishes.%s", limit, dir, tail)
 	case canceled:
 		return fmt.Errorf("dpm build was canceled in %q.%s", dir, tail)
+	}
+	if strings.Contains(err.Error(), sdkNotInstalledMarker) {
+		return fmt.Errorf("%w: dpm build failed in %q with %s. %s%s", errDPMSDKMissing, dir, sdkNotInstalledMarker, nextInstallSDK, tail)
 	}
 	return fmt.Errorf("dpm build failed in %q: %s. Run \"dpm build\" in that directory to see the full output.%s", dir, cause, tail)
 }

@@ -8,13 +8,7 @@ page that lists the JSON Schemas under `schemas/` with every property,
 its type and its constraints. You need nothing but a text editor.
 Reading this page does not contact a ledger or a network.
 
-This page is **generated** from the files `schemas/*.json` of this tree.
-It is generated, so edits made here are overwritten. The test
-`TestSchemasReferenceNoDrift` in `internal/docscheck/schemas_ref_test.go`
-regenerates it in memory and fails when the committed page differs. After
-a deliberate change to a schema, regenerate it with
-`CDX_UPDATE_SCHEMAS_REF=1 go test ./internal/docscheck -run TestSchemasReferenceNoDrift`
-and commit the result.
+Each schema's `$id` is a URI identifier, not a hosted web page.
 
 The strict loaders in the Go code stay the authority: a file that passes
 its schema can still be refused by rules that JSON Schema cannot express.

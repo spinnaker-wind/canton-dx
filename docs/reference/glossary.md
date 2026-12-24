@@ -94,3 +94,15 @@ An informee of a node, or of any ancestor of that node in the transaction. A `no
 
 - **Understand the rules behind these terms:** [How `cdx` decides visibility](../concepts/how-cdx-decides-visibility.md).
 - **Find a command quickly:** the [cheat sheet](cheat-sheet.md).
+
+### Claims scope
+
+The boundary statement printed in `cdx` help and reports: a passing run is a deterministic regression test for ledger-model visibility in your Daml model, not a production privacy audit. See [What `cdx` does not claim](../what-cdx-does-not-claim.md).
+
+### Corpus
+
+The set of small Daml conformance scenarios under `corpus/` (C-01 through C-12) that demonstrate and pin down specific Canton visibility rules. See the [conformance corpus](../../corpus/README.md).
+
+### Selector
+
+A typed reference in a scenario file to a contract created by an earlier step, written `$<step>.created[Module:Template]` (or with `#N` when a step creates multiple contracts of the same template). See [Scenario file format](../scenario-format.md).

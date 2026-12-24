@@ -3,7 +3,7 @@
 **Who this is for / You will need.** Anyone who wants to get a `cdx`
 binary, and maintainers who publish releases. To install the published
 release, start with
-[Install from the v0.1.1 release](installation.md#install-from-the-v011-release). It also explains how
+[Install from the v0.1.2 release](installation.md#install-from-the-v012-release). It also explains how
 to check the release archives that the release dry-run builds. Reading
 this page does not contact a network. To follow the source build you
 need Go (see [`tooling/versions.env`](../tooling/versions.env)) and a
@@ -15,13 +15,13 @@ checkout of this repository. To check archives you need `sha256sum` (or
 - The repository is at <https://github.com/spinnaker-wind/canton-dx>. It is
   public, so a checkout needs no GitHub account.
 - The current release is
-  [v0.1.1](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.1).
+  [v0.1.2](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.2).
   It has prebuilt binaries for linux/amd64 and
   darwin/arm64, a CycloneDX SBOM for each, and `SHA256SUMS`. The release
   files are not signed. There are no published packages or container
   images.
 - You can get `cdx` from the release, as described in
-  [Install from the v0.1.1 release](installation.md#install-from-the-v011-release),
+  [Install from the v0.1.2 release](installation.md#install-from-the-v012-release),
   or **build it from a checkout of the source**, as described next.
 - The Go module path in [`go.mod`](../go.mod) is
   `github.com/spinnaker-wind/canton-dx`. It matches the repository
@@ -75,8 +75,7 @@ CGO_ENABLED=0 go build -trimpath \
 ```
 
 `go install github.com/spinnaker-wind/canton-dx/cmd/cdx@<version>` is
-**not supported**. Use the release binary or build from source. It was
-not run for this page.
+**not supported**. Use the release binary or build from source. 
 
 ### What the build gives you, by operating system
 
@@ -96,10 +95,7 @@ Only the Linux builds can run `cdx test`.
 ## Release dry-run: archive layout
 
 [`tooling/release-dry-run.sh`](../tooling/release-dry-run.sh)
-builds release archives of `cdx` and checks them. It is a **dry-run**:
-the archives are written to a local directory only. There are still no
-releases, and nothing is tagged, uploaded or published (see
-[Still deferred](#still-deferred)).
+builds release archives of `cdx` and checks them. It is a **dry-run** script: it writes and verifies archives locally without tagging, uploading, or publishing anything (published binaries are uploaded separately on GitHub Releases). It also checks `go version -m` against `GO_VERSION` in `tooling/versions.env` so a binary built with the wrong Go toolchain fails closed.
 
 Two ways to start it, from the repository root:
 
@@ -267,7 +263,7 @@ which Go modules the binary contains. You need the two archives, the two
 SBOMs and `SHA256SUMS` in one directory, plus `sha256sum` (from GNU
 coreutils, on most Linux systems) or `shasum` (on macOS), and `tar`.
 You can download these files from the
-[v0.1.1 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.1)
+[v0.1.2 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.2)
 without a GitHub account, or build them yourself from a checkout with the
 release dry-run (see
 [Release dry-run: archive layout](#release-dry-run-archive-layout)).
@@ -362,7 +358,7 @@ module path was aligned to match the repository path, before any tag.**
 | `module` line in `go.mod` | `github.com/spinnaker-wind/canton-dx` |
 | Git remote `origin` | `https://github.com/spinnaker-wind/canton-dx.git` |
 | Repository visibility | public |
-| Releases | [v0.1.0](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0), [v0.1.1](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.1) |
+| Releases | [v0.1.0](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0), [v0.1.1](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.1), [v0.1.2](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.2) |
 
 The facts that follow from this:
 

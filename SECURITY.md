@@ -20,9 +20,7 @@ If that form is not available to you, for example because private
 vulnerability reporting is not enabled for the repository, do not post the
 details publicly. If you have a GitHub account, you can open an issue that
 only says you have a security report and asks the maintainer for a private
-channel, without any details of the problem. If you have no GitHub account,
-wait until the private reporting form is available, and do not share the
-details in a public place in the meantime.
+channel, without any details of the problem. Private vulnerability reporting is handled through GitHub Security Advisories, which requires a free GitHub account; there is no separate email reporting address at this time. Please do not share vulnerability details in a public place.
 
 Please **do not** open an issue, pull request, discussion or other
 shared thread for a security vulnerability: such threads are visible to
@@ -55,20 +53,21 @@ not needed to understand the problem.
   is recorded in the repository history, and a GitHub Security Advisory
   can be published once a fix is available.
 
-No fixed response times are promised while the project is pre-release.
+No fixed response times are promised while the project is pre-alpha.
 Please give the maintainer a chance to fix the problem before sharing
 details with anyone else.
 
 ## Supported versions
 
-The current release is [`v0.1.1`](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.1).
+The current release is [`v0.1.2`](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.2).
 Security fixes are made on the `main` branch and go
 into the next release. There are no maintained older release branches.
 
 | Version | Supported |
 |---|---|
-| `v0.1.1` (latest release) | yes |
-| `v0.1.0` | yes |
+| `v0.1.2` (latest release) | yes |
+| `v0.1.1` | no |
+| `v0.1.0` | no |
 | `main` | yes |
 
 ## Scope

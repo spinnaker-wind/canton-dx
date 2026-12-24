@@ -170,7 +170,7 @@ func TestNewInvalidInput(t *testing.T) {
 			if code != 4 || out.Len() != 0 {
 				t.Errorf("runNew(%q) = %d, stdout %q", c.args, code, out.String())
 			}
-			if !strings.Contains(errb.String(), c.msg) || !strings.HasSuffix(errb.String(), claims.Scope+"\n") {
+			if !strings.Contains(errb.String(), c.msg) || strings.Contains(errb.String(), claims.Scope) {
 				t.Errorf("runNew(%q) stderr = %q, want %q", c.args, errb.String(), c.msg)
 			}
 			if strings.ContainsAny(errb.String(), "\x00\x1b") {

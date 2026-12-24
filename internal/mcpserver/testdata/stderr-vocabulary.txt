@@ -13,7 +13,7 @@ cdx mcp: MCPGODEBUG is set; refusing to start
 cdx mcp: workspace is not an existing directory
 cdx mcp: inbound message exceeds the size limit
 cdx mcp: confinement failed; refusing to start
-cdx mcp: unsupported platform for v0.1.0
+cdx mcp: unsupported platform
 cdx mcp: confinement: unavailable
 cdx mcp: internal error (recovered)
 cdx mcp: internal error

@@ -46,6 +46,8 @@ The model, `daml/Main.daml`, is a small propose-accept workflow:
 
 Open `scenarios/main.scenario.yaml`. The generated scenario is:
 
+The generated file starts with a 10-line comment header explaining the keys (omitted below for brevity):
+
 ```yaml
 version: "1"
 name: my-app

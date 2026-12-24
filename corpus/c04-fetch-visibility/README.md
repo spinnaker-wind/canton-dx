@@ -1,20 +1,28 @@
 # Corpus C-04: Fetch Inside a Choice by a Non-Stakeholder Actor
 
-Models `Target` and `FetchGate` on Daml SDK `3.7.4` (`--target=2.3`) for fetch visibility.
-Status: the package builds and its Daml Script test passes with the pinned dpm 1.1.3 and SDK 3.7.4 (run locally through `cdx test`); CI runs `dpm build` and `dpm test` on it in the `corpus-test` step, and runs `cdx test --golden` on it twice in the `corpus-golden` step. The scenario file and its normalized golden are in this directory.
+Models `Target` and `FetchGate` on Daml SDK `3.7.4` (`--target=2.3`) for fetch visibility: when a non-stakeholder actor exercises a choice that fetches a disclosed contract, the actor witnesses the fetch, while the target contract's own observer is **not** informed that the fetch happened.
 
-## Expected Observed Visibility
+The files of this case are in [`corpus/c04-fetch-visibility`](https://github.com/spinnaker-wind/canton-dx/tree/v0.1.2/corpus/c04-fetch-visibility) in the repository: the scenario [`c04-fetch-visibility.scenario.yaml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.2/corpus/c04-fetch-visibility/c04-fetch-visibility.scenario.yaml), its normalized golden [`c04-fetch-visibility.normalized.golden.json`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.2/corpus/c04-fetch-visibility/c04-fetch-visibility.normalized.golden.json), the model [`daml/C04.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.2/corpus/c04-fetch-visibility/daml/C04.daml), and the Daml Script test [`daml/C04Test.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.2/corpus/c04-fetch-visibility/daml/C04Test.daml).
 
-Daml Script checks Active Contract Set (`ACS`) presence only. Fetch informee exclusion for `bob` (whether the ledger records `bob` as seeing the fetch) is checked by `cdx test` with the scenario file and golden in this directory, not in Script.
+## The model
 
-| Step | Event | `alice` (signatory) | `bob` (Target observer) | `charlie` (FetchGate actor) | `dave` (outsider) | Check status |
-|---|---|---|---|---|---|---|
-| 1 | Create `Target` | Visible | Visible | Not visible | Not visible | ACS tested in `C04Test`; informees checked by the golden |
-| 2 | Create `FetchGate` | Visible | Not visible | Visible | Not visible | `C04Test` only queries `FetchGate` ACS for `bob` (not visible). `alice`, `charlie`, and `dave` are not queried. Informees checked by the golden. |
-| 3 | `ReadTarget` + `fetch Target` | Informed | **Not informed** | Informed (actor witness) | Not informed | **Checked by `cdx test` and the golden; NOT tested in Script** |
+- `Target` is signed by `owner` (Alice) and observed by `watcher` (Bob).
+- `FetchGate` is signed by `owner` (Alice) and observed by `reader` (Charlie). Its choice `ReadTarget`, controlled by Charlie, fetches `Target` using an explicit disclosure.
+- When Charlie exercises `ReadTarget`, Alice and Charlie are informed; Bob (the observer of `Target`) is **not** informed of the fetch, and Dave (an outsider) sees nothing.
 
-## Boundary and Negative Behavior
+## The scenario
 
-- **Non-controller exercise:** `bob` cannot exercise `ReadTarget` on `FetchGate` (`submitMustFail`).
-- **Missing disclosure:** `charlie` submitting `ReadTarget` without explicit disclosure fails (`submitMustFail`).
-- **No ACS promotion:** `charlie` stays absent from `queryContractId charlie targetCid` after `ReadTarget`.
+| Step | What happens | Expected visibility |
+|---|---|---|
+| `create-target` | Alice creates `Target` with Bob as observer. | Alice and Bob see `C04:Target`; Charlie and Dave do not. |
+| `create-gate` | Alice creates `FetchGate` with Charlie as observer. | Alice and Charlie see `C04:FetchGate`; Bob and Dave do not. |
+| `read-target` | Charlie exercises `ReadTarget` with `Target` disclosed. | Alice and Charlie are informed; **Bob is not informed**; Dave is not informed. |
+
+The Daml Script test `C04Test` also verifies that Bob cannot exercise `ReadTarget`, Charlie fails without explicit disclosure, and Charlie is never promoted into `Target`'s active contract set.
+
+Run it from the root of a repository clone with `cdx` on your `PATH` (`cdx test` builds the Daml project itself):
+
+    cdx test --golden corpus/c04-fetch-visibility/c04-fetch-visibility.normalized.golden.json corpus/c04-fetch-visibility/c04-fetch-visibility.scenario.yaml
+    cdx matrix corpus/c04-fetch-visibility/c04-fetch-visibility.scenario.yaml
+
+See [How cdx decides visibility](../../docs/concepts/how-cdx-decides-visibility.md) for disclosure and fetch visibility.

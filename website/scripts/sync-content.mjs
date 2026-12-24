@@ -73,7 +73,7 @@ export function isPublishedSource(rel) {
   if (['CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md'].includes(rel)) return true;
   if (/^docs\/.+\.md$/.test(rel)) return true;
   if (rel === 'examples/README.md' || /^examples\/[^/]+\/README\.md$/.test(rel)) return true;
-  if (/^corpus\/[^/]+\/README\.md$/.test(rel)) return true;
+  if (rel === 'corpus/README.md' || /^corpus\/[^/]+\/README\.md$/.test(rel)) return true;
   return false;
 }
 
@@ -210,7 +210,7 @@ function enhanceTutorial2Mdx(body) {
 
 // GitHub base for repository files that the site does not publish as pages.
 export const GITHUB_REPO = 'https://github.com/spinnaker-wind/canton-dx';
-export const GITHUB_REF = 'v0.1.0';
+export const GITHUB_REF = 'v0.1.2';
 
 let trackedCache = null;
 let trackedRoot = null;
@@ -372,7 +372,7 @@ export function syncContent({ repoDir, siteRoot }) {
     writeFileSync(dest, frontmatter + processed);
   }
 
-  if (corpusDir) {
+  if (corpusDir && !sources.has('corpus/README.md')) {
     const cases = readdirSync(corpusDir, { withFileTypes: true })
       .filter((e) => e.isDirectory() && !e.isSymbolicLink())
       .map((e) => e.name)

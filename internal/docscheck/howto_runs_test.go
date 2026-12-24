@@ -50,8 +50,8 @@ var howToRuns = []howToRun{
 	{
 		name:    "new project",
 		file:    "docs/how-to/new-project.md",
-		anchor:  `"$repo/cdx" new demo-notes`,
-		body:    "repo=$PWD\nwork=$(mktemp -d)\ncd \"$work\"\n\"$repo/cdx\" new demo-notes\necho \"exit $?\"\n\"$repo/cdx\" new demo-notes\necho \"exit $?\"\ncd \"$repo\"\nrm -rf \"$work\"\n",
+		anchor:  "cdx new demo-notes",
+		body:    "work=$(mktemp -d)\n(\n  cd \"$work\"\n  cdx new demo-notes\n  echo \"exit $?\"\n  cdx new demo-notes\n  echo \"exit $?\"\n)\nrm -rf \"$work\"\n",
 		want:    []string{`Created demo-notes/ from template "basic":`, `already exists in this directory`},
 		printed: 2,
 		exits:   []string{"0", "4"},
@@ -59,8 +59,8 @@ var howToRuns = []howToRun{
 	{
 		name:    "explain a code",
 		file:    "docs/how-to/explain-an-error.md",
-		anchor:  "./cdx explain CONTRACT_NOT_FOUND\n",
-		body:    "./cdx explain CONTRACT_NOT_FOUND\necho \"exit $?\"\n",
+		anchor:  "cdx explain CONTRACT_NOT_FOUND\n",
+		body:    "cdx explain CONTRACT_NOT_FOUND\necho \"exit $?\"\n",
 		printed: 1,
 		want:    []string{"corpus: c05-divulgence"},
 		exits:   []string{"0"},
@@ -68,8 +68,8 @@ var howToRuns = []howToRun{
 	{
 		name:    "explain a file and standard input",
 		file:    "docs/how-to/explain-an-error.md",
-		anchor:  "./cdx explain - < cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt",
-		body:    "./cdx explain cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt\necho \"exit $?\"\n./cdx explain - < cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt\necho \"exit $?\"\n",
+		anchor:  "cdx explain - < cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt",
+		body:    "cdx explain cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt\necho \"exit $?\"\ncdx explain - < cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt\necho \"exit $?\"\n",
 		printed: 1,
 		want:    []string{"matched by: code"},
 		exits:   []string{"0", "0"},
@@ -77,8 +77,8 @@ var howToRuns = []howToRun{
 	{
 		name:    "explain an unknown code",
 		file:    "docs/how-to/explain-an-error.md",
-		anchor:  "./cdx explain NOT_A_REAL_CODE",
-		body:    "./cdx explain NOT_A_REAL_CODE\necho \"exit $?\"\n",
+		anchor:  "cdx explain NOT_A_REAL_CODE",
+		body:    "cdx explain NOT_A_REAL_CODE\necho \"exit $?\"\n",
 		printed: 1,
 		want:    []string{`Unknown error code "NOT_A_REAL_CODE".`},
 		exits:   []string{"0"},
@@ -210,6 +210,7 @@ func howToProblem(t *testing.T, dir string, tc howToRun) string {
 	b := ranBlock(t, tc.file, tc.anchor)
 	cmd := exec.Command("bash", "-c", b.body)
 	cmd.Dir = root(t)
+	cmd.Env = append(os.Environ(), "PATH="+root(t)+string(os.PathListSeparator)+os.Getenv("PATH"))
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Sprintf("%s: the block failed: %v\n%s", tc.name, err, out)
@@ -240,6 +241,7 @@ func TestHowToRunPlantedTwins(t *testing.T) {
 			b := ranBlock(t, tc.file, tc.anchor)
 			cmd := exec.Command("bash", "-c", b.body)
 			cmd.Dir = root(t)
+			cmd.Env = append(os.Environ(), "PATH="+root(t)+string(os.PathListSeparator)+os.Getenv("PATH"))
 			out, err := cmd.CombinedOutput()
 			if err != nil {
 				t.Fatalf("%s: %v\n%s", tc.name, err, out)

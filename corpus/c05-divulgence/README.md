@@ -2,7 +2,7 @@
 
 Models `Secret`, `Gate` and `Grant` on Daml SDK `3.7.4` (`--target=2.3`) for divulgence: a party that is informed of an exercise can see a contract that the exercise fetches, even when that party is not a stakeholder of the fetched contract. In this case the divulgence alone is not enough for Bob to use the secret later; he needs an explicit disclosure.
 
-The files of this case are in [`corpus/c05-divulgence`](https://github.com/spinnaker-wind/canton-dx/tree/v0.1.0/corpus/c05-divulgence) in the repository: the scenario [`c05-divulgence.scenario.yaml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.0/corpus/c05-divulgence/c05-divulgence.scenario.yaml), its normalized golden [`c05-divulgence.normalized.golden.json`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.0/corpus/c05-divulgence/c05-divulgence.normalized.golden.json), the model [`daml/C05.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.0/corpus/c05-divulgence/daml/C05.daml) and the Daml Script test [`daml/C05Test.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.0/corpus/c05-divulgence/daml/C05Test.daml). CI builds and tests the package in the `corpus-test` step and runs `cdx test --golden` on it in the `corpus-golden` step, where the expected exit is 0.
+The files of this case are in [`corpus/c05-divulgence`](https://github.com/spinnaker-wind/canton-dx/tree/v0.1.2/corpus/c05-divulgence) in the repository: the scenario [`c05-divulgence.scenario.yaml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.2/corpus/c05-divulgence/c05-divulgence.scenario.yaml), its normalized golden [`c05-divulgence.normalized.golden.json`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.2/corpus/c05-divulgence/c05-divulgence.normalized.golden.json), the model [`daml/C05.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.2/corpus/c05-divulgence/daml/C05.daml) and the Daml Script test [`daml/C05Test.daml`](https://github.com/spinnaker-wind/canton-dx/blob/v0.1.2/corpus/c05-divulgence/daml/C05Test.daml). CI builds and tests the package in the `corpus-test` step and runs `cdx test --golden` on it in the `corpus-golden` step, where the expected exit is 0.
 
 ## The model
 
@@ -23,11 +23,8 @@ The files of this case are in [`corpus/c05-divulgence`](https://github.com/spinn
 
 The Daml Script test `C05Test` checks the same boundary: Bob's `UseSecret` without disclosure fails (`submitMustFail`), and with Alice's disclosure of the secret it returns `"c05-payload"`.
 
-Run it from the repository root. `cdx test` builds the Daml project itself:
+Run it from the root of a repository clone with `cdx` on your `PATH` (`cdx test` builds the Daml project itself):
 
-    cd corpus/c05-divulgence
-    ../../cdx test c05-divulgence.scenario.yaml --golden c05-divulgence.normalized.golden.json
-
-If you installed the release binary, read `../../cdx` as `cdx`.
+    cdx test --golden corpus/c05-divulgence/c05-divulgence.normalized.golden.json corpus/c05-divulgence/c05-divulgence.scenario.yaml
 
 See [How cdx decides visibility](../../docs/concepts/how-cdx-decides-visibility.md) for divulgence and disclosure, and [How to add a corpus case](../../docs/how-to/corpus-cases.md).

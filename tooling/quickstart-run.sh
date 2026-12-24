@@ -627,10 +627,10 @@ need_in s4-sh1.sh './ci.sh dpm-cli'
 need_in s4-sh1.sh './ci.sh sdk-postcheck'
 need_in s5-sh1.sh 'dpm --version'
 need_in s6-sh1.sh 'go build'
-need_in s6-sh1.sh './cdx version'
-need_in s7-sh1.sh './cdx test --golden corpus/c01-create-observers/'
+need_in s6-sh1.sh 'cdx version'
+need_in s7-sh1.sh 'cdx test --golden corpus/c01-create-observers/'
 need_in s7-sh2.sh '--report out/c01.json'
-need_in s8-sh1.sh './cdx matrix corpus/c01-create-observers/c01-create-observers.scenario.yaml'
+need_in s8-sh1.sh 'cdx matrix corpus/c01-create-observers/c01-create-observers.scenario.yaml'
 # The doc's matrix text block must be the committed spec-first golden, byte for
 # byte, so the doc cannot drift from what CI compares (issue #293).
 cmp -s "$BLOCKS/s8-text1.txt" "$REPO/corpus/c01-create-observers/c01-create-observers.matrix.golden.txt" \

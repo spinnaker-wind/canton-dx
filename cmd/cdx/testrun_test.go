@@ -336,3 +336,17 @@ func TestRunTestStartErrorGenericExecError(t *testing.T) {
 	}
 	f.golden("test-build-exec-error-other")
 }
+
+func TestBuildExitSDKNotInstalled(t *testing.T) {
+	// Simulate dpm build exiting non-zero with SDK_NOT_INSTALLED (as happens when
+	// cdx is invoked from outside the project directory so dpm --version succeeds).
+	exitErr := exec.Command("sh", "-c", "exit 1").Run()
+	err := fmt.Errorf("%w: %w\nSDK_NOT_INSTALLED: target dpm-sdk version not installed.", lifecycle.ErrBuild, exitErr)
+	if got := buildExit(false, err); got != int(exitcode.Environment) {
+		t.Errorf("buildExit(SDK_NOT_INSTALLED) = %d, want %d", got, exitcode.Environment)
+	}
+	msg := buildErr("/proj", "/bin/dpm", time.Minute, err)
+	if !errors.Is(msg, errDPMSDKMissing) || !strings.Contains(msg.Error(), "dpm install") {
+		t.Errorf("buildErr(SDK_NOT_INSTALLED) = %q, want errDPMSDKMissing with install hint", msg)
+	}
+}

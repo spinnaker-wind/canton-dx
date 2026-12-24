@@ -34,7 +34,7 @@ review before they are added.
 
 ## Code blocks in documentation
 
-The snippet harness in `internal/docscheck` (part of `go test ./...`) reads
+Automated documentation checks (`go test ./internal/docscheck/...`) read
 every user-facing Markdown page: this file, README.md, the pages under
 `docs/` and `examples/`, except design notes, ADRs, spikes and
 `docs/quickstart.md`, which quickstart-verify runs as written. On those
@@ -90,7 +90,7 @@ remaining work, do not use a closing keyword such as `Fixes`, `Closes` or
 `Resolves`; GitHub closes the issue when a commit with one of those
 keywords reaches the default branch.
 
-Do not add other trailers. In particular, there is no trailer that names a
+Keep trailers minimal: `Signed-off-by` is required, and an optional `Refs` trailer may link an issue. Do not add other trailers — in particular, there is no trailer that names a
 contributing group.
 
 `Refs` and that optional trailer are conventions. `./ci.sh` and `.github/workflows/ci.yml`

@@ -23,7 +23,7 @@ documentation and to the Canton source that defines the code. It never repeats
 the server's own message text, so nothing a remote ledger sends can reach a
 terminal through it.
 
-Product v0.1.0 ships 10 entries (about 30 are planned for v0.2). Every code is
+The catalog currently ships 10 curated entries. Every code is
 a real Canton 3.x error id. The category, the gRPC status and the explanation of
 each entry come from the Canton source at the pinned release tag (the entry's
 `source_url`) and from the Canton documentation (`docs_url`).
@@ -47,7 +47,7 @@ each entry come from the Canton source at the pinned release tag (the entry's
 
 The catalog is `internal/errcatalog/catalog.yaml`. It is compiled into the
 `cdx` binary with `go:embed` and is never read from the working directory or
-from disk at run time. The specification (section 14) names the location
+from disk at run time. The repository also mirrors the catalog at
 `errors/catalog.yaml` at the repository root; `go:embed` cannot reach outside
 a package directory, so that file is a **byte-for-byte copy**, and the test
 `TestRootMirrorIsByteIdentical` fails when the two differ. To change the
@@ -78,7 +78,7 @@ errors:
 |---|---|
 | `version` | The integer `1`. |
 | `code` | The Canton error id, `^[A-Z][A-Z0-9_]{2,63}$`. Unique in the file. |
-| `category` | One of `input`, `environment`, `authorization`, `contention`, `not_found`, `interpretation`, `policy`, `internal` (SPEC section 9). |
+| `category` | One of `input`, `environment`, `authorization`, `contention`, `not_found`, `interpretation`, `policy`, `internal`. |
 | `canton_category`, `canton_category_id`, `grpc_status` | The Canton `ErrorCategory` name, its numeric id and its gRPC status. The three must agree with the table in `internal/errcatalog/load.go`, which catches a typo in any of them. The id is the `errorCategory` of a `JsCantonError`. |
 | `summary`, `cause` | One line each, 200 and 600 characters at most. |
 | `remediation` | 1 to 6 lines of at most 300 characters, in the order to try them. |
@@ -106,22 +106,6 @@ field name or a line number, never catalog text.
 | Keys | Only the keys above; an unknown key, a repeated key or a non-string key is refused; the required keys must be present. |
 | Typed decode | A second, strict decode (`KnownFields`) into private structs, after the node pass accepted the bytes. |
 | Field rules | The table above, plus unique codes and signal phrases. |
-
-## The Go API
-
-| Function | What it does |
-|---|---|
-| `Embedded()` | The catalog compiled into the binary, parsed once. |
-| `Load(data)` | Parses and validates a catalog; used by tests and by `Embedded`. |
-| `(*Catalog).Lookup(code)` | The entry for a code, after trimming space and upper-casing ASCII letters (`contract_not_found` finds `CONTRACT_NOT_FOUND`). Unknown, malformed or oversized input is simply "not found". |
-| `(*Catalog).Match(text)` | The entry for raw error text (at most 256 KiB, valid UTF-8, no NUL): first a whole-word token equal to a code, else the earliest literal `signals` phrase. It compiles no pattern from the input or the catalog, so there is no regular-expression denial of service, and it never returns the input text. |
-| `DisplayCode(s)` | For a code the catalog does not hold: strips terminal escapes and control and bidi characters, replaces line breaks with spaces, caps the result at 128 characters, and returns it quoted in plain ASCII. Use it instead of printing the code directly. |
-| `Entries()`, `Codes()`, `Len()` | Read access. Every `Entry` returned is a copy. |
-
-The package imports none of `net`, `net/http`, `os/exec`, `syscall`,
-`text/template`, `html/template`, `internal/ledger` or `internal/backend`. A
-test (`TestImportGuard`) enforces it, and `TestImportGuardTwin` proves the guard
-catches a planted import.
 
 ## Adding or changing an entry
 

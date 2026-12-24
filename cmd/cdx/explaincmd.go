@@ -120,7 +120,7 @@ const explainRemoteMsg = "remote lookup is not supported"
 // explainGeneric is the generic message printed for an unknown code
 // (SPEC section 9: "the code verbatim plus a generic message") and for
 // raw text that names no catalog code and no signal phrase.
-const explainGeneric = "No catalog entry. This is not one of the 10 Canton error codes cdx explains in v0.1.0; see the Canton error code documentation for details."
+const explainGeneric = "No catalog entry. This is not one of the 10 Canton error codes in the cdx error catalog; see the Canton error code documentation for details."
 
 // explainErrBody is the typed shape of a JSON Ledger API JsCantonError
 // body, the same fields the catalog tests pin. Only Code is used. Cause,
@@ -174,7 +174,8 @@ func isRemoteFlag(arg string) bool {
 // explainUsage writes a "cdx explain" usage error with the hint line and
 // returns exit 4.
 func explainUsage(stderr io.Writer, message string) int {
-	return usageError(stderr, message+"\n"+explainHint)
+	_, _ = fmt.Fprintf(stderr, "%s\n%s\n", message, explainHint)
+	return int(exitcode.InvalidInput)
 }
 
 // runExplain implements "cdx explain" with rootDir as the directory file

@@ -21,7 +21,7 @@ project into it from a template built into the `cdx` binary.
 |---|---|
 | `--template basic` | The default. One contract (`Main:Note`) with one signatory and one contract observer; the scenario checks that a third party sees nothing. |
 | `--template multi-party` | A propose-accept workflow (`Main:Proposal`, its consuming `Accept` choice, and `Main:Agreement`) between two parties, with a third party that must see nothing. |
-| `--no-git` | Accepted and ignored. `cdx new` never runs `git init`, so there is nothing to turn off. The flag exists because the specification lists it. |
+| `--no-git` | Accepted and ignored. `cdx new` never runs `git init`, so there is nothing to turn off. |
 | `-h`, `--help` | Print the help. |
 
 ## The project name
@@ -100,17 +100,3 @@ exit 1.
 | 2 | Environment: the current directory cannot be opened or written, or standard output cannot be written. What this run created is removed again. |
 | 10 | Internal error: a template built into `cdx` is broken. |
 
-## Where the templates live
-
-The templates are in `internal/scaffold/templates/basic/` and
-`internal/scaffold/templates/multi-party/`. The specification's layout puts
-them in a top-level `templates/` directory, but `go:embed` cannot reach
-outside its own package, so they live next to the code that embeds them as
-the single copy. Every template file ends in `.tmpl` so no tool scanning
-this repository mistakes it for a real project file. Golden files in
-`internal/scaffold/testdata/` pin the exact file list, modes and sha256 of
-each generated file.
-
-## How CI checks the generated projects
-
-The Go tests pin the files `cdx new` writes. The `sdk` CI job goes further: `./ci.sh scaffold-check` generates every template into a temporary directory and runs `dpm build`, `dpm test` and `cdx test scenarios/main.scenario.yaml` **twice** on each (each run on its own fresh sandbox, each writing its normalized report with `--report`; the two reports must be byte-identical), with the pinned dpm and Daml SDK. It also plants a failing twin (a generated scenario whose expected authorizer is wrong) that must make `cdx test` exit exactly 1. `./ci.sh scaffold-selftest` tests that harness without dpm or Java. If you change a template, keep the line that the twin changes (the authorizer of the first step of the `basic` scenario); the selftest fails with a clear message if it moves. See [ci-process-hardening.md](ci-process-hardening.md), section 6.

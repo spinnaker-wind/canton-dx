@@ -1,6 +1,6 @@
 # How to run `cdx` in CI
 
-**Who this is for / You will need.** You want your CI to run `cdx` scenarios and fail the build when a privacy assertion fails, a result is inconclusive, or the normalized report changes. You need a Linux x86-64 runner, the pinned toolchain from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), and `cdx`, for example from the [v0.1.1 release](../installation.md#install-from-the-v011-release). Go is only needed to build `cdx` from source.
+**Who this is for / You will need.** You want your CI to run `cdx` scenarios and fail the build when a privacy assertion fails, a result is inconclusive, or the normalized report changes. You need a Linux x86-64 runner, the pinned toolchain from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), and `cdx`, for example from the [v0.1.2 release](../installation.md#install-from-the-v012-release). Go is only needed to build `cdx` from source.
 
 **Use this when:** you want the JSON report, the JUnit XML, and an optional golden comparison in one CI run, with the report kept as a build artifact even when the run fails.
 
@@ -37,7 +37,7 @@ cdx test --report out/main.json --junit out/main.xml scenarios/main.scenario.yam
 echo "exit $?"
 ```
 
-On the vault example as it ships, the run exits `0`, and both files are written.
+On the [vault example](../../examples/vault-starter-privacy/README.md) as it ships, the run exits `0`, and both files are written.
 
 To also compare the run with a golden, add `--golden`. Corpus case C-01, in a checkout of this repository (the repository is public, so the clone needs no GitHub account), runs like this from the repository root:
 
@@ -78,13 +78,14 @@ Notice that the step lines of that run all still read `pass`. An invariant belon
 | `2` | Environment: dpm, the JDK, the sandbox, or a report write, or a `dpm build` that could not start. | fail |
 | `4` | Invalid input, including a bad output or golden path; or a `dpm build` that failed, for example because the Daml does not compile or the SDK is not installed. | fail |
 | `5` | Policy denied: a reader user holds more than `CanReadAs` for its own party. | fail |
+| `10` | Internal error in `cdx`. | Fails the job. |
 | `6` | Inconclusive: a result could not be trusted, or no assertion ran. | fail |
 
 Exit `3` is not returned by `cdx test`. An unexpected ledger rejection is a failed assertion, exit `1`. There is no option to downgrade an inconclusive result. See [`cdx test` exit codes and precedence](../cdx-test-exit-codes.md).
 
 ## 5. A GitHub Actions workflow
 
-This workflow runs on `ubuntu-24.04`, the runner this repository's own workflows use, and pins `actions/checkout` and `actions/upload-artifact` by commit. It installs `cdx` from the v0.1.1 release, so it needs no Go and no checkout of `canton-dx`. It installs the pinned JDK 21 and dpm 1.1.3 with the checksums from `tooling/versions.env`, and the Daml SDK 3.7.4. Replace `path/to/your-daml-project` and the scenario path with your own project.
+This workflow runs on `ubuntu-24.04`, the runner this repository's own workflows use, and pins `actions/checkout` and `actions/upload-artifact` by commit. It installs `cdx` from the v0.1.2 release, so it needs no Go and no checkout of `canton-dx`. It installs the pinned JDK 21 and dpm 1.1.3 with the checksums from `tooling/versions.env`, and the Daml SDK 3.7.4. Replace `path/to/your-daml-project` and the scenario path with your own project.
 
 ```yaml
 name: cdx scenarios
@@ -101,19 +102,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Install cdx 0.1.1 from the release
+      - name: Install cdx 0.1.2 from the release
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          base=https://github.com/spinnaker-wind/canton-dx/releases/download/v0.1.1
-          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO "$base/cdx_0.1.1_linux_amd64.tar.gz"
+          base=https://github.com/spinnaker-wind/canton-dx/releases/download/v0.1.2
+          curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO "$base/cdx_0.1.2_linux_amd64.tar.gz"
           curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO "$base/SHA256SUMS"
           sha256sum --check --ignore-missing SHA256SUMS
-          tar -xzf cdx_0.1.1_linux_amd64.tar.gz
+          tar -xzf cdx_0.1.2_linux_amd64.tar.gz
           mkdir -p "$HOME/.local/bin"
-          cp cdx_0.1.1_linux_amd64/cdx "$HOME/.local/bin/cdx"
+          cp cdx_0.1.2_linux_amd64/cdx "$HOME/.local/bin/cdx"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          ./cdx_0.1.1_linux_amd64/cdx version
+          ./cdx_0.1.2_linux_amd64/cdx version
 
       - name: Install JDK 21 (Eclipse Temurin 21.0.13.1+2)
         run: |

@@ -11,7 +11,13 @@
 | [Dry-run a single step](dry-run-a-step.md) | Prepare one scenario step or ad-hoc command with `cdx dry-run` without committing to the ledger. |
 | [Connect an MCP client](mcp-client.md) | Configure a read-only `cdx mcp` server for AI coding tools with workspace and optional policy controls. |
 | [Test Daml contract visibility before shipping](test-daml-contract-visibility.md) | State who must and must not see each contract, check those promises at every step, inspect visibility with `cdx matrix`, and write JUnit and JSON reports for CI. |
-| [Add a corpus case](corpus-cases.md) | Author a new conformance corpus case, Daml Script test, scenario file, and normalized golden. |
 | [Coming from EVM and Foundry](coming-from-evm-foundry.md) | Map Solidity and Foundry testing habits onto Canton and `cdx`: `actAs` and `authorizers`, expected failures, and the visibility assertions that have no EVM counterpart. |
 | [Run `cdx` in CI](run-in-ci.md) | Run scenarios in CI with JSON and JUnit reports and an optional golden comparison, fail the job on a non-zero exit, and keep the reports as a build artifact. |
+| [Cookbook](../cookbook.md) | Short recipes for common `cdx` scenario patterns, assertions, reports, and troubleshooting. |
+
+## For contributors
+
+| Guide | What it covers |
+|---|---|
+| [Add a corpus case](corpus-cases.md) | Author a new conformance corpus case, Daml Script test, scenario file, and normalized golden. |
 | [Build release archives](release-workflow.md) | Run the build-only release workflow to produce reproducible archives, CycloneDX SBOMs, and `SHA256SUMS`. |

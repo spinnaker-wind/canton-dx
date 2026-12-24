@@ -72,7 +72,7 @@ This is the part with no EVM counterpart. After a step, `visible` lists the temp
           - "Main:Proposal"
 ```
 
-For a promise that must hold throughout the scenario, add an invariant at the top level. The vault example states two:
+For a promise that must hold throughout the scenario, add an invariant at the top level. The [vault example](../../examples/vault-starter-privacy/README.md) states two:
 
 ```yaml
 invariants:

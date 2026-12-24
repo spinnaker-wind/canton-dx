@@ -7,16 +7,6 @@ page that lists every command, its usage, its flags and the exit codes.
 You need a `cdx` build. Reading this page does not contact a ledger or a
 network.
 
-This page is **generated** from the `cdx` binary built from this tree:
-from the output of `cdx help` (the command list and the exit-code table)
-and of `cdx help <command>` for every command (the same text as
-`cdx <command> --help`). It is generated, so edits made here are overwritten. The test
-`TestCLIReferenceNoDrift` in `internal/docscheck/cli_ref_test.go`
-regenerates it in memory and fails when the committed page differs. After
-a deliberate change to the CLI help, regenerate it with
-`CDX_UPDATE_CLI_REF=1 go test ./internal/docscheck -run TestCLIReferenceNoDrift`
-and commit the result.
-
 ## Synopsis
 
 ```text

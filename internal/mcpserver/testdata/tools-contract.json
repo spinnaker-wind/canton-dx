@@ -4,9 +4,9 @@
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true,
-      "title": "Explain a cdx error code"
+      "title": "Explain a Canton error code"
     },
-    "description": "Looks up one cdx error code in the embedded error catalog and returns its category, likely cause, remediation and documentation links. Reads no file and never repeats raw server text.",
+    "description": "Looks up one Canton error code in the embedded error catalog and returns its category, likely cause, remediation and documentation links. Reads no file and never repeats raw server text.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -107,7 +107,7 @@
       ],
       "type": "object"
     },
-    "title": "Explain a cdx error code"
+    "title": "Explain a Canton error code"
   },
   {
     "annotations": {
@@ -846,7 +846,7 @@
       "readOnlyHint": true,
       "title": "Validate a scenario file"
     },
-    "description": "Checks one scenario file inside the workspace and returns a valid flag, counts and numbered diagnostics. Never reads DAR files and never prints scenario text or secret values.",
+    "description": "Checks one scenario file inside the workspace and returns a valid flag, counts and numbered diagnostics. Never reads DAR files and never prints scenario text.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {

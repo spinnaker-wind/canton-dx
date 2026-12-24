@@ -14,7 +14,7 @@ import LeakCatchDiagram from '../../components/LeakCatchDiagram.astro';
   <section class="cdx-hero" aria-labelledby="hero-heading">
     <h1 id="hero-heading">Catch Daml privacy bugs before your contracts ship.</h1>
     <p class="cdx-hero-lead">
-      <code>canton-dx</code> turns your privacy expectations into tests that fail when a party sees something it shouldn't.
+      An open-source, pre-alpha local privacy test runner for Daml and Canton developers. <code>canton-dx</code> turns your privacy expectations into YAML scenarios that fail when a party sees a contract it shouldn't.
     </p>
     <div class="cdx-hero-actions">
       <a class="cdx-btn cdx-btn-primary" href="/canton-dx/docs/tutorials/02-catch-a-privacy-leak/">
@@ -36,7 +36,20 @@ import LeakCatchDiagram from '../../components/LeakCatchDiagram.astro';
         On Canton, a transaction can succeed even when a contract becomes visible to a party who should never see it. <code>cdx</code> checks who actually saw what, so a change like this fails your test instead of shipping.
       </p>
       <p>
-        The before-and-after visual shows the <code>C11:Guarded</code> row of the visibility matrix, with Carol <code>not visible</code> before and <code>visible</code> after one edit adds her to the contract's watchers. It comes from <a href="/canton-dx/corpus/c11-mutation/">corpus case C-11</a>.
+        You describe the parties, the ledger steps, and who must and must not see each contract template in a short YAML file:
+      </p>
+      <pre class="cdx-home-yaml"><code>{`parties: [Alice, Bob, Carol]
+steps:
+  - id: create-guarded
+    actAs: [Alice]
+    create:
+      template: "#c11-mutation:C11:Guarded"
+      args: { owner: "$Alice", counter: "$Bob" }
+    expect:
+      visible:     { "#c11-mutation:C11:Guarded": [Alice, Bob] }
+      not_visible: { "#c11-mutation:C11:Guarded": [Carol] }`}</code></pre>
+      <p style="margin-top:1rem;">
+        In the before-and-after matrix below, the <code>C11:Guarded</code> row tracks a guarded Daml contract template: Carol is <code>not visible</code> before and flips to <code>visible</code> after one edit adds her to the contract's watchers (<a href="/canton-dx/corpus/c11-mutation/">example case C-11</a>).
       </p>
     </div>
 
@@ -139,7 +152,7 @@ import LeakCatchDiagram from '../../components/LeakCatchDiagram.astro';
     <div class="cdx-before-install-grid">
       <div class="cdx-before-install-card">
         <p>
-          Scenario runs (<code>cdx test</code>, <code>cdx matrix</code>, and <code>cdx dry-run</code>) need Linux x86-64 and a local <code>dpm sandbox</code>. To get <code>cdx</code>, <a href="/canton-dx/docs/installation/#install-from-the-v011-release">install it from the v0.1.1 release</a>. The <a href="/canton-dx/docs/installation/">installation guide</a> lists every prerequisite and platform.
+          Scenario runs (<code>cdx test</code>, <code>cdx matrix</code>, and <code>cdx dry-run</code>) need Linux x86-64 and a local <code>dpm sandbox</code>. To get <code>cdx</code>, <a href="/canton-dx/docs/installation/#install-from-the-v012-release">install it from the v0.1.2 release</a>. The <a href="/canton-dx/docs/installation/">installation guide</a> lists every prerequisite and platform.
         </p>
       </div>
       <div class="cdx-before-install-card">

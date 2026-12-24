@@ -12,7 +12,7 @@ Informally, we also like to think of it as a little **Developer Extra**: the ext
 
 ## How you run it
 
-The command-line tool is `cdx`. You run it directly, for example `cdx test scenarios/main.scenario.yaml`. The name was also chosen so that `cdx` can work as a `dpm` plugin, invoked as `dpm cdx`. In this release, the standalone `cdx` binary is the supported way to run it, and the [installation guide](installation.md) shows how to build it.
+The command-line tool is `cdx`. You run it directly, for example `cdx test scenarios/main.scenario.yaml`. The name was also chosen so that `cdx` can work as a `dpm` plugin, invoked as `dpm cdx`. In this release, the standalone `cdx` binary is the supported way to run it, and the [installation guide](installation.md) shows how to install the release binary or build it from source.
 
 ## A little naming trivia
 

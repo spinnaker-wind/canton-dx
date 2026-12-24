@@ -18,7 +18,7 @@ every catalog entry is listed in
 
 ## 1. Build `cdx`
 
-If you installed `cdx` from the [v0.1.1 release](../installation.md#install-from-the-v011-release), skip this step and use `cdx` in place of `./cdx` below.
+If you installed `cdx` from the [v0.1.2 release](../installation.md#install-from-the-v012-release) and put it on your `PATH`, skip this step.
 
 From the repository root:
 
@@ -30,7 +30,7 @@ GOTOOLCHAIN=local go build -o cdx ./cmd/cdx
 ## 2. Explain a code you already have
 
 ```sh
-./cdx explain CONTRACT_NOT_FOUND
+cdx explain CONTRACT_NOT_FOUND
 echo "exit $?"
 ```
 
@@ -75,13 +75,12 @@ When you have the error as a file, give the file instead of the code.
 The file may hold a saved JSON Ledger API error body, a bare code, or raw
 error text such as a log line, and is at most 256 KiB. The path is
 relative to the current directory; absolute paths, `..`, symbolic links
-and non-regular files are refused. This repository keeps saved error
-bodies under `cmd/cdx/testdata/explain/`:
+and non-regular files are refused. To run the exact sample below, run from a clone of the repository (`git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx`), which keeps sample error files under `cmd/cdx/testdata/explain/`. With your own saved error file, pass its relative path instead:
 
 ```sh
-./cdx explain cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt
+cdx explain cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt
 echo "exit $?"
-./cdx explain - < cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt
+cdx explain - < cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt
 echo "exit $?"
 ```
 
@@ -130,7 +129,7 @@ code, write it with `./`.
 ## 4. Read the answer for a code the catalog does not hold
 
 ```sh
-./cdx explain NOT_A_REAL_CODE
+cdx explain NOT_A_REAL_CODE
 echo "exit $?"
 ```
 
@@ -140,12 +139,8 @@ is shown sanitized, capped and quoted, and the command still exits 0:
 ```text
 Unknown error code "NOT_A_REAL_CODE".
 
-No catalog entry. This is not one of the 10 Canton error codes cdx explains in v0.1.0; see the Canton error code documentation for details.
+No catalog entry. This is not one of the 10 Canton error codes in the cdx error catalog; see the Canton error code documentation for details.
 ```
-
-The snippet harness (`internal/docscheck`, part of `go test ./...`) runs
-the command blocks of steps 2, 3 and 4 from the repository root and
-compares each output and exit code with the text on this page.
 
 ## If it does not work
 

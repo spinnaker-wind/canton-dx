@@ -1,4 +1,4 @@
-# canton-dx error catalog (SPEC-cdx-v0.3 section 9), product v0.1.0: 10 entries.
+# canton-dx error catalog: 10 entries.
 #
 # This file is embedded in the cdx binary (internal/errcatalog/catalog.yaml)
 # and mirrored byte for byte at errors/catalog.yaml, the SPEC section 14

@@ -1,6 +1,6 @@
 # Cookbook
 
-The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives the command or YAML to use, the result to expect, and the one caveat that matters, so you can find an answer without reading a whole guide. Recipes that run a scenario need `cdx` on Linux x86-64 (for example the [v0.1.1 release binary](installation.md#install-from-the-v011-release)) and the pinned tools from the [installation guide](installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21). Several recipes use the `corpus/` and `examples/` directories, which are in the repository and not in the release archive. Unless a recipe says otherwise, the commands assume you are in the root of a checkout of the repository, and that `cdx` is on your `PATH` (a release install) or is `./cdx` (a source build). The repository is public, so the clone needs no GitHub account: `git clone https://github.com/spinnaker-wind/canton-dx.git`.
+The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives the command or YAML to use, the result to expect, and the one caveat that matters, so you can find an answer without reading a whole guide. Recipes that run a scenario need `cdx` on Linux x86-64 (for example the [v0.1.2 release binary](installation.md#install-from-the-v012-release)) and the pinned tools from the [installation guide](installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21). Several recipes use the `corpus/` and `examples/` directories, which are in the repository and not in the release archive. Unless a recipe says otherwise, the commands assume you are in the root of a checkout of the repository, and that `cdx` is on your `PATH` (a release install) or is `./cdx` (a source build). The repository is public, so the clone needs no GitHub account: `git clone https://github.com/spinnaker-wind/canton-dx.git`.
 
 ## Contents
 
@@ -15,15 +15,15 @@ The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives
 
 ### Build `cdx` and print the version
 
-If you installed `cdx` from the [v0.1.1 release](installation.md#install-from-the-v011-release), skip the build: `cdx version` prints `cdx 0.1.1 (sdk pin 3.7.4, dpm pin 1.1.3)`, and the JSON output shows `"0.1.1"`. To build from source, go to the repository root and run:
+If you installed `cdx` from the [v0.1.2 release](installation.md#install-from-the-v012-release), skip the build: `cdx version` prints `cdx 0.1.1 (sdk pin 3.7.4, dpm pin 1.1.3)`, and the JSON output shows `"0.1.1"`. To build from source, go to the repository root and run:
 
 ```sh illustrative
 GOTOOLCHAIN=local go build -o cdx ./cmd/cdx
-./cdx version
-./cdx version --format json
+cdx version
+cdx version --format json
 ```
 
-`./cdx version` prints one line, and `--format json` prints the same fields as JSON:
+`cdx version` prints one line, and `--format json` prints the same fields as JSON:
 
 ```text
 cdx 0.0.0-dev (sdk pin 3.7.4, dpm pin 1.1.3)
@@ -57,7 +57,7 @@ The name is also the Daml package name. It is 1 to 64 characters of lowercase le
 `cdx test` builds the Daml project that holds the scenario, starts a fresh local sandbox, runs the steps, and exits with the result:
 
 ```sh illustrative
-./cdx test corpus/c01-create-observers/c01-create-observers.scenario.yaml
+cdx test corpus/c01-create-observers/c01-create-observers.scenario.yaml
 echo "exit $?"
 ```
 
@@ -68,7 +68,7 @@ cdx: test: step "create-note": pass
 cdx: test: 1 step(s): 1 pass, 0 fail, 0 inconclusive, 0 skipped
 ```
 
-A step line gives the worst result of that step, and it does not name the assertion. An invariant belongs to no single step, so when only an invariant fails, every step line can still read `pass`. Read the exit code, and save the report ([Save the JSON report](#save-the-json-report-with---report)) to see the assertion ids.
+A step line shows the outcome of the step's ledger submission (for example `pass` when the command committed as expected). A failed visibility assertion or scenario-wide invariant can fail the run with exit `1` even when every step line reads `pass`. An invariant belongs to no single step, so when only an invariant fails, every step line can still read `pass`. Read the exit code, and save the report ([Save the JSON report](#save-the-json-report-with---report)) to see the assertion ids.
 
 ### Check a scenario file in your editor
 
@@ -93,7 +93,7 @@ The corpus under `corpus/` holds small Daml projects, each with a scenario and a
 `cdx matrix` runs the scenario and prints, for each step, which parties saw which templates:
 
 ```sh illustrative
-./cdx matrix corpus/c01-create-observers/c01-create-observers.scenario.yaml
+cdx matrix corpus/c01-create-observers/c01-create-observers.scenario.yaml
 ```
 
 The output goes to standard output and matches the committed golden `corpus/c01-create-observers/c01-create-observers.matrix.golden.txt`:
@@ -116,7 +116,7 @@ disagreements: none
 `--derived` prints the ledger-model view instead, with `witness` and `non-witness` in place of `visible` and `not visible`:
 
 ```sh illustrative
-./cdx matrix --derived corpus/c01-create-observers/c01-create-observers.scenario.yaml
+cdx matrix --derived corpus/c01-create-observers/c01-create-observers.scenario.yaml
 ```
 
 The output matches the committed golden `corpus/c01-create-observers/c01-create-observers.matrix-derived.golden.txt`:
@@ -210,7 +210,7 @@ The vault example includes a scenario where the funder is informed of a consumin
 
 ```sh illustrative
 cd examples/vault-starter-privacy
-../../cdx test scenarios/divulgence.scenario.yaml
+cdx test scenarios/divulgence.scenario.yaml
 echo "exit $?"
 ```
 
@@ -229,7 +229,7 @@ work="$(mktemp -d)"
 
 Here `cdx` must be on your `PATH`, because `mktemp -d` puts the copy in a temporary directory; otherwise call the binary by its absolute path. `mutate.sh` exits `0` and prints `mutate.sh: wrote` followed by the path. The mutated run exits exactly `1`, and its report names `invariants[1].never` as the one failure, with `OBSERVED-PRESENT` at step `borrow`. All four step lines still read `pass`.
 
-Exit `2` is a build error and does not count as the mutation being caught. Corpus case `c11-mutation` has a second kind of twin: a mutant scenario that adds Carol to the `watchers` list. [Tutorial 2: catch a privacy leak](tutorials/02-catch-a-privacy-leak.md) walks through the vault mutation.
+Exit `4` is a Daml compile error (and exit `2` is an environment error such as a missing `dpm` or Daml SDK); neither counts as the mutation being caught. Corpus case `c11-mutation` has a second kind of twin: a mutant scenario that adds Carol to the `watchers` list. [Tutorial 2: catch a privacy leak](tutorials/02-catch-a-privacy-leak.md) walks through the vault mutation.
 
 ## 3. Debugging, dry-runs, and error lookup
 
@@ -238,7 +238,7 @@ Exit `2` is a build error and does not count as the mutation being caught. Corpu
 `cdx explain` looks up a Canton or Daml ledger error code in the catalog built into `cdx`, without contacting a ledger or a network:
 
 ```sh illustrative
-./cdx explain CONTRACT_NOT_FOUND
+cdx explain CONTRACT_NOT_FOUND
 echo "exit $?"
 ```
 
@@ -249,7 +249,7 @@ The argument can be a code, a file with a saved error body or a log line, or `-`
 `cdx dry-run` prepares one scenario step without committing it. The steps before it run for real on a throw-away sandbox:
 
 ```sh illustrative
-./cdx dry-run corpus/c02-choice-observers/c02-choice-observers.scenario.yaml --step ping
+cdx dry-run corpus/c02-choice-observers/c02-choice-observers.scenario.yaml --step ping
 echo "exit $?"
 ```
 
@@ -285,7 +285,7 @@ The JSON output (`--format json`) writes each `templateId` with the package id, 
 
 ```sh illustrative
 mkdir -p out
-./cdx test --report out/c01.json corpus/c01-create-observers/c01-create-observers.scenario.yaml
+cdx test --report out/c01.json corpus/c01-create-observers/c01-create-observers.scenario.yaml
 ```
 
 The report's `assertions` list names each assertion by id, with `outcome` and, when the outcome is not `pass`, `reason`. The directory of the path must exist; a missing one is exit `2`. It must also be trusted. See [Output paths](output-paths.md).
@@ -295,7 +295,7 @@ The report's `assertions` list names each assertion by id, with `outcome` and, w
 `--golden` runs the scenario and compares the normalized report with a committed golden, byte for byte:
 
 ```sh illustrative
-./cdx test --golden corpus/c01-create-observers/c01-create-observers.normalized.golden.json \
+cdx test --golden corpus/c01-create-observers/c01-create-observers.normalized.golden.json \
   corpus/c01-create-observers/c01-create-observers.scenario.yaml
 ```
 
@@ -315,7 +315,7 @@ The golden is never written. A difference is exit `1`, and the first changed lin
 
 ```sh illustrative
 mkdir -p out
-./cdx test --junit out/c01.xml corpus/c01-create-observers/c01-create-observers.scenario.yaml
+cdx test --junit out/c01.xml corpus/c01-create-observers/c01-create-observers.scenario.yaml
 ```
 
 The XML has one test case per step, named by its step id, followed by one test case per assertion, named by its assertion id. For C-01, that is the step `create-note`, followed by `create-note.expect.visible[Alice][C01:ObservedNote]`, `create-note.expect.visible[Bob][C01:ObservedNote]`, and `create-note.expect.not_visible[Carol][C01:ObservedNote]`. An inconclusive case is a `<failure type="inconclusive">`, never skipped. `--junit` cannot write to the same file as `--report` or `--golden`; giving the same file to both exits `4`.

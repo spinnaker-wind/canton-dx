@@ -2,7 +2,7 @@
 
 **Who this is for / You will need.** A Daml developer who wants to see
 what one step of a scenario would do on the ledger before it is
-committed. You need `cdx` (for example from the [v0.1.1 release](../installation.md#install-from-the-v011-release)), a Daml project with a scenario file,
+committed. You need `cdx` (for example from the [v0.1.2 release](../installation.md#install-from-the-v012-release)), a Daml project with a scenario file,
 and the pinned dpm 1.1.3, Daml SDK 3.7.4 and JDK 21, the same
 prerequisites as `cdx test` (see the [quickstart](../quickstart.md)).
 
@@ -10,9 +10,7 @@ prerequisites as `cdx test` (see the [quickstart](../quickstart.md)).
 the parties whose authority its root action needs, and the participant's
 cost estimation, without committing that step.
 
-Every command block on this page needs a sandbox, so none of them is run
-by the snippet harness; each is tagged `illustrative`. The full reference
-is [cdx-dry-run.md](../cdx-dry-run.md).
+The examples below use corpus case C-02, which is in the repository and not in the release archive. Get a clone first (`git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx`), with `cdx` on your `PATH`. The full reference is [cdx-dry-run.md](../cdx-dry-run.md).
 
 ## 1. Pick the step
 
@@ -27,11 +25,11 @@ grep -n 'id:' corpus/c02-choice-observers/c02-choice-observers.scenario.yaml
 
 ## 2. Prepare the step
 
-The example uses corpus case C-02, which is in the repository and not in the release archive. Get a checkout first (the repository is public, so the clone needs no GitHub account): `git clone https://github.com/spinnaker-wind/canton-dx.git`. Then, from the repository root, using `cdx` on your `PATH` (a release install) or `./cdx` (a source build):
+From the repository root, with `cdx` on your `PATH`:
 
 ```sh
 # illustrative: needs dpm, the Daml SDK and JDK 21
-./cdx dry-run corpus/c02-choice-observers/c02-choice-observers.scenario.yaml --step ping
+cdx dry-run corpus/c02-choice-observers/c02-choice-observers.scenario.yaml --step ping
 echo "exit $?"
 ```
 
@@ -51,7 +49,7 @@ the participant rejects the command.
 
 ```sh
 # illustrative: needs dpm, the Daml SDK and JDK 21
-./cdx dry-run corpus/c02-choice-observers/c02-choice-observers.scenario.yaml --step ping --format json
+cdx dry-run corpus/c02-choice-observers/c02-choice-observers.scenario.yaml --step ping --format json
 ```
 
 The JSON is one object with `schema` `cdx-dry-run/v0`. Its `normalized`

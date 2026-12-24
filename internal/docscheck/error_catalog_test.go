@@ -96,15 +96,7 @@ func renderErrorCatalog(entries []errcatalog.Entry) string {
 	b.WriteString("ledger error and wants every entry of the error catalog built into\n")
 	b.WriteString("`cdx`, with all of its fields, on one page. You need nothing but a text\n")
 	b.WriteString("editor. Reading this page does not contact a ledger or a network.\n\n")
-	b.WriteString("This page is **generated** from the error catalog built into the `cdx`\n")
-	b.WriteString("binary (`internal/errcatalog/catalog.yaml`, read through\n")
-	b.WriteString("`errcatalog.Embedded()`). It is generated, so edits made here are overwritten. The\n")
-	b.WriteString("test `TestErrorCatalogReferenceNoDrift` in\n")
-	b.WriteString("`internal/docscheck/error_catalog_test.go` regenerates it in memory and\n")
-	b.WriteString("fails when the committed page differs. After a deliberate change to the\n")
-	b.WriteString("catalog, regenerate it with\n")
-	b.WriteString("`CDX_UPDATE_ERROR_REF=1 go test ./internal/docscheck -run TestErrorCatalogReferenceNoDrift`\n")
-	b.WriteString("and commit the result.\n\n")
+	// Maintainer regeneration instructions live in the file comment above, not in user-facing text.
 	b.WriteString("See [error-catalog.md](../error-catalog.md) for what the catalog is for,\n")
 	b.WriteString("the rules of its file and how `cdx explain` uses it.\n\n")
 

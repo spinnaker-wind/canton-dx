@@ -6,7 +6,7 @@ MCP tool result) and wants to know what it does and does not prove.
 Reading this page needs nothing installed and contacts no ledger or
 network.
 
-`cdx` is pre-alpha. The current release is `v0.1.1`, and nothing
+`cdx` is pre-alpha. The current release is `v0.1.2`, and nothing
 here is stable or supported yet. This page collects the limits that the other
 pages state one by one, so that a result is not read as more than it is.
 
@@ -63,7 +63,7 @@ built and checked, not run, in CI. See [distribution.md](distribution.md).
 ## Releases and stability
 
 Nothing is published, tagged or uploaded by this repository's release
-dry-run, which writes local archives only. The current release is `v0.1.1` on GitHub, and interfaces may still change without notice. See
+dry-run, which writes local archives only. The current release is `v0.1.2` on GitHub, and interfaces may still change without notice. See
 [distribution.md](distribution.md).
 
 ## Related

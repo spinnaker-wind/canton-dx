@@ -144,14 +144,14 @@ any of these keys:
 Party names are written as in `parties` (`Alice`), not as in `args`
 (`$Alice`). A template is written `Module:Template` or
 `#<package name>:Module:Template`; the module may be dotted, as in
-`Finance.Iou:Iou`. Example (the shape of SPEC section 6):
+`Finance.Iou:Iou`. Example:
 
 ```yaml
 steps:
   - id: issue
     actAs: [Bank]
     create:
-      template: "Iou:Iou"
+      template: "#iou:Iou:Iou"
       args: { issuer: $Bank, owner: $Alice }
     expect:
       visible: { Alice: [Iou:Iou] }

@@ -21,7 +21,7 @@ request or schedule starts it.
 
 1. It checks out the repository without keeping credentials.
 2. It checks the version input. The version must look like `0.1.0` or
-   `0.1.0-rc.1` and must not contain `..`. The default is `0.1.0`.
+   `0.1.0-rc.1` and must not contain `..`. The workflow input default is `0.1.0` (and `tooling/release-dry-run.sh` defaults to `0.0.0-dryrun` when run locally without `--version`). Every release archive must be built with the exact Go version pinned in `tooling/versions.env`; `release-dry-run.sh` checks `go version -m` against `GO_VERSION` and fails closed on any mismatch.
 3. It installs the pinned Go toolchain and downloads the Go modules, which
    `go.sum` verifies.
 4. It installs the pinned SBOM tool, `cyclonedx-gomod`, and checks its
@@ -75,7 +75,7 @@ the checksum check, unpacking an archive, and reading an SBOM. With a
 checkout of this repository, maintainers can also run the full
 `--verify-dir` check.
 
-The release files are not signed. To install the current release, see [Install from the v0.1.1 release](../installation.md#install-from-the-v011-release).
+The release files are not signed. To install the current release, see [Install from the v0.1.2 release](../installation.md#install-from-the-v012-release).
 
 ## Related
 

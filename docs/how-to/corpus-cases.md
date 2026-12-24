@@ -1,6 +1,6 @@
 # How to add a corpus case
 
-**Who this is for:** a contributor adding a case to the conformance corpus.
+**For contributors.** **Who this is for:** a contributor adding a case to the conformance corpus.
 **You will need:** a clone of this repository, `git`, `sed`, and the Go
 toolchain pinned in [`tooling/versions.env`](../../tooling/versions.env). To
 compile and test the Daml you also need the Daml package manager (`dpm`), the
@@ -73,7 +73,7 @@ Pick the case id and name first, then set a shell variable you can reuse:
 
 ```sh
 # illustrative: not yet executed by the documentation snippet harness
-CASE=c11-example-name
+CASE=c13-example-name
 mkdir -p corpus/$CASE/daml
 ```
 
@@ -177,11 +177,9 @@ as the model.
 
 The loader accepts only these keys. It refuses everything else, including
 `users`, `secrets` and a step's `user`, as unknown keys. It also reads `expect`
-and `invariants` (see [scenario-format.md](../scenario-format.md)); since
-`cdx test` evaluates them, and every corpus case carries
-the expect blocks of the oracle table in
-the maintainer design note on the `cdx test` runner and the corpus
-(kept under `docs/internal/`), section 3. Each
+and `invariants` (see [scenario-format.md](../scenario-format.md)).
+`cdx test` evaluates them, and every corpus case carries the `expect` blocks
+for its privacy oracle. Each
 evaluated assertion is one more entry in the golden's `assertions` list, after
 the `<step>.fails` entries, written by hand from that table before any live run:
 
