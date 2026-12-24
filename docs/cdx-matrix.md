@@ -45,4 +45,3 @@ cdx matrix --derived corpus/c11-mutation/c11-mutation.scenario.yaml
 These examples use corpus scenarios, which are in the repository and not in the
 release archive, so run them from the root of a repository clone. From that
 clone, you can run `cdx matrix` on any corpus scenario to see its visibility grid.
-with them byte for byte.

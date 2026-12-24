@@ -223,10 +223,10 @@ assertion exits 6, not 0.
 Whenever the party's read and the ledger model disagree about a template, the
 assertion also carries a `CDX-W-DERIVED-MISMATCH` diagnostic in its
 `evidence.diagnostics`. The diagnostic does not change the outcome
-above. A disagreement is accepted only when the committed list
-`internal/evaluate/divergences.json` explains it with its corpus case, step,
-party, template and an explanation; the list is empty today, and the check
-`evaluate.CheckReport` fails a report with any unexplained one.
+above. A disagreement is accepted only when a committed list of known
+divergences explains it with its corpus case, step, party, template and an
+explanation; that list is empty today, and the report check fails a report
+with any unexplained disagreement.
 
 ### The derived view and `steps[].derived`
 

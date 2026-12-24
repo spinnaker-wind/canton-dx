@@ -76,7 +76,7 @@ CGO_ENABLED=0 go build -trimpath \
 ```
 
 `go install github.com/spinnaker-wind/canton-dx/cmd/cdx@<version>` is
-**not supported**. Use the release binary or build from source. 
+**not supported**. Use the release binary or build from source.
 
 ### What the build gives you, by operating system
 

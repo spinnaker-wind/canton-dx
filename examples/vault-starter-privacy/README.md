@@ -27,15 +27,14 @@ full vault exists, the privacy properties a vault needs. It was built from the
 `multi-party` template of `cdx new` (same layout, same `daml.yaml`, same SDK
 pin) and adds only what is listed under "Files".
 
-> **Status.** The Go tests in this directory run in `./ci.sh all-go` and check
-> that the files agree with each other. The live run of the Daml, the scenarios,
-> the mutation twin and the divulged case is the `example-check` step of the
-> `sdk` job (see the
-> [operator guide](../../docs/ci-process-hardening.md), section 10), which runs
+> **Status.** The Go tests in this directory check that the files agree with
+> each other, and continuous integration runs them. The live run of the Daml,
+> the scenarios, the mutation twin and the divulged case is also checked in
+> continuous integration (see the
+> [operator guide](../../docs/ci-process-hardening.md), section 10): it runs
 > `dpm build`, `dpm test` and the four `cdx test` runs below and checks the
-> results by report assertion id. The `sdk` job of `ci.yml` on `main` runs
-> `example-check`, so the "expected" results below are checked by that live
-> run on every push and pull request.
+> results by report assertion id. That live run happens on every push and pull
+> request to `main`, so the "expected" results below are checked each time.
 
 ## Files
 

@@ -278,7 +278,7 @@ files, add the case directory name to `corpusCases`.
 3. Compile and test the package by hand:
 
    ```sh
-   # illustrative: needs a shell only
+   # illustrative: needs dpm, the Daml SDK and JDK 21
    cd corpus/$CASE && dpm build && dpm test
    ```
 
@@ -293,7 +293,7 @@ files, add the case directory name to `corpusCases`.
    repository root:
 
    ```sh
-   # illustrative: needs a shell only
+   # illustrative: needs the Go toolchain and, for cdx test, dpm, the Daml SDK and JDK 21
    GOTOOLCHAIN=local go build -o cdx ./cmd/cdx
    cdx test corpus/$CASE/$CASE.scenario.yaml
    ```
