@@ -268,6 +268,7 @@ never contains a path or a file's content.
 |---|---|
 | `cdx mcp: --workspace DIR is required (absolute path)` | 4 |
 | `cdx mcp: invalid flag or argument` | 4 |
+| `cdx mcp: Run "cdx mcp --help" for options.` | 4 |
 | `cdx mcp: policy file rejected` | 4 |
 | `cdx mcp: workspace is not an existing directory` | 2 |
 | `cdx mcp: MCPGODEBUG is set; refusing to start` | 4 |

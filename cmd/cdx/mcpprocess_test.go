@@ -363,11 +363,17 @@ func TestMcpProcessRefusals(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			r := procRun(t, c.env, c.args)
-			if r.code != c.code || strings.TrimRight(r.stderr, "\n") != c.line || len(r.answers) != 0 {
-				t.Errorf("exit %d stderr %q stdout %q; want exit %d stderr %q and no stdout", r.code, r.stderr, r.answers, c.code, c.line)
+			wantLine := c.line
+			wantLines := 1
+			if c.line == "cdx mcp: --workspace DIR is required (absolute path)" || c.line == "cdx mcp: invalid flag or argument" {
+				wantLine = c.line + "\ncdx mcp: Run \"cdx mcp --help\" for options."
+				wantLines = 2
 			}
-			if !strings.HasSuffix(r.stderr, "\n") || strings.Count(r.stderr, "\n") != 1 || strings.Contains(r.stderr, procMarker) {
-				t.Errorf("stderr is not exactly one line without caller text: %q", r.stderr)
+			if r.code != c.code || strings.TrimRight(r.stderr, "\n") != wantLine || len(r.answers) != 0 {
+				t.Errorf("exit %d stderr %q stdout %q; want exit %d stderr %q and no stdout", r.code, r.stderr, r.answers, c.code, wantLine)
+			}
+			if !strings.HasSuffix(r.stderr, "\n") || strings.Count(r.stderr, "\n") != wantLines || strings.Contains(r.stderr, procMarker) {
+				t.Errorf("stderr does not match expected %d line(s) without caller text: %q", wantLines, r.stderr)
 			}
 		})
 	}

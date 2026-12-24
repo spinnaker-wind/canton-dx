@@ -383,8 +383,8 @@ func TestOversizeTextIsPinned(t *testing.T) {
 // section 10.
 func TestVocabularyFile(t *testing.T) {
 	v := Vocabulary()
-	if len(v) != 12 {
-		t.Fatalf("%d lines, want 12", len(v))
+	if len(v) != 13 {
+		t.Fatalf("%d lines, want 13", len(v))
 	}
 	var texts []string
 	for i, l := range v {
@@ -402,7 +402,7 @@ func TestVocabularyFile(t *testing.T) {
 		}
 		texts = append(texts, strings.Join(strings.Fields(l.Text), " "))
 	}
-	wantExit := map[string]int{"V1": 4, "V2": 4, "V3": 4, "V4": 4, "V5": 2, "V6": 4, "V7": 2, "V8": 2, "V9": -1, "V10": -1, "V11": 10, "V12": 4}
+	wantExit := map[string]int{"V1": 4, "V2": 4, "V3": 4, "V4": 4, "V5": 2, "V6": 4, "V7": 2, "V8": 2, "V9": -1, "V10": -1, "V11": 10, "V12": 4, "V13": 4}
 	for _, l := range v {
 		if wantExit[l.ID] != l.Exit {
 			t.Errorf("%s exit %d, want %d", l.ID, l.Exit, wantExit[l.ID])

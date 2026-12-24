@@ -1,1 +1,2 @@
-cdx: version: unexpected argument @ARG@. Run "cdx version --help".
+cdx: version: unexpected argument @ARG@.
+Run "cdx version --help" for options.
