@@ -345,8 +345,9 @@ cd canton-dx
 git checkout v0.1.3
 export CDX_TOOLS_DIR="$HOME/tools/cdx-tools"
 mkdir -p -m 700 "$CDX_TOOLS_DIR"
+export GOTOOLCHAIN=local
 ./ci.sh go-install
-export PATH="$CDX_TOOLS_DIR/go-1.27.5/bin:$PATH"
+export PATH="$CDX_TOOLS_DIR/go/bin:$PATH"
 curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL -o "$CDX_TOOLS_DIR/cyclonedx-gomod_1.12.0_linux_amd64.tar.gz" \
   https://github.com/CycloneDX/cyclonedx-gomod/releases/download/v1.12.0/cyclonedx-gomod_1.12.0_linux_amd64.tar.gz
 echo "004b9f5cc595b797fb5423e2ae4c97bcf0f18c712ed2faee1640b09e5efd6d15  $CDX_TOOLS_DIR/cyclonedx-gomod_1.12.0_linux_amd64.tar.gz" | sha256sum -c -
