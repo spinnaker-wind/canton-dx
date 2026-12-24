@@ -63,6 +63,7 @@ export default defineConfig({
             { label: 'Test Daml contract visibility', slug: 'docs/how-to/test-daml-contract-visibility' },
             { label: 'Start a new project', slug: 'docs/how-to/new-project' },
             { label: 'Run cdx in CI', slug: 'docs/how-to/run-in-ci' },
+            { label: 'Run cdx in a container', slug: 'docs/how-to/run-in-a-container' },
             { label: 'Dry-run a single step', slug: 'docs/how-to/dry-run-a-step' },
             { label: 'Explain a ledger error', slug: 'docs/how-to/explain-an-error' },
             { label: 'Connect an MCP client', slug: 'docs/how-to/mcp-client' },

@@ -1,0 +1,19 @@
+# Build context allowlist for the canton-dx container image.
+# Deny everything first, then allow only the files the Dockerfile copies.
+# .git and every other repository file stay out of the build context.
+*
+!Dockerfile
+!ci.sh
+!tooling/
+tooling/*
+!tooling/versions.env
+!tooling/daml-sdk.digests
+!tooling/canton-dx-sdk-setup
+!container/
+container/*
+!container/TEMURIN-SOURCE.txt
+!LICENSE
+!NOTICE
+!release/
+!release/cdx_*_linux_amd64.tar.gz
+!release/SHA256SUMS

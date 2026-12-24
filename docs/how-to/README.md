@@ -13,6 +13,7 @@
 | [Test Daml contract visibility before shipping](test-daml-contract-visibility.md) | State who must and must not see each contract, check those promises at every step, inspect visibility with `cdx matrix`, and write JUnit and JSON reports for CI. |
 | [Coming from EVM and Foundry](coming-from-evm-foundry.md) | Map Solidity and Foundry testing habits onto Canton and `cdx`: `actAs` and `authorizers`, expected failures, and the visibility assertions that have no EVM counterpart. |
 | [Run `cdx` in CI](run-in-ci.md) | Run scenarios in CI with JSON and JUnit reports and an optional golden comparison, fail the job on a non-zero exit, and keep the reports as a build artifact. |
+| [Run `cdx` in a container](run-in-a-container.md) | Run `cdx` from the linux/amd64 container image, install the pinned SDK once into a named volume, and mount the project directory. No container image is published yet. |
 | [Cookbook](../cookbook.md) | Short recipes for common `cdx` scenario patterns, assertions, reports, and troubleshooting. |
 
 ## For contributors

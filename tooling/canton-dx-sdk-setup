@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# canton-dx-sdk-setup: install or verify the pinned Daml SDK in /var/lib/cdx/.dpm
+# using the unchanged /opt/canton-dx/ci.sh checks.
+set -euo pipefail
+
+ROOT=/opt/canton-dx
+DPM_DIR=/var/lib/cdx/.dpm
+BAKED_DPM=/opt/canton-dx/tools/dpm-1.1.3/dpm
+MARKER="$DPM_DIR/.canton-dx-setup-failed"
+
+die() { printf 'canton-dx-sdk-setup: %s\n' "$*" >&2; exit 2; }
+
+mode=install
+case "$#" in
+  0) ;;
+  1) [[ "$1" == --verify-only ]] || die "unexpected argument: $1"; mode=verify ;;
+  *) die "unexpected arguments" ;;
+esac
+
+# Clean environment: refuse caller overrides, then set fixed values. No re-exec and no
+# marker variable, so a caller cannot skip this block.
+for v in DPM_REGISTRY DPM_INSECURE_REGISTRY RUNNER_TEMP CDX_DPM CURL_HOME \
+         http_proxy https_proxy HTTP_PROXY HTTPS_PROXY no_proxy NO_PROXY all_proxy ALL_PROXY \
+         CURL_CA_BUNDLE SSL_CERT_FILE SSL_CERT_DIR CDX_SETUP_CLEAN \
+         PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT \
+         LD_PRELOAD LD_LIBRARY_PATH LD_AUDIT; do
+  [[ -z "${!v:-}" ]] || die "$v must not be set"
+done
+export HOME=/opt/canton-dx/curl-home TMPDIR=/tmp DPM_HOME="$DPM_DIR" DPM_AUTO_INSTALL=false
+export JAVA_HOME=/opt/java/temurin-21.0.13.1+2 JAVA_TOOL_OPTIONS=-XX:-UseBASE64Intrinsics
+export PATH=/usr/local/bin:/usr/bin:/bin
+unset CDX_TOOLS_DIR BASH_ENV ENV \
+      PYTHONPATH PYTHONHOME PYTHONSTARTUP PYTHONUSERBASE PYTHONINSPECT \
+      LD_PRELOAD LD_LIBRARY_PATH LD_AUDIT || true
+export PYTHONNOUSERSITE=1
+
+# Root-owned, non-writable program files.
+for p in "$ROOT" "$ROOT/ci.sh" "$ROOT/tooling" "$ROOT/tooling/versions.env" "$ROOT/tooling/daml-sdk.digests" "$BAKED_DPM" "$ROOT/dpm.sha256"; do
+  [[ ! -L "$p" ]] || die "$p is a symlink"
+  [[ "$(stat -c %u "$p")" == 0 ]] || die "$p is not owned by root"
+  [[ -z "$(find "$p" -maxdepth 0 -perm /022)" ]] || die "$p is writable by group or others"
+done
+
+# The SDK directory.
+[[ ! -L "$DPM_DIR" ]] || die "$DPM_DIR is a symlink"
+[[ -d "$DPM_DIR" ]] || die "$DPM_DIR is not a directory; mount the SDK volume there"
+[[ "$(stat -c %u "$DPM_DIR")" == "$(id -u)" ]] || die "$DPM_DIR is owned by UID $(stat -c %u "$DPM_DIR"), not by the container user $(id -u); use the same user for setup and runs"
+[[ -z "$(find "$DPM_DIR" -maxdepth 0 -perm /022)" ]] || die "$DPM_DIR is writable by group or others"
+[[ ! -e "$MARKER" ]] || die "a previous setup failed; remove the volume and run setup again"
+
+# Fresh tools directory under /tmp, with the verified dpm at the path ci.sh expects.
+CDX_TOOLS_DIR="$(mktemp -d /tmp/cdx-tools.XXXXXX)"
+export CDX_TOOLS_DIR
+trap 'rm -rf "$CDX_TOOLS_DIR"' EXIT
+want="$(cat "$ROOT/dpm.sha256")"
+[[ "$want" =~ ^[0-9a-f]{64}$ ]] || die "bad recorded dpm hash"
+echo "$want  $BAKED_DPM" | sha256sum -c - >/dev/null || die "baked dpm does not match its recorded hash"
+mkdir -p "$CDX_TOOLS_DIR/dpm-1.1.3"
+cp "$BAKED_DPM" "$CDX_TOOLS_DIR/dpm-1.1.3/dpm"
+chmod 0755 "$CDX_TOOLS_DIR/dpm-1.1.3/dpm"
+echo "$want  $CDX_TOOLS_DIR/dpm-1.1.3/dpm" | sha256sum -c - >/dev/null || die "copied dpm does not match"
+export PATH="$CDX_TOOLS_DIR/dpm-1.1.3:/opt/java/temurin-21.0.13.1+2/bin:/usr/local/bin:/usr/bin:/bin"
+
+run_ci() { bash "$ROOT/ci.sh" "$1"; }
+
+verify() {
+  run_ci sdk-precheck
+  run_ci sdk-postcheck
+}
+
+if [[ "$mode" == verify ]]; then
+  verify
+  echo "canton-dx-sdk-setup: SDK verified"
+  exit 0
+fi
+
+# Empty, complete, or partial?
+if [[ -z "$(ls -A "$DPM_DIR")" ]]; then
+  state=empty
+elif verify >/dev/null 2>&1; then
+  echo "canton-dx-sdk-setup: SDK already installed and verified"
+  exit 0
+else
+  die "$DPM_DIR is not empty and does not hold a verified SDK; remove the volume and run setup again"
+fi
+
+failed() { : > "$MARKER" 2>/dev/null || true; }
+trap 'rc=$?; [[ $rc -eq 0 ]] || failed; rm -rf "$CDX_TOOLS_DIR"; exit $rc' EXIT
+
+run_ci sdk-precheck
+run_ci sdk-install
+run_ci sdk-precheck
+run_ci sdk-postcheck
+echo "canton-dx-sdk-setup: SDK installed and verified"
