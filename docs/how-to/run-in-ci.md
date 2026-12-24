@@ -85,7 +85,7 @@ Exit `3` is not returned by `cdx test`. An unexpected ledger rejection is a fail
 
 ## 5. A GitHub Actions workflow
 
-This workflow runs on `ubuntu-24.04`, the runner this repository's own workflows use, and pins `actions/checkout` and `actions/upload-artifact` by commit. It installs `cdx` from the v0.1.3 release, so it needs no Go and no checkout of `canton-dx`. It installs the pinned JDK 21 and dpm 1.1.3 with the checksums from `tooling/versions.env`, and the Daml SDK 3.7.4. Replace `path/to/your-daml-project` and the scenario path with your own project.
+This workflow runs on `ubuntu-24.04`, the runner this repository's own workflows use, and pins `actions/checkout` and `actions/upload-artifact` by commit. It installs `cdx` from the v0.1.3 release, so it needs no Go; it performs a shallow checkout of `canton-dx` at `v0.1.3` to run the digest-checked `./ci.sh` steps for dpm 1.1.3 and Daml SDK 3.7.4, alongside the checksum-verified JDK 21. Replace `path/to/your-daml-project` and the scenario path with your own project.
 
 ```yaml
 name: cdx scenarios

@@ -95,7 +95,7 @@ var llmsRootNotes = map[string]string{
 	"README.md":                             "Project status, the build, the commands that exist, and the documentation list.",
 	"CONTRIBUTING.md":                       "How to contribute, including the Developer Certificate of Origin sign-off.",
 	"SECURITY.md":                           "How to report a security vulnerability privately.",
-	"CHANGELOG.md":                          "Notable changes across releases. Install from the v0.1.2 release.",
+	"CHANGELOG.md":                          "Notable changes across releases. Install from the v0.1.3 release.",
 	"corpus/README.md":                      "Conformance corpus: nine Daml privacy scenarios covering observers, nested creates, fetches, divulgence, multi-actAs, propose-accept, mutation leaks, and observer rights.",
 	"corpus/c01-create-observers/README.md": "Signatory and contract observer see a created contract; an outsider does not.",
 	"corpus/c02-choice-observers/README.md": "A contract observer is not informed of a non-consuming exercise, only of a consuming archival.",

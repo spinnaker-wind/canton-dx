@@ -3,11 +3,11 @@
 
 package vaultstarterprivacy_test
 
-// These tests keep the vault-starter-privacy example (M3 slice S11)
+// These tests keep the vault-starter-privacy example
 // consistent with itself and with the repository. They read files only
 // and never start dpm, a JDK or a sandbox, so they run in ./ci.sh all-go.
 // They do NOT prove that the Daml compiles or that the scenarios pass on
-// a live sandbox: that is the job of the CI slice S11-ci (the example-check
+// a live sandbox: that is the job of the live CI check (the example-check
 // step of ci.sh, run in the sdk job).
 
 import (
@@ -376,7 +376,7 @@ func TestInvariantsHaveStableIDs(t *testing.T) {
 			t.Errorf("position %d gives id %q, test expects %q", i, id, w.id)
 		}
 	}
-	// Negative visibility is only in the invariants (design decision S11-D3),
+	// Negative visibility is expressed only in the invariants,
 	// so a mutation names exactly one assertion.
 	for _, st := range doc.Steps {
 		if st.Expect != nil && len(st.Expect.NotVisible) > 0 {
@@ -639,7 +639,7 @@ func TestMutateScriptMatchesGoApplier(t *testing.T) {
 	}
 }
 
-// TestDivulgenceCase: the INFO-7 case holds a passing scenario that asserts
+// TestDivulgenceCase: the divulgence case holds a passing scenario that asserts
 // the divulged nested node visible to the funder, and a failing twin whose
 // only assertion is the funder's never-sees invariant on that node; both
 // use the consuming borrow of Divulgence.
@@ -709,7 +709,7 @@ var internalPathHints = []string{"/workspace", "/home/", "/Users/", "/root/", "/
 // ownerNameDigest is the SHA-256 of the lower-case owner first name that
 // must never appear in the checked documents. Only the digest is stored, so
 // neither this file nor its comments spell the name, not even in pieces
-// (independent security review S9 INFO-2, fixed in M4-S11). The check is not weakened: a word
+// in the repository. The check is not weakened: a word
 // matches exactly when its lower-case form has this digest, which is the
 // same set of matches as the earlier case-insensitive whole-word pattern.
 const ownerNameDigest = "2d1d92b1f4cc7fd3ef215da88c2826ab3ec2ced95b388b395b658c41b349c90e"
@@ -813,7 +813,7 @@ func TestHygieneTwins(t *testing.T) {
 }
 
 // ciScriptRel is the CI script, relative to the repository root. It holds the
-// assertion-id lists that the live example-check step (M3 slice S11-ci) requires.
+// assertion-id lists that the live example-check step requires.
 const ciScriptRel = "ci.sh"
 
 // ciIDList returns the quoted ids of the bash array that sits between the
