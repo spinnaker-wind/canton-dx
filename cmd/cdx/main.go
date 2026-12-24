@@ -322,13 +322,12 @@ func runVersion(args []string, stdout, stderr io.Writer) int {
 		}
 		return usageError(stderr, flagErrorMessage(oe))
 	case len(operands) > 0:
-		return usageError(stderr, "cdx: version: unexpected argument "+quote(operands[0])+`. Run "cdx version --help".`)
+		return usageError(stderr, "cdx: version: unexpected argument "+quote(operands[0])+".\n"+versionHint)
 	case *format != "text" && *format != "json":
 		// Every invalid value, the empty one included, is a usage error
-		// with one line, so the user sees what was wrong and what is
-		// valid. It is checked here, not left to the library, so the
-		// wording and the suggestion are cdx's own.
-		return usageError(stderr, "cdx: version: unsupported --format "+quote(*format)+" (want text or json)."+didYouMean(*format, []string{"text", "json"}))
+		// with the standard two-line shape, so the user sees what was
+		// wrong, what is valid, and how to read help.
+		return usageError(stderr, "cdx: version: unsupported --format "+quote(*format)+" (want text or json)."+didYouMean(*format, []string{"text", "json"})+"\n"+versionHint)
 	}
 	// body holds the formatted version text until it is known to be good.
 	var body bytes.Buffer
@@ -352,18 +351,19 @@ func runVersion(args []string, stdout, stderr io.Writer) int {
 // is no general suggestion table here. A value-less option that is not
 // --format uses the general "needs a value" sentence, kept for flags
 // added later.
+// versionHint is the closing line of every "cdx version" usage error.
+const versionHint = `Run "cdx version --help" for options.`
+
 func flagErrorMessage(oe *optionError) string {
-	// hint is the closing line that points the user to the help text.
-	const hint = "Run \"cdx version --help\" for options."
 	switch {
 	case oe.MissingValue && oe.Token == "--format":
-		return "cdx: version: option \"--format\" needs a value (text or json).\n" + hint
+		return "cdx: version: option \"--format\" needs a value (text or json).\n" + versionHint
 	case oe.MissingValue:
-		return fmt.Sprintf("cdx: version: option %s needs a value.\n%s", quote(oe.Token), hint)
+		return fmt.Sprintf("cdx: version: option %s needs a value.\n%s", quote(oe.Token), versionHint)
 	case oe.Token == "--json":
-		return `cdx: version: unknown option "--json". Did you mean "--format json"?`
+		return `cdx: version: unknown option "--json". Did you mean "--format json"?` + "\n" + versionHint
 	default:
-		return fmt.Sprintf("cdx: version: unknown option %s. Run \"cdx version --help\".", quote(oe.Token))
+		return fmt.Sprintf("cdx: version: unknown option %s.\n%s", quote(oe.Token), versionHint)
 	}
 }
 

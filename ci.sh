@@ -4221,7 +4221,7 @@ EOF
 # Why this exists. examples/vault-starter-privacy (M3 slice S11) was written with no dpm and no JDK, so
 # its Go tests (run by all-go) only prove that its files agree with each other. Whether the Daml builds,
 # whether its Daml Script tests pass, and whether the scenarios give the results that the design note
-# (docs/design/m3-s11-vault-starter-privacy.md, section 3) wrote down before any run, can only be shown
+# (docs/internal/design/m3-s11-vault-starter-privacy.md, section 3) wrote down before any run, can only be shown
 # by the pinned dpm and a real sandbox. example-check does that, in the existing sdk job (same JDK, same
 # JAVA_TOOL_OPTIONS, same pinned dpm), on a COPY of the example in one fresh mktemp -d directory.
 #

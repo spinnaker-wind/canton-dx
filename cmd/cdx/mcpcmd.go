@@ -197,10 +197,10 @@ func runMcpCmd(args []string, stdout, stderr io.Writer) int {
 		return emit(stdout, stderr, mcpHelp+"\n"+claims.Scope+"\n")
 	case err != nil || len(operands) > 0:
 		// Whatever the flag problem was, the line does not repeat it.
-		return mcpFail(stderr, mcpserver.LineV2, exitcode.InvalidInput)
+		return mcpUsageFail(stderr, mcpserver.LineV2)
 	}
 	if !given {
-		return mcpFail(stderr, mcpserver.LineV1, exitcode.InvalidInput)
+		return mcpUsageFail(stderr, mcpserver.LineV1)
 	}
 	// The policy file is read once, here, before the workspace is opened and
 	// BEFORE the confinement is installed (design note section 7). A
@@ -229,7 +229,7 @@ func runMcpCmd(args []string, stdout, stderr io.Writer) int {
 	case errors.Is(err, mcpfs.ErrWorkspaceNotDir):
 		return mcpFail(stderr, mcpserver.LineV5, exitcode.Environment)
 	case errors.Is(err, mcpfs.ErrWorkspaceMissing), errors.Is(err, mcpfs.ErrWorkspaceRelative), errors.Is(err, mcpfs.ErrWorkspaceRoot):
-		return mcpFail(stderr, mcpserver.LineV1, exitcode.InvalidInput)
+		return mcpUsageFail(stderr, mcpserver.LineV1)
 	case err != nil:
 		// Not reachable with a non-nil reader; fail closed with the internal
 		// error line rather than printing the error text.
@@ -268,4 +268,12 @@ func runMcpCmd(args []string, stdout, stderr io.Writer) int {
 func mcpFail(stderr io.Writer, line string, code exitcode.Code) int {
 	_, _ = fmt.Fprintln(stderr, line)
 	return int(code)
+}
+
+// mcpUsageFail writes a fixed usage-error vocabulary line followed by the
+// fixed help-hint line (two-line CLI usage-error shape) and returns exit 4.
+func mcpUsageFail(stderr io.Writer, line string) int {
+	_, _ = fmt.Fprintln(stderr, line)
+	_, _ = fmt.Fprintln(stderr, mcpserver.LineHint)
+	return int(exitcode.InvalidInput)
 }

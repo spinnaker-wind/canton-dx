@@ -1,1 +1,2 @@
 cdx: version: unsupported --format @ARG@ (want text or json).@HINT@
+Run "cdx version --help" for options.

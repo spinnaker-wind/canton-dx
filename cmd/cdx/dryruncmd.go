@@ -565,7 +565,7 @@ func prepareAndReport(ctx context.Context, dl dryrun.Ledger, commandID string, a
 	if err != nil {
 		return dryrun.Report{}, bodyFail(err), err
 	}
-	ans, err := dryrun.Prepare(ctx, dl, req)
+	ans, err := prepareSettled(ctx, dl, req)
 	if err != nil {
 		return dryrun.Report{}, bodyFail(err), err
 	}

@@ -52,6 +52,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -239,12 +240,34 @@ func runExplain(rootDir string, stdin io.Reader, args []string, stdout, stderr i
 		case errors.Is(rerr, safeio.ErrTooLarge):
 			return explainUsage(stderr, fmt.Sprintf("cdx: explain: %s is larger than 256 KiB.", quote(arg)))
 		case rerr != nil:
+			if isCDXDiagnosticCode(arg) {
+				return explainUsage(stderr, fmt.Sprintf("cdx: explain: %s is a cdx diagnostic or report reason code, not a Canton or Daml ledger error code; cdx explain covers Canton/Daml ledger errors only. See docs/troubleshooting.md and docs/reference/schemas.md.", quote(arg)))
+			}
 			// The reason may name the path; the path is printed sanitized
 			// and quoted, and the reason itself is not repeated.
 			return explainUsage(stderr, fmt.Sprintf("cdx: explain: %s is not a known error code and cannot be read as a file in the current directory.", quote(arg)))
 		}
 		return explainContent(cat, data, quote(arg), stdout, stderr)
 	}
+}
+
+// upperHyphenCode matches uppercase hyphenated cdx diagnostic and report
+// reason codes such as CDX-E-MCP-PATH, CDX-W-DERIVED-MISMATCH, and
+// OBSERVED-PRESENT. Lowercase tokens such as "not-a-code" do not match.
+var upperHyphenCode = regexp.MustCompile("^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$")
+
+// isCDXDiagnosticCode reports whether arg looks like a cdx diagnostic or
+// report reason code rather than a Canton/Daml ledger error code or file
+// path. It is checked only after safeio.ReadFile fails, so an existing
+// file with such a name is still read as a file.
+func isCDXDiagnosticCode(arg string) bool {
+	if strings.ContainsAny(arg, "/\\.") {
+		return false
+	}
+	if len(arg) > 4 && strings.HasPrefix(strings.ToUpper(arg), "CDX-") {
+		return true
+	}
+	return upperHyphenCode.MatchString(arg)
 }
 
 // explainCode looks up one code and prints its entry, or the unknown-code

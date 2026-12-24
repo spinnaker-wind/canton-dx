@@ -13,7 +13,7 @@
 -- any ancestor of that node.
 --
 -- PINNED DESIGN DECISION (do not change without changing the scenario,
--- the README and docs/design/m3-s11-vault-starter-privacy.md in the same
+-- the README and docs/internal/design/m3-s11-vault-starter-privacy.md in the same
 -- commit): Market.Deposit and Market.Borrow are NON-CONSUMING.
 --
 -- Why it matters: the ledger records the contract observers of the

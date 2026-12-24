@@ -18,3 +18,4 @@ cdx mcp: confinement: unavailable
 cdx mcp: internal error (recovered)
 cdx mcp: internal error
 cdx mcp: protocol error; session ended
+cdx mcp: Run "cdx mcp --help" for options.

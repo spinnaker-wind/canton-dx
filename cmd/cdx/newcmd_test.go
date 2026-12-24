@@ -121,7 +121,7 @@ func TestNewInvalidInput(t *testing.T) {
 		{args: []string{"a", "b"}, msg: `cdx: new: unexpected argument "b"; give one project name.`},
 		{args: []string{"--bogus", "a"}, msg: `cdx: new: unknown option "--bogus".`},
 		{args: []string{"a", "--template"}, msg: `cdx: new: option "--template" needs a value (basic or multi-party).`},
-		{args: []string{"--template", "nope", "a"}, msg: `cdx: new: unknown --template "nope" (want basic or multi-party).`},
+		{args: []string{"--template", "nope", "a"}, msg: "cdx: new: unknown --template \"nope\" (want basic or multi-party).\n" + newHint},
 		{args: []string{"--template", "basik", "a"}, msg: `Did you mean "basic"?`},
 		{args: []string{"--template", "", "a"}, msg: `unknown --template ""`},
 		{args: []string{"--template", "../basic", "a"}, msg: "unknown --template"},

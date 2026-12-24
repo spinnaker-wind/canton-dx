@@ -41,6 +41,7 @@ const internal/confine.Unsupported
 const internal/exitcode.Environment
 const internal/exitcode.Internal
 const internal/exitcode.InvalidInput
+const internal/mcpserver.LineHint
 const internal/mcpserver.LineV1
 const internal/mcpserver.LineV11
 const internal/mcpserver.LineV2

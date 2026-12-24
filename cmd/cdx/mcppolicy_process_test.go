@@ -75,7 +75,7 @@ func TestMcpProcessPolicyRejected(t *testing.T) {
 	}
 	// A repeated --policy is a flag error (V2), not a policy error.
 	r := procRun(t, nil, []string{"--workspace", ws, "--policy", good, "--policy", good})
-	if r.code != 4 || r.stderr != "cdx mcp: invalid flag or argument\n" {
+	if r.code != 4 || r.stderr != "cdx mcp: invalid flag or argument\ncdx mcp: Run \"cdx mcp --help\" for options.\n" {
 		t.Errorf("repeated --policy: exit %d stderr %q", r.code, r.stderr)
 	}
 }

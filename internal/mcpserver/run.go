@@ -74,6 +74,8 @@ const (
 	LineV1 = NoticePrefix + "--workspace DIR is required (absolute path)"
 	// LineV2: any other flag or operand problem (exit 4).
 	LineV2 = NoticePrefix + "invalid flag or argument"
+	// LineHint: help pointer written as the second line of CLI usage errors (exit 4).
+	LineHint = NoticePrefix + `Run "cdx mcp --help" for options.`
 	// LineV3: the --policy file was rejected: missing, unreadable, malformed,
 	// or widening the default policy (exit 4). Written by the command.
 	LineV3 = NoticePrefix + "policy file rejected"
@@ -127,6 +129,7 @@ func Vocabulary() []Line {
 		{"V10", lineV10, -1},
 		{"V11", lineV11, int(exitcode.Internal)},
 		{"V12", lineV12, int(exitcode.InvalidInput)},
+		{"V13", LineHint, int(exitcode.InvalidInput)},
 	}
 }
 

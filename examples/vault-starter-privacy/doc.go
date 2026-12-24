@@ -8,5 +8,5 @@
 //
 // The Daml package, scenarios, mutation recipe and README in this directory
 // are data, not Go. See README.md in this directory and
-// docs/design/m3-s11-vault-starter-privacy.md for the design.
+// docs/internal/design/m3-s11-vault-starter-privacy.md for the design.
 package vaultstarterprivacy

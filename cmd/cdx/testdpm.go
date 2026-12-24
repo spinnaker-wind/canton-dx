@@ -47,7 +47,7 @@ const (
 	nextInstall11x   = "Install dpm " + version.PinnedDPM + ", or set CDX_DPM to a 1.1.x dpm."
 	// nextInstallSDK ends the missing-SDK error: install the pinned SDK,
 	// or point DPM_HOME at the dpm directory that holds it.
-	nextInstallSDK = "Install Daml SDK " + version.PinnedSDK + " using the digest-checked steps in docs/installation.md (./ci.sh sdk-precheck, ./ci.sh sdk-install, ./ci.sh sdk-precheck), or set DPM_HOME to the dpm directory that holds it."
+	nextInstallSDK = "Install Daml SDK " + version.PinnedSDK + " using the digest-checked steps at https://spinnaker-wind.github.io/canton-dx/docs/installation/#4-install-dpm-and-the-daml-sdk (./ci.sh dpm-cli, ./ci.sh sdk-precheck, ./ci.sh sdk-install, ./ci.sh sdk-precheck, ./ci.sh sdk-postcheck), or set DPM_HOME to the dpm directory that holds it. Note: dpm's own \"dpm install " + version.PinnedSDK + "\" suggestion skips digest checks."
 )
 
 // sdkNotInstalledMarker is the error code dpm prints when "dpm --version"

@@ -98,8 +98,12 @@ func TestMcpRefusals(t *testing.T) {
 	for _, c := range cases {
 		var out, errb bytes.Buffer
 		code := run(c.args, &out, &errb)
-		if code != c.code || out.Len() != 0 || errb.String() != c.line+"\n" || !vocab[c.line] || strings.Contains(errb.String(), "PRIVATE-MARKER") {
-			t.Errorf("%s: run(%q) = %d, stdout %q, stderr %q; want %d and %q", c.name, c.args, code, out.String(), errb.String(), c.code, c.line)
+		wantStderr := c.line + "\n"
+		if c.line == mcpserver.LineV1 || c.line == mcpserver.LineV2 {
+			wantStderr += mcpserver.LineHint + "\n"
+		}
+		if code != c.code || out.Len() != 0 || errb.String() != wantStderr || !vocab[c.line] || strings.Contains(errb.String(), "PRIVATE-MARKER") {
+			t.Errorf("%s: run(%q) = %d, stdout %q, stderr %q; want %d and %q", c.name, c.args, code, out.String(), errb.String(), c.code, wantStderr)
 		}
 	}
 }

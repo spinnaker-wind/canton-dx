@@ -219,8 +219,8 @@ var fixedOutputCases = []fixedOutput{
 	{"cookbook cdx version", []string{"version"}, "stdout", 0, "cdx 0.0.0-dev (sdk pin 3.7.4, dpm pin 1.1.3)\n"},
 	{"cookbook version text format", []string{"version", "--format", "text"}, "stdout", 0, "cdx 0.0.0-dev (sdk pin 3.7.4, dpm pin 1.1.3)\n"},
 	{"cookbook version json", []string{"version", "--format", "json"}, "stdout", 0, "{\n  \"cdx\": \"0.0.0-dev\",\n  \"sdkPinned\": \"3.7.4\",\n  \"dpmPinned\": \"1.1.3\"\n}\n"},
-	{"cookbook version xml", []string{"version", "--format", "xml"}, "stderr", 4, "cdx: version: unsupported --format \"xml\" (want text or json).\n"},
-	{"cookbook version bad flag", []string{"version", "--nope"}, "stderr", 4, "cdx: version: unknown option \"--nope\". Run \"cdx version --help\".\n"},
+	{"cookbook version xml", []string{"version", "--format", "xml"}, "stderr", 4, "cdx: version: unsupported --format \"xml\" (want text or json).\nRun \"cdx version --help\" for options.\n"},
+	{"cookbook version bad flag", []string{"version", "--nope"}, "stderr", 4, "cdx: version: unknown option \"--nope\".\nRun \"cdx version --help\" for options.\n"},
 	{"cookbook help", []string{"help"}, "stdout", 0, `usage: cdx <command> [flags]
 
 commands:

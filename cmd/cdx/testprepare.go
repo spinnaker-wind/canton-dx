@@ -32,6 +32,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/spinnaker-wind/canton-dx/internal/dryrun"
 	"github.com/spinnaker-wind/canton-dx/internal/ledger"
@@ -47,6 +48,48 @@ const prepareCommandSuffix = "-derive"
 // maxCommandIDBytes is the ledger's command id limit (internal/ledger
 // maxIDBytes: Canton allows 255).
 const maxCommandIDBytes = 255
+
+// prepareSettleDelays are the bounded backoff intervals used when a
+// prepare call observes a transient ledger-end movement (for example an
+// asynchronous background topology or package-vetting tick in the local
+// Canton sandbox). At most len(prepareSettleDelays) retries are made, so
+// total attempts are capped at 1 + len(prepareSettleDelays) = 3. A
+// prepare that genuinely moves the ledger end still fails closed with
+// dryrun.ErrLedgerEndMoved on every attempt.
+var prepareSettleDelays = []time.Duration{200 * time.Millisecond, 500 * time.Millisecond}
+
+// prepareSettleSleep waits for d or until ctx is done. Tests override it
+// to avoid real sleeps.
+var prepareSettleSleep = func(ctx context.Context, d time.Duration) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return nil
+	}
+}
+
+// prepareSettled calls dryrun.Prepare and, only when the ledger end moved
+// across the call (dryrun.ErrLedgerEndMoved), retries up to
+// len(prepareSettleDelays) times after short settle waits. Each retry
+// runs a full dryrun.Prepare ledger-end bracket; a result is returned
+// only when a prepare call completes with before == after. Any other
+// error is returned immediately without retry.
+func prepareSettled(ctx context.Context, led dryrun.Ledger, req ledger.PrepareRequest) (*dryrun.Answer, error) {
+	ans, err := dryrun.Prepare(ctx, led, req)
+	for _, d := range prepareSettleDelays {
+		if !errors.Is(err, dryrun.ErrLedgerEndMoved) {
+			return ans, err
+		}
+		if serr := prepareSettleSleep(ctx, d); serr != nil {
+			return nil, err
+		}
+		ans, err = dryrun.Prepare(ctx, led, req)
+	}
+	return ans, err
+}
 
 // prepareCommandID returns the prepare's command id for a submit command
 // id: "<submit id>-derive" when that fits the 255-byte ledger limit, else
@@ -108,7 +151,7 @@ func (s sandboxPreparer) Prepare(ctx context.Context, req ledger.SubmitRequest) 
 	if err != nil {
 		return unavailable("the prepare request could not be built: " + err.Error()), nil
 	}
-	ans, err := dryrun.Prepare(ctx, s.led, preq)
+	ans, err := prepareSettled(ctx, s.led, preq)
 	switch {
 	case errors.Is(err, dryrun.ErrLedgerEndMoved):
 		return runner.PrepareResult{}, fmt.Errorf("%w: %s", runner.ErrPrepareMovedLedger, sanitize.String(err.Error()))

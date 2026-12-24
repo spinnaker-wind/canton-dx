@@ -109,7 +109,7 @@ func runNew(parentDir string, args []string, stdout, stderr io.Writer) int {
 	paths, err := scaffold.Create(parentDir, *tmpl, name)
 	switch {
 	case errors.Is(err, scaffold.ErrUnknownTemplate):
-		return newUsageError(stderr, fmt.Sprintf("cdx: new: unknown --template %s (want %s).%s", quote(*tmpl), strings.Join(scaffold.Templates, " or "), didYouMean(*tmpl, scaffold.Templates)))
+		return newUsageError(stderr, fmt.Sprintf("cdx: new: unknown --template %s (want %s).%s\n%s", quote(*tmpl), strings.Join(scaffold.Templates, " or "), didYouMean(*tmpl, scaffold.Templates), newHint))
 	case errors.Is(err, scaffold.ErrInvalidName):
 		// The error text states the rule and never repeats the name.
 		_, rule, _ := strings.Cut(err.Error(), ": invalid project name: ")
