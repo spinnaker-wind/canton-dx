@@ -117,20 +117,22 @@ The temporary filesystem at `/var/lib/cdx` does not hide the SDK volume mounted 
 
 ## Known upstream container CVEs (v0.2.0)
 
-The linux/amd64 container image prepared for v0.2.0 was scanned with Trivy v0.77.0. The findings below come from software that the image includes from upstream, not from `cdx` itself. They are documented and accepted for v0.2.0.
+The linux/amd64 container image prepared for v0.2.0 was scanned on 2026-12-25 with Trivy v0.77.0. The image is built from `debian:bookworm-slim` at the pinned digest, with Debian packages from the 2026-12-24 snapshots. The scan reported 2 CRITICAL and 107 HIGH findings. Every HIGH and CRITICAL finding is covered below.
 
-- **`cdx` binary (built with Go 1.27.5):** 0 CRITICAL and 0 HIGH findings.
-- **Upstream `dpm` 1.1.3 binary:** 5 HIGH findings across 4 CVEs in the Go standard library and `golang.org/x/net`:
-  - `CVE-2026-97044` (GO-2026-7051), in the Go standard library 1.26.10 and in `golang.org/x/net` v0.62.0;
+- **`cdx` binary (built with Go 1.27.5):** 0 CRITICAL, 0 HIGH and 1 LOW finding. The LOW finding is `CVE-2026-39824` in `golang.org/x/sys` v0.41.0. It affects `golang.org/x/sys/windows` only, so it is not applicable to this Linux image. No action is needed for v0.2.0.
+- **Upstream `dpm` 1.1.3 binary:** the upstream prebuilt binary, built with Go 1.26.10 and `golang.org/x/net` v0.62.0. It has 5 HIGH findings across 4 CVEs in the Go standard library and `golang.org/x/net`:
+  - `CVE-2026-97044` (GO-2026-7051), reported twice: once for the Go standard library 1.26.10 and once for `golang.org/x/net` v0.62.0;
   - `CVE-2026-97048` (GO-2026-7037);
   - `CVE-2026-97049` (GO-2026-7039);
   - `CVE-2026-97053` (GO-2026-7049).
 
-  `dpm` is pinned to the upstream release 1.1.3. `dpm` will pick up the fixes when upstream releases a newer `dpm` built with the fixed versions.
-- **Debian 12.15 (`bookworm-slim`) OS packages:** 2 findings rated CRITICAL by NVD and 102 HIGH findings. None of them has a Debian 12 fix available.
-  - `CVE-2025-7458` in `libsqlite3-0` (`3.40.1-2+deb12u2`). The Debian tracker lists the bookworm status as `no-dsa` (minor issue). It is fixed in Debian 13.
-  - `CVE-2023-45853` in `zlib1g` (`1:1.2.13.dfsg-1+deb12u1`). This is the MiniZip issue. The Debian tracker marks it `ignored` for bookworm, because `contrib/minizip` is not built in the `zlib` binary packages of bookworm.
-  - 102 HIGH findings across base and dependency packages, with no Debian 12 fix.
+  Fixes exist in Go 1.26.12 and 1.27.5, and in `golang.org/x/net` 0.64.0, but they need a new upstream `dpm` build. `dpm` is a client: it makes outbound downloads of SDK components and does not listen for inbound connections. `dpm` is pinned to the upstream release 1.1.3. These findings are accepted for v0.2.0, and upstream `dpm` updates will be tracked after v0.2.0.
+- **Debian 12.15 (`bookworm-slim`) OS packages:** 2 findings rated CRITICAL by NVD and 102 HIGH findings.
+  - `CVE-2023-45853` in `zlib1g` (`1:1.2.13.dfsg-1+deb12u1`) is **not applicable**. It is a MiniZip issue, and the Debian tracker marks it `ignored` for bookworm because MiniZip is not built from the `zlib` source in bookworm. It is not an accepted exposure. It is still counted in the scan total of 2 CRITICAL.
+  - `CVE-2025-7458` in `libsqlite3-0` (`3.40.1-2+deb12u2`) has no Debian 12 fix. The Debian tracker lists the bookworm status as `no-dsa` (minor issue). Neither `cdx` nor `dpm` links `libsqlite3-0`; both are built with CGO disabled. This finding is accepted for v0.2.0.
+  - 102 HIGH findings across base and dependency packages have no Debian 12 fix available at the pinned snapshot. They are accepted for v0.2.0 under the hardened runtime posture: the image runs as the non-root user 10001, setuid and setgid binaries are removed, the image runs no inbound network service, and it supports the docker options --cap-drop `ALL` and --security-opt `no-new-privileges`, and a read-only root filesystem with the temporary-filesystem recipe above.
+
+The upstream `dpm` findings, `CVE-2025-7458`, and the 102 Debian HIGH findings are documented and accepted for v0.2.0. `CVE-2023-45853` is documented as not applicable. These findings will be re-evaluated when upstream releases a newer `dpm`, when Debian publishes a fix, or if the base image changes.
 
 ## CI
 
