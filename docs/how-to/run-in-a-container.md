@@ -74,7 +74,7 @@ docker run --rm --user "$(id -u):$(id -g)" -v "$HOME/.canton-dx-dpm":/var/lib/cd
   test scenarios/main.scenario.yaml
 ```
 
-In this mode the container runs as the host user, which cannot read or write `/var/lib/cdx` (owned by 10001, mode 0700). If a command fails because something writes under the home directory outside `.dpm`, add the docker option that sets `HOME=/tmp` for this mode only. The SDK is still found in the mounted directory, because `DPM_HOME=/var/lib/cdx/.dpm` is baked into the image. The default mode never overrides `HOME`.
+In this mode the container runs as the host user. `/var/lib/cdx` is owned by 10001 with mode 0711, so the host user can pass through it to reach the mounted `/var/lib/cdx/.dpm`, but cannot list or read `/var/lib/cdx` itself. The mounted SDK directory stays owned by the host user with mode 0700. The SDK is found in the mounted directory because `DPM_HOME=/var/lib/cdx/.dpm` is baked into the image, so this mode does not need to change `HOME`.
 
 ## CI
 

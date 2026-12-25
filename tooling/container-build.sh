@@ -22,6 +22,14 @@
 #   NAME      local image name written into the tar. Default: canton-dx:VERSION.
 #             It is a local name only; the push job retags it.
 #
+# Prerequisite for build mode: a buildx builder whose driver supports the
+# docker exporter with a destination file, for example the
+# "docker-container" driver. The default "docker" driver cannot write
+# "--output type=docker,dest=PATH" and fails with "Docker exporter is not
+# supported for the docker driver". Create and select such a builder once:
+#   docker buildx create --name cdx-builder --driver docker-container --use
+# Verify mode needs only "docker load" and "docker run".
+#
 # Pins: tooling/container-base.env (base digest, apt snapshots, apt versions)
 # and tooling/versions.env (Temurin and dpm URLs and sha256). Both are parsed
 # as plain KEY=VALUE and never sourced.
@@ -156,7 +164,7 @@ verify() {
   if [[ ":$pathval:" == *":/opt/canton-dx/tools/dpm-1.1.3:"* ]]; then printf 'OK   PATH has the pinned dpm directory\n'; else printf 'FAIL PATH lacks /opt/canton-dx/tools/dpm-1.1.3: %s\n' "$pathval"; fail=1; fi
   check "command -v dpm" "/opt/canton-dx/tools/dpm-1.1.3/dpm" "$(run --entrypoint bash "$image" -c 'command -v dpm')"
 
-  check "home modes" $'10001:10001 700\n10001:10001 700' "$(run --entrypoint stat "$image" -c '%u:%g %a' /var/lib/cdx /var/lib/cdx/.dpm)"
+  check "home modes" $'10001:10001 711\n10001:10001 700' "$(run --entrypoint stat "$image" -c '%u:%g %a' /var/lib/cdx /var/lib/cdx/.dpm)"
   check "setuid/setgid files" "" "$(run --user 0:0 --entrypoint find "$image" / -xdev -perm /6000 -print)"
   check "sudo, go, git absent" "" "$(run --entrypoint bash "$image" -c 'for c in sudo go git; do command -v "$c" || true; done')"
   check ".git absent" "" "$(run --entrypoint bash "$image" -c 'find / -xdev -name .git -print')"

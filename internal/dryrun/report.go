@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/spinnaker-wind/canton-dx/internal/claims"
+	"github.com/spinnaker-wind/canton-dx/internal/errcatalog"
 	"github.com/spinnaker-wind/canton-dx/internal/prepared"
 	"github.com/spinnaker-wind/canton-dx/internal/sanitize"
 )
@@ -304,6 +305,23 @@ func WriteJSON(w io.Writer, r Report) error {
 	return enc.Encode(r)
 }
 
+// rejectionHint returns the sentence that follows a rejection code in the
+// text report. "cdx explain" knows only the codes in the built-in error
+// catalog (internal/errcatalog, the same catalog "cdx explain" reads), so
+// the hint suggests "cdx explain <code>" only when that catalog holds the
+// code. For any other code, such as COMMAND_PREPROCESSING_FAILED, it points
+// to the error catalog reference instead of suggesting a lookup that would
+// answer "Unknown error code". If the embedded catalog cannot be loaded,
+// the hint also avoids suggesting "cdx explain" (fail closed).
+func rejectionHint(code string) string {
+	if cat, err := errcatalog.Embedded(); err == nil {
+		if _, ok := cat.Lookup(code); ok {
+			return fmt.Sprintf("Run \"cdx explain %s\" for the likely cause.", code)
+		}
+	}
+	return "Look the code up in the error catalog reference; \"cdx explain\" knows only the cataloged codes."
+}
+
 // WriteText writes the human form of the report.
 func WriteText(w io.Writer, r Report) error {
 	var b strings.Builder
@@ -313,7 +331,7 @@ func WriteText(w io.Writer, r Report) error {
 	}
 	fmt.Fprintf(&b, "): %s\n", r.Outcome)
 	if r.Rejection != nil {
-		fmt.Fprintf(&b, "rejected by the participant: %s (HTTP %d). Run \"cdx explain %s\" for the likely cause.\n", r.Rejection.Code, r.Rejection.HTTPStatus, r.Rejection.Code)
+		fmt.Fprintf(&b, "rejected by the participant: %s (HTTP %d). %s\n", r.Rejection.Code, r.Rejection.HTTPStatus, rejectionHint(r.Rejection.Code))
 	}
 	fmt.Fprintf(&b, "act as: [%s]\n", strings.Join(r.ActAs, ", "))
 	if r.Outcome == OutcomeInterpretable {

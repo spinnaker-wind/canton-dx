@@ -15,8 +15,8 @@ ARG DPM_LINUX_AMD64_URL
 ARG DPM_LINUX_AMD64_SHA256
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 RUN printf '%s\n' \
-      "deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT_DEBIAN} bookworm main" \
-      "deb [check-valid-until=no] https://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT_SECURITY} bookworm-security main" \
+      "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT_DEBIAN} bookworm main" \
+      "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT_SECURITY} bookworm-security main" \
       > /etc/apt/sources.list \
  && rm -f /etc/apt/sources.list.d/debian.sources \
  && apt-get update \
@@ -47,8 +47,8 @@ ARG REVISION
 ARG CREATED
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 RUN printf '%s\n' \
-      "deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT_DEBIAN} bookworm main" \
-      "deb [check-valid-until=no] https://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT_SECURITY} bookworm-security main" \
+      "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT_DEBIAN} bookworm main" \
+      "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT_SECURITY} bookworm-security main" \
       > /etc/apt/sources.list \
  && rm -f /etc/apt/sources.list.d/debian.sources \
  && apt-get update \
@@ -85,8 +85,9 @@ RUN mkdir -p /opt/canton-dx/tools/bin /opt/canton-dx/curl-home \
  && mkdir -p /var/lib/cdx/.dpm /work \
  && chown root:root /opt/canton-dx/curl-home && chmod 0555 /opt/canton-dx/curl-home \
  && chown 10001:10001 /var/lib/cdx /var/lib/cdx/.dpm /work \
- && chmod 0700 /var/lib/cdx /var/lib/cdx/.dpm \
- && chmod -R a-s / \
+ && chmod 0711 /var/lib/cdx \
+ && chmod 0700 /var/lib/cdx/.dpm \
+ && { find / -xdev \( -type f -o -type d \) -perm /6000 -exec chmod a-s {} + || true; } \
  && test -z "$(find / -xdev -perm /6000 -print -quit)"
 
 # Runtime environment (M1, L1). dpm is on PATH only at the ci.sh dpm_bin path
