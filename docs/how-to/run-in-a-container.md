@@ -68,13 +68,69 @@ mkdir -p -m 700 "$HOME/.canton-dx-dpm"
 docker run --rm --user "$(id -u):$(id -g)" -v "$HOME/.canton-dx-dpm":/var/lib/cdx/.dpm \
   --entrypoint /usr/local/bin/canton-dx-sdk-setup \
   ghcr.io/spinnaker-wind/canton-dx@sha256:<digest-from-v0.2.0-release-notes>
-docker run --rm --user "$(id -u):$(id -g)" -v "$HOME/.canton-dx-dpm":/var/lib/cdx/.dpm \
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$HOME/.canton-dx-dpm":/var/lib/cdx/.dpm \
   -v "$PWD":/work -w /work/demo \
   ghcr.io/spinnaker-wind/canton-dx@sha256:<digest-from-v0.2.0-release-notes> \
   test scenarios/main.scenario.yaml
 ```
 
-In this mode the container runs as the host user. `/var/lib/cdx` is owned by 10001 with mode 0711, so the host user can pass through it to reach the mounted `/var/lib/cdx/.dpm`, but cannot list or read `/var/lib/cdx` itself. The mounted SDK directory stays owned by the host user with mode 0700. The SDK is found in the mounted directory because `DPM_HOME=/var/lib/cdx/.dpm` is baked into the image, so this mode does not need to change `HOME`.
+In this mode the container runs as the host user. `/var/lib/cdx` is owned by 10001 with mode 0711, so the host user can pass through it to reach the mounted `/var/lib/cdx/.dpm` for setup, verify-only mode and `cdx new`, but cannot list or write `/var/lib/cdx` itself. The mounted SDK directory stays owned by the host user with mode 0700. The SDK is found in the mounted directory because `DPM_HOME=/var/lib/cdx/.dpm` is baked into the image, so setup, verify-only mode and `cdx new` do not need to change `HOME`. `cdx test` is different: it runs `dpm build`, and `damlc` writes its `.cache` directory under `HOME`. With the baked `HOME=/var/lib/cdx`, that write fails for the host user, so the host-user `cdx test` command above passes -e `HOME=/tmp` to set `HOME` to `/tmp`. `/tmp` is writable by the host user, and the baked `DPM_HOME` still points at the mounted SDK directory.
+
+## Read-only root filesystem
+
+The commands above use the container's normal writable root filesystem. To run with a read-only root filesystem (the docker --read-only option), add the temporary filesystems below. Docker mounts a temporary filesystem at `/tmp` (the docker --tmpfs option) with `noexec` by default, so `/tmp` must be mounted with `exec`.
+
+SDK setup copies the pinned `dpm` into a temporary directory under `/tmp` (for example a directory named `/tmp/cdx-tools.` followed by random characters) and runs it from there. With a read-only root, run `canton-dx-sdk-setup`, and its verify-only mode, with the docker options --read-only and --tmpfs `/tmp:rw,exec`:
+
+```sh illustrative
+docker volume create canton-dx-dpm
+docker run --rm --read-only --tmpfs /tmp:rw,exec -v canton-dx-dpm:/var/lib/cdx/.dpm \
+  --entrypoint /usr/local/bin/canton-dx-sdk-setup \
+  ghcr.io/spinnaker-wind/canton-dx@sha256:<digest-from-v0.2.0-release-notes>
+docker run --rm --read-only --tmpfs /tmp:rw,exec -v canton-dx-dpm:/var/lib/cdx/.dpm \
+  --entrypoint /usr/local/bin/canton-dx-sdk-setup \
+  ghcr.io/spinnaker-wind/canton-dx@sha256:<digest-from-v0.2.0-release-notes> --verify-only
+```
+
+`cdx test` also needs a writable `/var/lib/cdx`, because `damlc` writes `.cache` under `HOME`, which is `/var/lib/cdx`. A bare --tmpfs /var/lib/cdx is owned by root, so UID 10001 cannot write it. Mount it owned by UID and GID 10001 with mode 0700, and mount `/tmp` with `exec`:
+
+```sh illustrative
+docker run --rm --read-only --tmpfs /tmp:rw,exec \
+  --tmpfs /var/lib/cdx:rw,uid=10001,gid=10001,mode=0700 \
+  -v canton-dx-dpm:/var/lib/cdx/.dpm -v "$PWD":/work -w /work/demo \
+  ghcr.io/spinnaker-wind/canton-dx@sha256:<digest-from-v0.2.0-release-notes> \
+  test scenarios/main.scenario.yaml
+```
+
+This `cdx test` recipe also works with the docker options --network `none`, --cap-drop `ALL`, and --security-opt `no-new-privileges`, separately and together:
+
+```sh illustrative
+docker run --rm --read-only --tmpfs /tmp:rw,exec \
+  --tmpfs /var/lib/cdx:rw,uid=10001,gid=10001,mode=0700 \
+  --network none --cap-drop ALL --security-opt no-new-privileges \
+  -v canton-dx-dpm:/var/lib/cdx/.dpm -v "$PWD":/work -w /work/demo \
+  ghcr.io/spinnaker-wind/canton-dx@sha256:<digest-from-v0.2.0-release-notes> \
+  test scenarios/main.scenario.yaml
+```
+
+The temporary filesystem at `/var/lib/cdx` does not hide the SDK volume mounted at `/var/lib/cdx/.dpm`.
+
+## Known upstream container CVEs (v0.2.0)
+
+The linux/amd64 container image prepared for v0.2.0 was scanned with Trivy v0.77.0. The findings below come from software that the image includes from upstream, not from `cdx` itself. They are documented and accepted for v0.2.0.
+
+- **`cdx` binary (built with Go 1.27.5):** 0 CRITICAL and 0 HIGH findings.
+- **Upstream `dpm` 1.1.3 binary:** 5 HIGH findings across 4 CVEs in the Go standard library and `golang.org/x/net`:
+  - `CVE-2026-97044` (GO-2026-7051), in the Go standard library 1.26.10 and in `golang.org/x/net` v0.62.0;
+  - `CVE-2026-97048` (GO-2026-7037);
+  - `CVE-2026-97049` (GO-2026-7039);
+  - `CVE-2026-97053` (GO-2026-7049).
+
+  `dpm` is pinned to the upstream release 1.1.3. `dpm` will pick up the fixes when upstream releases a newer `dpm` built with the fixed versions.
+- **Debian 12.15 (`bookworm-slim`) OS packages:** 2 findings rated CRITICAL by NVD and 102 HIGH findings. None of them has a Debian 12 fix available.
+  - `CVE-2025-7458` in `libsqlite3-0` (`3.40.1-2+deb12u2`). The Debian tracker lists the bookworm status as `no-dsa` (minor issue). It is fixed in Debian 13.
+  - `CVE-2023-45853` in `zlib1g` (`1:1.2.13.dfsg-1+deb12u1`). This is the MiniZip issue. The Debian tracker marks it `ignored` for bookworm, because `contrib/minizip` is not built in the `zlib` binary packages of bookworm.
+  - 102 HIGH findings across base and dependency packages, with no Debian 12 fix.
 
 ## CI
 
