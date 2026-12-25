@@ -26,7 +26,7 @@ are none yet.
 
 Patch release of `cdx`, built with the pinned Go `1.27.5` toolchain. To
 install it, see
-[Install from the v0.1.3 release](docs/installation.md#install-from-the-v020-release).
+[Install from the v0.1.3 release](docs/installation.md#install-from-the-v013-release).
 
 ### Changed
 
