@@ -19,7 +19,9 @@ checkout of this repository. To check archives you need `sha256sum` (or
   It has prebuilt binaries for linux/amd64 and
   darwin/arm64, a CycloneDX SBOM for each, and `SHA256SUMS`. The release
   files are not signed. There are no published packages or container
-  images.
+  images. A linux/amd64 container image with `cdx`, the JDK and `dpm` is
+  prepared for v0.2.0 and is not published; see
+  [How to run cdx in a container](how-to/run-in-a-container.md).
 - You can get `cdx` from the release, as described in
   [Install from the v0.2.0 release](installation.md#install-from-the-v020-release),
   or **build it from a checkout of the source**, as described next.
@@ -253,7 +255,9 @@ These items stay deferred, each needing its own approval:
 
 - signing the archives and `SHA256SUMS` with keyless cosign signing;
 - OpenSSF Scorecard results;
-- other release channels, such as packages or container images.
+- other release channels, such as packages;
+- publishing the container image described in
+  [How to run cdx in a container](how-to/run-in-a-container.md).
 
 ## Verifying release archives
 
