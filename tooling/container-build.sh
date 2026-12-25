@@ -180,9 +180,27 @@ verify() {
   grep -Eq "^version: \"?$(pin DPM_VERSION)\"?$" <<< "$dpmout" && printf 'OK   dpm %s\n' "$(pin DPM_VERSION)" || { printf 'FAIL dpm version:\n%s\n' "$dpmout"; fail=1; }
   check "baked dpm hash" "$(run --entrypoint cat "$image" /opt/canton-dx/dpm.sha256)" "$(run --entrypoint sha256sum "$image" /opt/canton-dx/tools/dpm-1.1.3/dpm | cut -d' ' -f1)"
 
-  local cdxout
-  cdxout="$(run "$image" version 2>&1 || true)"
+  # Fail closed unless the image's cdx reports exactly the release version
+  # recorded in the image label org.opencontainers.image.version and the SDK
+  # and dpm pins from tooling/versions.env (GHCR specification section 3.5).
+  # A non-zero exit, extra output, or any disagreement is a verification failure.
+  local cdxout cdxrc=0 labelver wantcdx
+  labelver="$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.version"}}')"
+  cdxout="$(run "$image" version 2>&1)" || cdxrc=$?
   printf 'cdx version output: %s\n' "$cdxout"
+  if [[ ! "$labelver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    printf 'FAIL cdx version: image label org.opencontainers.image.version is missing or not a version: %s\n' "$labelver"
+    fail=1
+  else
+    wantcdx="cdx ${labelver} (sdk pin $(pin SDK_VERSION), dpm pin $(pin DPM_VERSION))"
+    if [[ "$cdxrc" -ne 0 ]]; then
+      printf 'FAIL cdx version: cdx version exited %s\n' "$cdxrc"; fail=1
+    elif [[ "$cdxout" == "$wantcdx" ]]; then
+      printf 'OK   cdx version: %s\n' "$cdxout"
+    else
+      printf 'FAIL cdx version: got %s, want %s\n' "$cdxout" "$wantcdx"; fail=1
+    fi
+  fi
 
   local lic
   for lic in /opt/canton-dx/licenses/canton-dx/LICENSE /opt/canton-dx/licenses/canton-dx/NOTICE \

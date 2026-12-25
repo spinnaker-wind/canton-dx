@@ -59,9 +59,11 @@ package docscheck
 // was already given on the page, "-1", "-2", ... is appended (the first
 // free one). githubSlug and headingSlugs implement exactly that, for ATX
 // headings (# ...) and setext headings (a line underlined with === or
-// ---) that are visible Markdown. An explicit HTML anchor (<a id=...>) is
-// not recognised; a link to one is reported (fail closed). No page uses
-// one today.
+// ---) that are visible Markdown. An explicit HTML anchor (<a id=...>)
+// that occupies a whole line outside fenced code and HTML comments is
+// also an anchor (explicitHTMLAnchors); SITE-14 keeps one legacy fragment
+// that way in docs/installation.md. Any other HTML anchor is not
+// recognised, and a link to it is reported (fail closed).
 //
 // PLANTED TWINS. TestLinkPlantedTwins overlays planted pages on the real
 // tree (linkProblems takes an overlay of page texts, so no copy of the
@@ -487,12 +489,66 @@ func linkTargetProblem(page, target string, st *linkStats, stat func(string) (bo
 			return err.Error()
 		}
 		s = headingSlugs(text)
+		// SITE-14 keeps a legacy fragment as an explicit HTML anchor
+		// (<a id="...">) on its own line. GitHub and the built site both
+		// honour that id, so a link to it resolves even though it is not a
+		// heading. Anchors inside fenced code or HTML comments do not count.
+		s = append(s, explicitHTMLAnchors(text)...)
 		slugs[rel] = s
 	}
 	if !contains(s, anchor) {
 		return fmt.Sprintf("%s has no heading with the GitHub anchor #%s", rel, anchor)
 	}
 	return ""
+}
+
+// explicitHTMLAnchors returns the ids of explicit HTML anchors that occupy
+// a whole line, outside fenced code blocks and outside HTML comments.
+// Only id values made of letters, digits, "_" and "-" are accepted, which
+// is the character set GitHub heading anchors use. An anchor written any
+// other way is not recognised, so a link to it is still reported.
+func explicitHTMLAnchors(text string) []string {
+	var out []string
+	inFence := false
+	var fenceChar byte
+	fenceLen := 0
+	inComment := false
+	anchorLine := regexp.MustCompile(`^<a\s+(?:id|name)="([A-Za-z0-9_-]+)"\s*>\s*</a>\s*$`)
+	for _, raw := range strings.Split(text, "\n") {
+		line := strings.TrimSpace(raw)
+		if inComment {
+			if strings.Contains(line, "-->") {
+				inComment = false
+			}
+			continue
+		}
+		if inFence {
+			if len(line) >= fenceLen && line[0] == fenceChar && strings.Trim(line, string(fenceChar)) == "" {
+				inFence = false
+			}
+			continue
+		}
+		if len(line) >= 3 && (line[0] == '`' || line[0] == '~') {
+			n := 0
+			for n < len(line) && line[n] == line[0] {
+				n++
+			}
+			if n >= 3 {
+				inFence, fenceChar, fenceLen = true, line[0], n
+				continue
+			}
+		}
+		if strings.HasPrefix(line, "<!--") {
+			if !strings.Contains(line, "-->") {
+				inComment = true
+			}
+			continue
+		}
+		if m := anchorLine.FindStringSubmatch(line); m != nil {
+			out = append(out, m[1])
+		}
+	}
+	return out
 }
 
 // TestInternalLinksResolve checks every link of every Markdown page of
