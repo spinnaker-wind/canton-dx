@@ -5,6 +5,8 @@ All notable changes to this project are recorded in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
 ## v0.2.0 (unreleased)
 
 ### CLI & runtime
@@ -16,11 +18,6 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ### Documentation & site
 - **Quickstart & homepage (D1a–D1e, N7):** Rebuilt the Quickstart around `cdx new --template multi-party demo` (with `c01` corpus exercises in a later checkout section) and updated `tooling/quickstart-run.sh` to verify it; pointed the homepage primary CTA at Quickstart, added an above-the-fold Install button, pointed header `Docs` at `/docs/`, linked the Glossary from the homepage, and pointed Quickstart Next at Tutorial 1.
 - **Decisions & polish (D2, D3, N1–N8g, P1–P16, NEW-DAR, NEW-EXIT6, R5, R43, L-V1):** Recorded the GitHub-only security reporting decision and added `v0.1.2`–`v0.2.0` to the supported versions table; added the unlisted test-only flag callout on C-12; fixed ad-hoc `cdx dry-run` examples (`app-0.0.1.dar` + `label`); aligned exit-6 documentation with automatic `<step>.fails` assertions; added unique per-page meta descriptions, literal tutorial outputs, all 17 Reference index entries, `set -e` in the reproduction recipe, `sdk-postcheck` in the CI how-to, `Authorizers` and A–Z order in the Glossary, consistent corpus names, and clean page titles on all rendered-page links.
-
-## [Unreleased]
-
-Changes made after the contents listed for `v0.1.3` below go here. There
-are none yet.
 
 ## [0.1.3] - 2026-12-24
 

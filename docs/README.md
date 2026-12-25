@@ -20,7 +20,7 @@ the maintainer records, which are listed in their own index.
 | Page | Description |
 |---|---|
 | [Installation](installation.md) | Install `cdx` from the v0.2.0 release (download, checksum check, unpack, `cdx version`), or install the pinned Go, JDK, dpm and Daml SDK toolchain on Linux x86-64 (with a platform compatibility table) and build `cdx` from source. |
-| [Quickstart: run cdx test and cdx matrix](quickstart.md) | Run your first scenario with `cdx test`, compare it with the committed golden file, and print the visibility matrix with `cdx matrix`. |
+| [Quickstart: run cdx test and cdx matrix](quickstart.md) | Scaffold a starter project with `cdx new --template multi-party demo`, run its scenario with `cdx test`, and print the visibility matrix with `cdx matrix`. |
 | [Two-minute read-only tour](tour.md) | Two-minute read-only tour: how `cdx` catches a planted privacy leak in the `vault-starter-privacy` example, from the scenario invariants through the failing run, the JUnit report and the visibility matrix, using captured output and without installing anything. |
 | [About canton-dx](about.md) | About `canton-dx`: what "DX" stands for, how the `cdx` command is run, naming trivia, and the design ideas behind the tool. |
 | [What cdx does not claim](what-cdx-does-not-claim.md) | What a `cdx` result does and does not prove: the claims-scope sentence, what a passing run shows (a regression test for the Daml model, for this scenario, party set, API query and read interval) and does not show (not an audit; no evidence about validators, synchronizer metadata, off-ledger leaks or production privacy), the limits of `cdx matrix`, `cdx dry-run`, `cdx explain`, `cdx mcp` and `cdx new`, the platforms, and releases. |

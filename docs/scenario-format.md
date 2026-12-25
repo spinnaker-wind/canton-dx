@@ -63,10 +63,15 @@ steps:
 ```
 
 The `expect` block holds the assertions of the step: Alice and Bob must see
-`C01:ObservedNote`, and Carol must not. A scenario with no `expect` and no
-`invariants` evaluates no assertion, so `cdx test` exits 6 (inconclusive)
-unless `--golden` decides the run. See [`expect`](#expect) and
-[`invariants`](#invariants).
+`C01:ObservedNote`, and Carol must not. Every executed step also produces a
+`<step>.fails` step-outcome assertion, which asserts that the step commits
+unless `expect.fails` marks the step as an expected failure. A scenario with
+no `expect` and no `invariants` therefore still evaluates one assertion per
+executed step, and `cdx test` exits 0 when every step commits. Exit 6
+(inconclusive) means an assertion could not be decided, or that no assertion
+was evaluated at all, which does not happen while steps execute normally.
+See [`expect`](#expect), [`invariants`](#invariants) and
+[How an assertion is decided](#how-an-assertion-is-decided).
 
 ## Top-level keys
 

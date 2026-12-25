@@ -503,10 +503,14 @@ func linkTargetProblem(page, target string, st *linkStats, stat func(string) (bo
 }
 
 // explicitHTMLAnchors returns the ids of explicit HTML anchors that occupy
-// a whole line, outside fenced code blocks and outside HTML comments.
-// Only id values made of letters, digits, "_" and "-" are accepted, which
-// is the character set GitHub heading anchors use. An anchor written any
-// other way is not recognised, so a link to it is still reported.
+// a whole line, outside fenced code blocks, outside HTML comments and
+// outside indented code blocks. A line indented by four or more columns
+// (a tab counts as advancing to the next multiple of four, as in
+// CommonMark) is rendered as code, so an anchor on such a line is not a
+// real anchor and is not recognised. Only id values made of letters,
+// digits, "_" and "-" are accepted, which is the character set GitHub
+// heading anchors use. An anchor written any other way is not recognised,
+// so a link to it is still reported.
 func explicitHTMLAnchors(text string) []string {
 	var out []string
 	inFence := false
@@ -542,6 +546,11 @@ func explicitHTMLAnchors(text string) []string {
 			if !strings.Contains(line, "-->") {
 				inComment = true
 			}
+			continue
+		}
+		// Check the indentation of the raw line before trimming: trimming
+		// would hide a four-space or tab indent that makes the line code.
+		if indent, _ := leadingColumns(raw); indent >= 4 {
 			continue
 		}
 		if m := anchorLine.FindStringSubmatch(line); m != nil {
@@ -714,6 +723,41 @@ func TestLinkPlantedTwins(t *testing.T) {
 			}
 			if len(problems) != 1 || !strings.Contains(problems[0], tc.want) {
 				t.Errorf("planted defect not reported as exactly one problem with %q: %q", tc.want, problems)
+			}
+		})
+	}
+}
+
+// TestExplicitHTMLAnchors covers the explicit HTML anchor parser: which
+// whole-line anchors are recognised, and which are ignored because
+// Markdown renders them as code, as a comment, or as quoted text.
+func TestExplicitHTMLAnchors(t *testing.T) {
+	cases := []struct {
+		name string
+		text string
+		want []string
+	}{
+		{"column-0 id anchor with double quotes", `<a id="install-from-the-v013-release"></a>`, []string{"install-from-the-v013-release"}},
+		{"column-0 name anchor", `<a name="legacy-name"></a>`, []string{"legacy-name"}},
+		{"up to three leading spaces is still HTML", `   <a id="three-spaces"></a>`, []string{"three-spaces"}},
+		{"single quotes are not recognised", `<a id='single'></a>`, nil},
+		{"extra attributes are not recognised", `<a id="extra" class="x"></a>`, nil},
+		{"four-space indented code block", "text\n\n    <a id=\"four-spaces\"></a>\n", nil},
+		{"tab-indented code block", "text\n\n\t<a id=\"tab\"></a>\n", nil},
+		{"space then tab reaches four columns", " \t<a id=\"space-tab\"></a>\n", nil},
+		{"backtick fenced code block", "```html\n<a id=\"fenced\"></a>\n```\n", nil},
+		{"tilde fenced code block", "~~~\n<a id=\"tilde\"></a>\n~~~\n", nil},
+		{"HTML comment block", "<!--\n<a id=\"comment\"></a>\n-->\n", nil},
+		{"same-line HTML comment", "<!-- <a id=\"inline-comment\"></a> -->\n", nil},
+		{"inline code line", "`<a id=\"code-span\"></a>`\n", nil},
+		{"block quote", "> <a id=\"quoted\"></a>\n", nil},
+		{"real anchor after closed fence, comment and indented code", "```\n<a id=\"hidden\"></a>\n```\n<!--\n<a id=\"also-hidden\"></a>\n-->\n    <a id=\"indented\"></a>\n<a id=\"real\"></a>\n", []string{"real"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := explicitHTMLAnchors(c.text)
+			if strings.Join(got, ",") != strings.Join(c.want, ",") {
+				t.Errorf("explicitHTMLAnchors(%q) = %q, want %q", c.text, got, c.want)
 			}
 		})
 	}

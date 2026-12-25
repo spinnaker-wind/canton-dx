@@ -15,7 +15,7 @@
 | 3 | ledger rejected when success was expected | **no**. Returned only by `cdx dry-run --expect-success`, when the participant rejects the command. |
 | 4 | invalid input | yes: the command line, the scenario file, the Daml project, the `--report` path, the `--golden` file |
 | 5 | policy denied | **yes**, one case: `OBSERVER-RIGHTS`, a reader user whose rights are not exactly `CanReadAs` for its own party (corpus C-12). No report is written and no read is made. Otherwise reserved for future policy checks. |
-| 6 | inconclusive | yes: nothing failed, but at least one result could not be trusted, or no assertion was evaluated at all |
+| 6 | inconclusive | yes: nothing failed, but at least one result could not be trusted, or no assertion was evaluated at all (a scenario with no `expect` and no `invariants` still evaluates the automatic `<step>.fails` assertion of every executed step, so it exits 0 when every step commits) |
 | 10 | internal error | yes: a bug in cdx itself (for example a build with no scenario loader) |
 
 An unexpected ledger rejection on a step that is not marked as expected
