@@ -35,3 +35,4 @@ The command-line tool is `cdx`. You run it directly, for example `cdx test scena
 - **Run it yourself:** follow the [Quickstart](quickstart.md).
 - **Catch a leak hands-on:** follow [Tutorial 2: Catch a privacy leak](tutorials/02-catch-a-privacy-leak.md).
 - **Using AI coding agents?** [Connect an MCP client](how-to/mcp-client.md) to the read-only server.
+- **What comes next?** The [Roadmap](roadmap.md) lists planned work by theme (Now, Next, and Later), with no fixed dates.

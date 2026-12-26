@@ -185,6 +185,7 @@ func llmsPages(root string) ([]llmsSection, error) {
 	projectDocs := map[string]bool{
 		"docs/README.md":                  true,
 		"docs/distribution.md":            true,
+		"docs/roadmap.md":                 true,
 		"docs/how-to/corpus-cases.md":     true,
 		"docs/how-to/release-workflow.md": true,
 		"docs/ci-process-hardening.md":    true,

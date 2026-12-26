@@ -124,6 +124,7 @@ export default defineConfig({
           items: [
             { label: 'Documentation index', slug: 'docs' },
             { label: 'Distribution', slug: 'docs/distribution' },
+            { label: 'Roadmap', slug: 'docs/roadmap' },
             { label: 'Contributing', slug: 'contributing' },
             { label: 'For contributors: add a corpus case', slug: 'docs/how-to/corpus-cases' },
             { label: 'For contributors: build release files', slug: 'docs/how-to/release-workflow' },

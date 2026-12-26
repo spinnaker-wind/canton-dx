@@ -75,6 +75,7 @@ This index lists every user-facing and contributor page under `docs/`, other tha
 | Page | Description |
 |---|---|
 | [Distribution and the module path](distribution.md) | Installing from the v0.2.0 release or GHCR container image, release archive layout (third-party license texts, CycloneDX SBOMs, `SHA256SUMS`), verification, and the Go module path. |
+| [Roadmap](roadmap.md) | Planned work by theme (Now, Next, and Later), with no fixed dates: adoption and supply-chain features, multi-participant scenarios, and ARM architecture support. |
 | [How to add a corpus case](how-to/corpus-cases.md) | Directory layout, `daml.yaml`, model, Daml Script test, case README, scenario file, and golden for a new conformance corpus case. |
 | [How to build release files with the release workflow](how-to/release-workflow.md) | Manual build-only release workflow that builds archives, CycloneDX SBOMs, and `SHA256SUMS` as a 7-day workflow artifact without publishing. |
 | [CI and process hardening tools](ci-process-hardening.md) | Operator guide to `./ci.sh` checks: reap self-test, `runner_id 0` triage, govulncheck staleness, `ci-handoff`, credential preflight, scaffold check, dry-run check, and example check. |
