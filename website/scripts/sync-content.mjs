@@ -193,7 +193,7 @@ function enhanceTourMdx(body) {
     '<span class="cdx-pill-ok">repay: pass</span>' +
     '<span class="cdx-pill-leak">invariants[1].never: FAIL (OBSERVED-PRESENT) · exit 1</span>' +
     '</div>' +
-    '<p style="margin:0;font-size:0.9rem;">Step assertions check each step on its own; invariants check a promise across the entire scenario. The JUnit and JSON reports name the broken invariant, and exit <code>1</code> fails CI.</p>' +
+    '<p style="margin:0;font-size:0.9rem;">Step lines report only each step\'s execution status and its built-in runner assertions (<code>&lt;id&gt;.fails</code> and <code>&lt;id&gt;.observe</code>), not <code>expect.*</code> assertions or top-level <code>invariants</code>. The JSON and JUnit reports name the broken invariant, and exit <code>1</code> fails CI.</p>' +
     '</div>\n';
   const idx = out.indexOf(noticeAnchor);
   if (idx !== -1) {

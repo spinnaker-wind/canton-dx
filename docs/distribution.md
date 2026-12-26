@@ -3,12 +3,13 @@
 **Who this is for / You will need.** Anyone who wants to get a `cdx`
 binary, and maintainers who publish releases. To install the published
 release, start with
-[Install from the v0.2.0 release](installation.md#install-from-the-v020-release). It also explains how
-to check the release archives that the release dry-run builds. Reading
-this page does not contact a network. To follow the source build you
-need Go (see [`tooling/versions.env`](../tooling/versions.env)) and a
-checkout of this repository. To check archives you need `sha256sum` (or
-`shasum`) and `tar`.
+[Install from the v0.2.0 release](installation.md#install-from-the-v020-release).
+This page covers building from source and checking release archives. None
+of the steps on this page need network access, except the reproduce
+recipe in step 5. To follow the source build you need Go (see
+[`tooling/versions.env`](../tooling/versions.env)) and a checkout of this
+repository. To check archives you need `sha256sum` (or `shasum`) and
+`tar`.
 
 ## Status
 
@@ -16,12 +17,16 @@ checkout of this repository. To check archives you need `sha256sum` (or
   public, so a checkout needs no GitHub account.
 - The current release is
   [v0.2.0](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.2.0).
-  It has prebuilt binaries for linux/amd64 and
-  darwin/arm64, a CycloneDX SBOM for each, and `SHA256SUMS`. The release
-  files are not signed. There are no published packages or container
-  images. A linux/amd64 container image with `cdx`, the JDK and `dpm` is
-  prepared for v0.2.0 and is not published; see
-  [How to run cdx in a container](how-to/run-in-a-container.md).
+  It has prebuilt binaries for `linux/amd64` and `darwin/arm64`, a
+  CycloneDX software bill of materials (SBOM) for each, and
+  `SHA256SUMS`. The release files are not signed. There are no published
+  OS packages, but a `linux/amd64` container image with `cdx`, the JDK,
+  and `dpm` is published for `v0.2.0` at
+  `ghcr.io/spinnaker-wind/canton-dx:v0.2.0` (index digest
+  `sha256:0062cbe37114611d96b9a42483a2661427d7a66224a0ffff1ceedcbcf8573b96`,
+  image digest
+  `sha256:af274f5c88c53ac637de90b17e875c93c8e27aa4ac9b89025e13aa3e687b540d`);
+  see [How to run cdx in a container](how-to/run-in-a-container.md).
 - You can get `cdx` from the release, as described in
   [Install from the v0.2.0 release](installation.md#install-from-the-v020-release),
   or **build it from a checkout of the source**, as described next.
@@ -31,10 +36,9 @@ checkout of this repository. To check archives you need `sha256sum` (or
 
 ## Build from source
 
-1. Get a checkout of the repository. It is public, so this needs no
-   GitHub account.
-2. Use Go as pinned: `GO_VERSION` in `tooling/versions.env` (1.27.5).
-   `go.mod` declares `go 1.27` and `toolchain go1.27.5`. Set
+1. Clone the repository.
+2. Use the Go version pinned as `GO_VERSION` in `tooling/versions.env`
+   (1.27.5). `go.mod` declares `go 1.27` and `toolchain go1.27.5`. Set
    `GOTOOLCHAIN=local` so Go does not download another toolchain.
 3. Build and check the version:
 
@@ -44,11 +48,12 @@ export PATH="$PWD:$PATH"
 cdx version
 ```
 
-The output of a plain build is `cdx 0.0.0-dev (sdk pin 3.7.4, dpm pin 1.1.3)`.
-The `cdx` binary links eleven third-party modules (checked with
-`go version -m` on a `CGO_ENABLED=0` build of `./cmd/cdx` at `4a7392ed`,
-Go 1.27.5, linux/amd64; the same eleven are the requirements of
-[`go.mod`](../go.mod), pinned by `go.sum`):
+On a plain build, `cdx version` prints
+`cdx 0.0.0-dev (sdk pin 3.7.4, dpm pin 1.1.3)`.
+The `cdx` binary includes eleven third-party modules, listed below. They
+are the requirements in [`go.mod`](../go.mod), pinned by `go.sum`.
+(Checked with `go version -m` on a `CGO_ENABLED=0` `linux/amd64` build at
+commit `4a7392ed` with Go 1.27.5.)
 
 | Module | Version | In `go.mod` |
 |---|---|---|
@@ -64,8 +69,8 @@ Go 1.27.5, linux/amd64; the same eleven are the requirements of
 | `golang.org/x/sync` | v0.20.0 | indirect |
 | `golang.org/x/time` | v0.15.0 | indirect |
 
-The first build therefore needs these modules in the Go module cache or
-reachable through the Go module proxy; after that the build is offline.
+The first build needs these modules in the Go module cache or from the
+Go module proxy. After that, builds work offline.
 The binary is pure Go and builds with `CGO_ENABLED=0`.
 
 To stamp a version into a build, set `internal/version.Version` at link
@@ -86,19 +91,24 @@ CGO_ENABLED=0 go build -trimpath \
 boots a local `dpm sandbox`, and the sandbox lifecycle is implemented
 for Linux only: on any other operating system the lifecycle code refuses
 to start a sandbox (`internal/lifecycle/start_other.go`). CI builds and
-tests on linux/amd64 only. The pinned dpm and JDK are those of
-`tooling/versions.env`; `cdx` does not install them, and
-[Quickstart](quickstart.md) says how to.
+tests on `linux/amd64` only. `tooling/versions.env` pins the `dpm` and
+JDK versions. `cdx` does not install them; the
+[Quickstart](quickstart.md) explains how.
 
-The source cross-compiles with `CGO_ENABLED=0` for linux/amd64,
-linux/arm64, darwin/amd64, darwin/arm64 and windows/amd64 (checked
-with `go build` on 2026-12-10 UTC; the resulting binaries were not run).
-Only the Linux builds can run `cdx test`.
+The source cross-compiles with `CGO_ENABLED=0` for `linux/amd64`,
+`linux/arm64`, `darwin/amd64`, `darwin/arm64`, and `windows/amd64`
+(checked with `go build` on 2026-12-10 UTC; the resulting binaries were
+not run). Only the Linux builds can run `cdx test`.
 
 ## Release dry-run: archive layout
 
 [`tooling/release-dry-run.sh`](../tooling/release-dry-run.sh)
-builds release archives of `cdx` and checks them. It is a **dry-run** script: it writes and verifies archives locally without tagging, uploading, or publishing anything (published binaries are uploaded separately on GitHub Releases). It also checks `go version -m` against `GO_VERSION` in `tooling/versions.env` so a binary built with the wrong Go toolchain fails closed.
+builds release archives of `cdx` and checks them. It is strictly offline
+and writes and verifies archives locally without tagging, uploading, or
+publishing anything (published binaries are uploaded separately on GitHub
+Releases). It also checks `go version -m` against `GO_VERSION` in
+`tooling/versions.env` so a binary built with the wrong Go toolchain
+fails closed.
 
 Two ways to start it, from the repository root:
 
@@ -108,25 +118,24 @@ tooling/release-dry-run.sh --version 0.0.0-dryrun --out-dir /tmp/cdx-release-out
 ```
 
 The first form runs a static check on the script (syntax, and that it
-contains no network, tag or upload command) and then runs the script. It
+contains no network, tag, or upload command) and then runs the script. It
 builds and checks the archives in a temporary directory outside the
 repository and removes it afterwards. The second form calls the script
 directly, without the static check, and also copies the results into the
-directory given with the output-directory option of the script
-(`tooling/release-dry-run.sh --out-dir <dir>`), which must be outside the
+directory you pass with `tooling/release-dry-run.sh --out-dir <dir>` (which must be outside the
 repository; a directory inside the repository is refused before it is
-created. `./ci.sh` reads every argument as a step name, so the script's
-options are given to `tooling/release-dry-run.sh` itself.
+created). Pass `tooling/release-dry-run.sh --keep-out` to keep the temporary output directory
+instead of deleting it. `./ci.sh` reads every argument as a step name,
+so the script's options are given to `tooling/release-dry-run.sh` itself.
+
 `./ci.sh release-dry-run-selftest`, which is part of `./ci.sh all-go`,
-runs the dry-run and then plants
-defects (an extra file in an archive, a wrong version, a changed
-`SHA256SUMS`, an output directory inside the repository, a changed
-timestamp, a missing licence file, and forbidden commands in the script)
-and requires each one to be rejected.
+runs the dry-run and then plants defects (an extra file in an archive, a
+wrong version, a changed `SHA256SUMS`, an output directory inside the
+repository, a changed timestamp, a missing license file, and forbidden
+commands in the script) and requires each one to be rejected.
 
 The version in the archive names and in `cdx version` comes from
-`--version` and defaults to `0.0.0-dryrun`. The script never reads,
-creates or pushes a git tag.
+`--version` and defaults to `0.0.0-dryrun`.
 
 ### Targets and file names
 
@@ -141,8 +150,9 @@ cdx_<version>_darwin_arm64.tar.gz
 
 Only Linux runs `cdx test` (see
 [What the build gives you, by operating system](#what-the-build-gives-you-by-operating-system)).
-The darwin/arm64 binary is built and its contents are checked, but it is
-not run by CI. Other targets (linux/arm64, Windows) are not built.
+The `darwin/arm64` binary is built and its contents are checked, but it
+is not run by CI. Other targets, such as `linux/arm64`, `darwin/amd64`,
+and `windows/amd64`, are not built.
 
 ### Archive contents
 
@@ -156,22 +166,23 @@ cdx_<version>_linux_amd64/
 ├── NOTICE                   from the repository root
 ├── versions.env             the toolchain pins, from tooling/versions.env
 └── THIRD_PARTY_LICENSES/
-    ├── MANIFEST.txt         one line per bundled licence file
-    └── <module>@<version>/  the LICENSE, NOTICE and PATENTS files of
+    ├── MANIFEST.txt         one line per bundled license file
+    └── <module>@<version>/  the license files (see below) of
                              each Go module linked into the binary
 ```
 
 `THIRD_PARTY_LICENSES/` holds the `LICENSE`, `LICENCE`, `COPYING`,
-`NOTICE` and `PATENTS` files found at the top of each linked module's
+`NOTICE`, and `PATENTS` files found at the top of each linked module's
 directory in the local Go module cache, at the pinned version. The
 modules are those listed by `go version -m` on the binary, which are the
 eleven modules in the table above. Every linked module must contribute at
-least one non-empty licence file, or the dry-run fails.
+least one non-empty license file, or the dry-run fails.
 `MANIFEST.txt` has one tab-separated line per bundled file: the module
-path, the module version and the path of the file inside the archive.
+path, the module version, and the path of the file inside the archive.
 
-The archive holds no JDK, dpm or Daml SDK. Those stay pinned and
-verified by the steps in the quickstart.
+The archive holds no JDK, `dpm`, or Daml SDK. You install those at their
+pinned versions, and check them, with the steps in the
+[Quickstart](quickstart.md).
 
 ### Files next to the archives
 
@@ -187,8 +198,7 @@ modules_linux_amd64.txt             the go version -m output of the linux/amd64 
 modules_darwin_arm64.txt            the go version -m output of the darwin/arm64 binary
 ```
 
-Each archive has a companion
-**CycloneDX 1.6 JSON SBOM** (software bill of materials), named like the
+Each archive has a companion **CycloneDX 1.6 JSON SBOM**, named like the
 archive with `.tar.gz` replaced by `.cdx.json`. It is generated from the
 staged binary by the pinned `cyclonedx-gomod` tool, lists the Go modules
 linked into that binary, and is listed in `SHA256SUMS` together with the
@@ -198,30 +208,22 @@ The `modules_*.txt` files are the module list of each binary in Go's own
 format. They are not part of the archives and not listed in
 `SHA256SUMS`.
 
-How to check these files is described in
+How to check and unpack these files is described in
 [Verifying release archives](#verifying-release-archives).
-
-A user would check and unpack an archive with:
-
-```sh illustrative
-sha256sum --check --ignore-missing SHA256SUMS
-tar -xzf cdx_<version>_linux_amd64.tar.gz
-./cdx_<version>_linux_amd64/cdx version
-```
 
 ### What the dry-run checks
 
 - **Archive contents.** Each archive is listed before it is unpacked.
   Only regular files and directories are allowed; symbolic links, hard
-  links and device files are refused, and so are hidden paths, paths with
+  links, and device files are refused, and so are hidden paths, paths with
   `..`, and any file outside the layout above.
 - **Version and build metadata.** On the host platform, `cdx version`
   and `cdx version --format json` of the unpacked binary must report the
-  same `<version>` as the archive name, set with the `-X` flag
-  above. `go version -m` on both binaries must show the module path of
-  `go.mod`, no `replace` directive, no VCS
-  metadata, `-trimpath`, `CGO_ENABLED=0` and the expected `GOOS` and
-  `GOARCH`, and every dependency must match `go.mod`.
+  version in the archive name (the one set with the `-X` flag above).
+  `go version -m` on both binaries must show the module path of
+  `go.mod`, no `replace` directive, no VCS metadata, `-trimpath`,
+  `CGO_ENABLED=0`, and the expected `GOOS` and `GOARCH`, and every
+  dependency must match `go.mod`.
 - **Checksums.** `SHA256SUMS` must list exactly the two archives and
   their two SBOMs, and match them.
 - **SBOMs.** Each SBOM must be a regular file, must be CycloneDX JSON,
@@ -229,48 +231,41 @@ tar -xzf cdx_<version>_linux_amd64.tar.gz
   dependencies that `go version -m` lists for the binary in the matching
   archive.
 - **Reproducibility.** The script builds both targets twice, into two
-  different directories, and compares the archives, the SBOMs and `SHA256SUMS`
-  byte for byte. Any difference fails the dry-run. The builds use the
-  pinned Go with `GOPROXY=off`, `GOTOOLCHAIN=local`, `GOWORK=off`,
-  `CGO_ENABLED=0`, `go build -mod=readonly`, `go build -trimpath`,
-  `go build -buildvcs=false` and the linker flags
-  `go build -ldflags "-s -w -buildid= ..."`, and the archives use a fixed
-  file order, a fixed timestamp, owner 0 and `gzip -n`. This shows that two
-  builds on the same machine and toolchain give the same bytes; builds
-  on other machines or with other toolchains have not been compared.
+  different directories, and compares the archives, the SBOMs, and
+  `SHA256SUMS` byte for byte. Any difference fails the dry-run. The
+  builds use the pinned Go with `GOPROXY=off`, `GOTOOLCHAIN=local`,
+  `GOWORK=off`, `CGO_ENABLED=0`, and `go build -mod=readonly -trimpath -buildvcs=false -ldflags "-s -w -buildid= ..."`,
+  and the archives use a fixed file order, a fixed timestamp, owner 0,
+  and `gzip -n`. This shows that two builds on the same machine and
+  toolchain give the same bytes; builds on other machines or with other
+  toolchains have not been compared.
 - **Nothing changed, nothing published.** The script records
   `git status` and the local tags before and after the run and fails if
   either changed.
 
-The dry-run is strictly offline: it uses only the pinned Go toolchain and
-the local Go module cache, so the modules must already be in the cache.
-It has no step that creates a tag, creates a GitHub release, uploads,
-or contacts a network.
+The dry-run uses only the pinned Go toolchain and the local Go module
+cache, so the modules must already be in the cache.
 
 ### Still deferred
 
-The dry-run archives are **unsigned**. The release dry-run includes CycloneDX
-SBOM (see [Files next to the archives](#files-next-to-the-archives)).
-These items stay deferred, each needing its own approval:
+The dry-run archives are **unsigned**. The release dry-run already
+produces a CycloneDX SBOM for each archive (see
+[Files next to the archives](#files-next-to-the-archives)).
+These items stay deferred, each needing maintainer approval:
 
-- signing the archives and `SHA256SUMS` with keyless cosign signing;
+- keyless `cosign` signing of the archives and `SHA256SUMS`;
 - OpenSSF Scorecard results;
-- other release channels, such as packages;
-- publishing the container image described in
-  [How to run cdx in a container](how-to/run-in-a-container.md).
+- other release channels, such as OS packages.
 
 ## Verifying release archives
 
-**Who this is for / You will need.** Anyone who has a set of release
-files built by the release dry-run, or who will later download a release,
-and wants to check that the files are the ones that were built and to see
-which Go modules the binary contains. You need the two archives, the two
-SBOMs and `SHA256SUMS` in one directory, plus `sha256sum` (from GNU
-coreutils, on most Linux systems) or `shasum` (on macOS), and `tar`.
-You can download these files from the
-[v0.2.0 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.2.0)
-without a GitHub account, or build them yourself from a checkout with the
-release dry-run (see
+**Who this is for / You will need.** Anyone who has downloaded release
+files, or built them with the release dry-run, and wants to check them.
+You will need the two archives, the two SBOMs, and `SHA256SUMS` in one
+directory, plus `sha256sum` (from GNU coreutils, on most Linux systems)
+or `shasum` (on macOS), and `tar`. You can download these files from
+the [v0.2.0 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.2.0),
+or build them yourself from a checkout with the release dry-run (see
 [Release dry-run: archive layout](#release-dry-run-archive-layout)).
 The steps below also apply to files of a later release.
 
@@ -289,11 +284,10 @@ shasum -a 256 --check --ignore-missing SHA256SUMS
 ```
 
 `SHA256SUMS` lists the SHA-256 checksum of each archive and of each
-SBOM. Every line must end in `OK`. The command
-`sha256sum --check --ignore-missing SHA256SUMS` skips entries for
-files you did not download, for example the darwin/arm64 archive when you
-only use linux/amd64. A line that says `FAILED` means the file differs
-from the one that was built: do not use it.
+SBOM. Every line must end in `OK`. The `sha256sum --ignore-missing` option skips
+entries for files you did not download, for example the `darwin/arm64`
+archive when you only use `linux/amd64`. A line that says `FAILED`
+means the file differs from the one that was built: do not use it.
 
 A checksum only proves that a file matches the `SHA256SUMS` file you
 have. It does not prove who built the files. Signed checksums are
@@ -307,8 +301,9 @@ tar -xzf cdx_<version>_linux_amd64.tar.gz
 ```
 
 Replace `<version>` with the version in the file names. `cdx version`
-prints that same version, for example `cdx 0.1.0 (sdk pin 3.7.4, dpm pin 1.1.3)`
-for archives built with version `0.1.0`.
+prints that same version, for example
+`cdx 0.2.0 (sdk pin 3.7.4, dpm pin 1.1.3)` for archives built with
+version `0.2.0`.
 
 ### 3. Inspect the SBOM
 
@@ -331,17 +326,22 @@ SBOM. The modules listed are the same ones that `go version -m` reports
 for the binary in the matching archive, and the same eleven modules as
 in the table under [Build from source](#build-from-source).
 
-### 4. Maintainers: re-run the dry-run checks on a directory
+### 4. Re-run the checks on a directory
 
 From a checkout of this repository, the release dry-run can repeat its
-checks (archive contents, version, checksums and SBOM parity) on a
+checks (archive contents, version, checksums, and SBOM parity) on a
 directory of release files:
 
 ```sh illustrative
 tooling/release-dry-run.sh --verify-dir <dir> --version <version>
 ```
 
-To reproduce a named release (for example `v0.2.0`) from its tag with the pinned Go 1.27.5 and `cyclonedx-gomod` 1.12.0 tools:
+### 5. Reproduce a release from its tag
+
+The recipe is for a Linux x86-64 machine. `CDX_TOOLS_DIR` is a scratch
+folder for the tools it downloads. To reproduce a named release (for
+example `v0.2.0`) from its tag with the pinned Go 1.27.5 and
+`cyclonedx-gomod` 1.12.0 tools:
 
 ```sh illustrative
 set -e
@@ -362,10 +362,11 @@ go mod download
 CDX_CYCLONEDX_GOMOD="$CDX_TOOLS_DIR/cyclonedx-gomod" tooling/release-dry-run.sh --version 0.2.0 --out-dir "$CDX_TOOLS_DIR/repro-0.2.0" --keep-out
 ```
 
-This needs the pinned `cyclonedx-gomod` tool, whose absolute path is
-passed in `CDX_CYCLONEDX_GOMOD`. It prints `VERIFY PASS` and exits 0 when
-every check passes. Users who only want to check checksums do not need
-it; step 1 is enough for that.
+The reproduce recipe needs the pinned `cyclonedx-gomod` tool, whose
+absolute path is passed in `CDX_CYCLONEDX_GOMOD`.
+`tooling/release-dry-run.sh` prints `VERIFY PASS` and exits 0 when every
+check passes. Users who only want to check checksums do not need it;
+step 1 is enough for that.
 
 ### Signatures and Scorecard
 
@@ -376,8 +377,8 @@ later, this page will describe how to verify a signature.
 
 ## The module path
 
-**Current module path: the Go module path matches the repository. The
-module path was aligned to match the repository path, before any tag.**
+**The Go module path matches the repository path.** It was changed to
+match before the first release was tagged.
 
 | Where | Value |
 |---|---|
@@ -386,15 +387,17 @@ module path was aligned to match the repository path, before any tag.**
 | Repository visibility | public |
 | Releases | [v0.1.0](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.0), [v0.1.1](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.1), [v0.1.2](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.2), [v0.1.3](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.3), [v0.2.0](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.2.0) |
 
-The facts that follow from this:
+Go uses the module path in `go.mod` to resolve imports and identify the
+repository. This means:
 
 - Go resolves a module by its path. A module whose `go.mod` declares
   `github.com/spinnaker-wind/canton-dx` is meant to be served from that
   address, which is the address of this repository. No fetch by module
   path was run for this page.
-- Building from a checkout is not affected: the path is only a name
-  inside the module, and all the imports match it.
-- `go install github.com/spinnaker-wind/canton-dx/cmd/cdx@<version>`
-  is not supported. Use the release binary or build from source.
+- Building from a checkout does not depend on fetching the module by
+  path: the path is only a name inside the module, and all the imports
+  match it.
+- Installing with `go install` is not supported; see
+  [Build from source](#build-from-source).
 
 The supported routes are the release install and the source build above.

@@ -1,6 +1,6 @@
 # Tutorial 3: Debug a failing run
 
-**Who this is for / You will need.** You have a `cdx test` run that exited `1` or `6`, and you want to find out why. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), `cdx` on Linux x86-64 (for example the [v0.2.0 release binary](../installation.md#install-from-the-v020-release), on your `PATH`), and the mutated copy of the vault example from [Tutorial 2](02-catch-a-privacy-leak.md). If you no longer have that copy, make it again from `examples/vault-starter-privacy` with `./mutate.sh`, as Tutorial 2 describes, and work inside it.
+**Who this is for / You will need.** You have a `cdx test` run that exited `1` or `6`, and you want to find out why. You need the tools from the [Installation guide](../installation.md) (`dpm` 1.1.3, Daml SDK 3.7.4, and JDK 21), `cdx` on Linux x86-64 (for example the [v0.2.0 release binary](../installation.md#install-from-the-v020-release), on your `PATH`), and the mutated copy of the vault example from [Tutorial 2: Catch a privacy leak](02-catch-a-privacy-leak.md). If you no longer have that copy, make it again from `examples/vault-starter-privacy` with `./mutate.sh`, as Tutorial 2 describes, and work inside it.
 
 By the end of this tutorial you will have read the exit code, found the failing assertion in the report, compared the observed and derived visibility views, previewed the step that created the leaked contract, and learned when `cdx explain` helps and when it does not.
 
@@ -13,9 +13,9 @@ The exit code tells you where to look first:
 | `1` | An assertion failed, or the normalized report differs from the `--golden` file. | The report's `assertions` list (step 2). |
 | `6` | Nothing failed, but at least one assertion was `inconclusive`. | The `reason` of the inconclusive assertion. |
 | `4` | Invalid input: the command line, the scenario file, or a path; or a `dpm build` that failed, for example because the Daml does not compile. | The message on standard error names the key and line, or shows the build output. |
-| `2` | Environment: dpm, the JDK, or the sandbox, a `dpm build` that could not start, or a missing Daml SDK. | The [installation guide](../installation.md). |
+| `2` | Environment: `dpm`, the JDK, or the sandbox, a `dpm build` that could not start, or a missing Daml SDK. | The [Installation guide](../installation.md). |
 
-Precedence is `10 > 2 > 4 > 5 > 1 > 3 > 6 > 0`, so a failed assertion (`1`) is reported ahead of an inconclusive result (`6`). See [`cdx test` exit codes and precedence](../cdx-test-exit-codes.md).
+Precedence is `10 > 2 > 4 > 5 > 1 > 3 > 6 > 0`, so a failed assertion (`1`) is reported ahead of an inconclusive result (`6`) (`10`, `5`, and `3` are explained in [`cdx test` exit codes and precedence](../cdx-test-exit-codes.md)).
 
 ## 2. Find the failing assertion in the report
 
@@ -38,7 +38,7 @@ cdx: test: 4 step(s): 4 pass, 0 fail, 0 inconclusive, 0 skipped
 exit 1
 ```
 
-Notice that the step lines do not help here: all four read `pass`, because an invariant belongs to no single step. A failed step assertion, such as a `visible` or `not_visible` check, does not always mark its own step `fail` either: in the broken copy from Tutorial 1, `create-proposal.expect.visible[Carol][Main:Proposal]` fails while the `create-proposal` step line still reads `pass`. Either way, the exit code and the report are what show the failure, and the report names the assertion.
+Notice that the step lines do not help here: all four read `pass`. Step lines reflect only each step's execution status and its two built-in runner assertions (`<id>.fails` and `<id>.observe`), not `expect.*` assertions or `invariants` (see [The step summary lines](../cdx-test-exit-codes.md#the-step-summary-lines)). That is why in the broken copy from Tutorial 1, `create-proposal.expect.visible[Carol][Main:Proposal]` fails while the `create-proposal` step line still reads `pass`. Either way, the exit code and the report are what show the failure, and the report names the assertion.
 
 Open `out/mutant.json` and look at the `assertions` list. Each entry has an `id`, an `outcome` (`pass`, `fail`, or `inconclusive`), a `reason` when it is not `pass`, and `evidence`. In this run, `invariants[1].never` has outcome `fail` and reason `OBSERVED-PRESENT`, and its evidence names the party (`Funder`), the template (`Main:BorrowPosition`), and the step (`stepId` `borrow`). `invariants[0].never` still passes.
 
@@ -48,7 +48,7 @@ These are the reason codes you will meet most often:
 |---|---|
 | `OBSERVED-PRESENT` | The party saw a template it must not see. |
 | `OBSERVED-ABSENT` | The party did not see a template it must see, and the ledger model agrees. |
-| `AUTHORIZERS-MISMATCH` | The root authorizer set differs from `exactly` or does not contain `includes`. |
+| `AUTHORIZERS-MISMATCH` | The parties that authorized the root action differ from the `exactly` list, or miss a party in the `includes` list. |
 | `CATEGORY-MISMATCH` | A step with `expect.fails` was rejected for another category, or committed. |
 | `CATEGORY-UNKNOWN` | A step with `expect.fails` was rejected with a ledger code that `cdx` does not map to a category. The result is inconclusive (exit `6`). |
 | `DERIVED-MISMATCH` | The party's read and the ledger model disagree. |
@@ -120,7 +120,7 @@ cells: 18 (15 visible, 3 not visible, 0 inconclusive)
 disagreements: none
 ```
 
-Look at the Funder column on `Main:BorrowPosition` at the `borrow` and `repay` steps. The funder is `visible` in the observed view and `witness` in the derived view. In the unmutated example, the same cells read `not visible` and `non-witness`. Both views agree that the funder sees the position, which is exactly what `invariants[1].never` forbids.
+Look at the Funder column on `Main:BorrowPosition` at the `borrow` and `repay` steps. The funder's cells read `visible` in the observed view and `witness` in the derived view. In the unmutated example, the same cells read `not visible` and `non-witness`. Both views agree that the funder sees the position, which is exactly what `invariants[1].never` forbids.
 
 A cell where the two views disagree is marked `*` and listed after the table (`CDX-W-DERIVED-MISMATCH`). Here, `disagreements: none` tells you the leak is real in both views, not an artifact of one of them.
 
@@ -136,7 +136,7 @@ So a leak can show in a matrix that exits `0`: the cell is decided, and it says 
 
 ## 4. Preview the step without committing it
 
-`cdx dry-run` shows what one step would do without submitting it. `cdx dry-run SCENARIO --step ID` builds the project, starts a fresh sandbox, runs the steps before `ID` for real on that sandbox, and prepares `ID` without submitting it. It prints the interpreted transaction tree, the parties whose authority the root action needs, and the cost estimation.
+`cdx dry-run` shows what one step would do without submitting it. `cdx dry-run SCENARIO --step ID` builds the project, starts a fresh sandbox, runs the steps before `ID` for real on that sandbox, and prepares `ID` without submitting it. It prints the interpreted transaction tree, the parties whose authority the root action needs, and a cost estimate.
 
 Preview the `borrow` step, which creates the `BorrowPosition`:
 
@@ -145,7 +145,7 @@ cdx dry-run scenarios/main.scenario.yaml --step borrow
 echo "exit $?"
 ```
 
-The preview exits `0`. In the mutated copy it prints the following (captured from a live run on 2026-12-21 with dpm 1.1.3 and Daml SDK 3.7.4; the package id, contract ids, prepared-transaction hash and cost-estimation timestamp differ between builds and runs):
+The preview exits `0`. In the mutated copy it prints the following (captured from a live run on 2026-12-21 with `dpm` 1.1.3 and Daml SDK 3.7.4; the package id, contract ids, prepared-transaction hash, and cost-estimate timestamp differ between builds and runs):
 
 ```text
 dry-run (scenario step borrow): interpretable
@@ -187,7 +187,7 @@ ledger end: 26 before, 26 after (unchanged)
 exit 0
 ```
 
-The funder among the stakeholders of the `BorrowPosition` create explains why the funder sees the position in the mutated copy.
+The funder is now a stakeholder of the `BorrowPosition` create, which is why it sees the position in the mutated copy.
 
 Keep these points in mind:
 
@@ -216,12 +216,10 @@ This prints the catalog entry for `CONTRACT_NOT_FOUND`, with its summary, likely
 
 In this tutorial the failure was planted, so the fix is to go back to the unmutated example. In your own model, change the signatories, observers, or choice (consuming or non-consuming) that made the party a witness, or change the assertion if it stated the wrong property. Then run `cdx test` again and check that the exit code is `0` and every assertion in the report is `pass`.
 
-## What a passing run does not prove
-
-A passing run is a regression test for the Daml model in the scenario you tested, not an audit. [What `cdx` does not claim](../what-cdx-does-not-claim.md) sets out the full scope.
+For what a passing run does and does not prove, see [What `cdx` does not claim](../what-cdx-does-not-claim.md).
 
 ## Where to go next
 
-- **Keep it caught:** [How to run `cdx` in CI](../how-to/run-in-ci.md)
+- **Catch it in CI:** [How to run `cdx` in CI](../how-to/run-in-ci.md)
 - **Test your own model:** [How to test Daml contract visibility before shipping](../how-to/test-daml-contract-visibility.md)
 - **Understand visibility:** [How `cdx` decides visibility](../concepts/how-cdx-decides-visibility.md)

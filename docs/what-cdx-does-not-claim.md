@@ -1,13 +1,12 @@
 # What cdx does not claim
 
 **Who this is for / You will need.** Anyone who reads a `cdx` result (a
-passing `cdx test` run, a `cdx matrix` table, a `cdx dry-run` answer or an
-MCP tool result) and wants to know what it does and does not prove.
-Reading this page needs nothing installed and contacts no ledger or
-network.
+passing `cdx test` run, a `cdx matrix` table, a `cdx dry-run` answer, or an
+MCP tool result) and wants to know what it does and does not prove. You
+need nothing installed to read this page.
 
-`cdx` is pre-alpha. The current release is `v0.2.0`, and nothing
-here is stable or supported yet. This page collects the limits that the other
+`cdx` is alpha. The current release is `v0.2.0`, and no part of `cdx` is
+stable or supported yet. This page collects the limits that the other
 pages state one by one, so that a result is not read as more than it is.
 
 ## The claims-scope sentence
@@ -24,7 +23,7 @@ Scope: ledger-model visibility for this scenario, party set, API query and read 
 ## What a passing run shows
 
 A passing run shows that, for **this scenario**, **this party set**,
-**this API query** and **this read interval**, the visibility and
+**this API query**, and **this read interval**, the visibility and
 authorizer assertions held on a fresh local sandbox running the pinned
 Daml SDK. It is a regression test for the Daml model.
 
@@ -35,39 +34,40 @@ Daml SDK. It is a regression test for the Daml model.
 - **It is not evidence about validators.** It says nothing about which
   validators host or see data.
 - **It is not evidence about synchronizer metadata.** Routing, message
-  sizes and timing are outside what it checks.
+  sizes, and timing are outside what it checks.
 - **It is not evidence about off-ledger leaks.** Backends, logs, PQS,
-  disclosure blobs and JWT scopes are outside what it checks.
+  disclosure blobs, and JWT scopes are outside what it checks.
 - **It is not evidence about production privacy.** It runs on a local
   sandbox, not on a production deployment, and a different scenario,
-  party set, query or read interval can give a different result.
+  party set, query, or read interval can give a different result.
 
 ## Limits of each command
 
 | Command | Limit |
 |---|---|
 | `cdx matrix` | An inconclusive cell is never shown as `not visible`. The scenario's `expect` blocks are not evaluated; use `cdx test` for them. See [cdx matrix reference](cdx-matrix.md). |
-| `cdx dry-run` | It prepares one command and never executes, submits or signs it. The prepared-transaction hash is reported, not verified ("decoded, hash not verified"). It talks only to its own local sandbox. See [cdx dry-run reference](cdx-dry-run.md). |
+| `cdx dry-run` | It prepares one command and never executes, submits, or signs it. The prepared-transaction hash is reported, not verified ("decoded, hash not verified"). It talks only to its own local sandbox. See [cdx dry-run reference](cdx-dry-run.md). |
 | `cdx explain` | It prints catalog text for the codes in its built-in catalog. An unknown code is reported as unknown, and remote lookup is not supported. See [cdx explain reference](cdx-explain.md). |
-| `cdx mcp` | It is read-only: no tool writes a file, runs a program or connects to a network. The kernel confinement applies on Linux/amd64; other Linux architectures refuse to start, and macOS and Windows run without that filter. See [MCP server confinement](mcp.md#confinement). |
+| `cdx mcp` | It is read-only: no tool writes a file, runs a program, or connects to a network. The kernel confinement applies on Linux x86-64 (`linux/amd64`); other Linux architectures refuse to start, and macOS and Windows run without that filter. See [MCP server confinement](mcp.md#confinement). |
 | `cdx new` | It writes files only and never runs `git` or any other program. It does not build or test the project it writes. See [cdx new reference](cdx-new.md). |
 
 ## Platforms
 
 Only Linux runs `cdx test`: the sandbox lifecycle is implemented for
 Linux only, and on any other operating system it refuses to start a
-sandbox. CI builds and tests on linux/amd64 only. The release dry-run
-builds linux/amd64 and darwin/arm64 archives; the darwin/arm64 binary is
+sandbox. CI builds and tests on `linux/amd64` only. The release dry-run
+builds `linux/amd64` and `darwin/arm64` archives; the `darwin/arm64` binary is
 built and checked, not run, in CI. See [Distribution and the module path](distribution.md).
 
 ## Releases and stability
 
-Nothing is published, tagged or uploaded by this repository's release
-dry-run, which writes local archives only. The current release is `v0.2.0` on GitHub, and interfaces may still change without notice. See
+The release dry-run script publishes nothing; it only writes local
+archives. Releases are published separately on GitHub, and the current
+one is `v0.2.0`. Interfaces may still change without notice. See
 [Distribution and the module path](distribution.md).
 
 ## Related
 
 - [Quickstart](quickstart.md): run `cdx test` and compare with the golden
-- [CLI reference](reference/cli.md): every command, flag and exit code
+- [CLI reference](reference/cli.md): every command, flag, and exit code
 - [canton-dx overview](../README.md): project status and documentation index
