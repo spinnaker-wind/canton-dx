@@ -340,7 +340,7 @@ func renderCLI(m *cliModel) string {
 	b.WriteString("# cdx command-line reference\n\n")
 	b.WriteString("<!-- Generated file. Do not edit by hand. See the note below. -->\n\n")
 	b.WriteString("**Who this is for / You will need.** Anyone who runs `cdx` and wants one\n")
-	b.WriteString("page that lists every command, its usage, its flags and the exit codes.\n")
+	b.WriteString("page that lists every command, its usage, its flags, and the exit codes.\n")
 	b.WriteString("You need a `cdx` build. Reading this page does not contact a ledger or a\n")
 	b.WriteString("network.\n\n")
 	// Maintainer regeneration instructions live in the file comment above, not in user-facing text.
@@ -419,11 +419,6 @@ func renderCLI(m *cliModel) string {
 			writeVerbatim(&b, h.after)
 			b.WriteString("\n")
 		}
-		b.WriteString("### Help text\n\n")
-		b.WriteString("The output of `cdx help " + n + "`, verbatim:\n\n")
-		raw := strings.Split(strings.TrimSuffix(h.raw, "\n"), "\n")
-		writeVerbatim(&b, raw)
-		b.WriteString("\n")
 	}
 
 	b.WriteString("## Scope\n\n" + m.scope + "\n")

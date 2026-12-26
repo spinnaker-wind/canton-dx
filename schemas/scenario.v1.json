@@ -30,7 +30,7 @@
         "type": "string",
         "minLength": 1
       },
-      "description": "Relative paths to compiled Daml archives, starting at the Daml project directory. dars: auto is not supported yet."
+      "description": "Relative paths to compiled Daml archives, starting at the Daml project directory."
     },
     "parties": {
       "type": "array",

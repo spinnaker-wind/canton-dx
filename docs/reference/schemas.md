@@ -3,10 +3,9 @@
 <!-- Generated file. Do not edit by hand. See the note below. -->
 
 **Who this is for / You will need.** Anyone who writes or edits a cdx
-scenario file, a `cdx test` report or an MCP policy file and wants one
+scenario file, a `cdx test` report, or an MCP policy file and wants one
 page that lists the JSON Schemas under `schemas/` with every property,
-its type and its constraints. You need nothing but a text editor.
-Reading this page does not contact a ledger or a network.
+its type, and its constraints. You need nothing installed to read this page.
 
 Each schema's `$id` is a URI identifier, not a hosted web page.
 
@@ -34,7 +33,7 @@ Each schema's description names them.
 | Additional properties | false |
 | Required properties | `version` |
 
-A policy file for cdx mcp --policy FILE, format version 1. It can only narrow the built-in default policy: remove tools, lower limits or restrict reads to sub-directories of the workspace. The strict loader in internal/mcppolicy is the authority; this schema lets an editor check the same shape. The loader also enforces rules that JSON Schema cannot express, and a file that passes this schema can still be refused: duplicate keys, a second JSON document, a repeated tool or root, and a file that is missing, not a regular file, a symbolic link, a FIFO, hard-linked or larger than 64 KiB are refused. See docs/mcp.md.
+A policy file for cdx mcp --policy FILE, format version 1. It can only narrow the built-in default policy: remove tools, lower limits or restrict reads to sub-directories of the workspace. The strict loader in internal/mcppolicy is the authority; this schema lets an editor check the same shape. The loader also enforces rules that JSON Schema cannot express, and a file that passes this schema can still be refused, for example for duplicate keys, a second JSON document, a repeated tool or root, or a file that is missing, not a regular file, a symbolic link, a FIFO, hard-linked, or larger than 64 KiB. See [cdx mcp](../mcp.md).
 
 ### policy.v1.json: top-level properties
 
@@ -70,40 +69,44 @@ Lower limits. Each value must be an integer that is not above the built-in defau
 | Additional properties | false |
 | Required properties | `schema`, `sensitivity`, `meta`, `parties`, `steps`, `assertions` |
 
-Full cdx report: run metadata, the party table, each step's outcome with its derived and observed visibility, and each assertion's outcome. The normalized view used for goldens is the same document with volatile fields omitted (meta.timestamps, durations, tool versions, costEstimation) and with contract IDs, party IDs, update IDs and offsets replaced by symbolic names. Those values differ on every run, so replacing them lets two equivalent runs compare byte for byte.
+Full cdx report: run metadata, the party table, each step's outcome with its derived and observed visibility, and each assertion's outcome. The normalized view used for goldens is the same document with volatile fields omitted (meta.timestamps, durations, tool versions, costEstimation) and with contract IDs, party IDs, update IDs, and offsets replaced by symbolic names. Those values differ on every run, so replacing them lets two equivalent runs compare byte for byte.
 
 ### report.v1.json: top-level properties
 
 | Property | Required | Type | Constraints | Description |
 |---|---|---|---|---|
-| `schema` | yes | const | const: `"cdx.report.v1"` | - |
-| `sensitivity` | yes | const | const: `"cross-party"` | - |
-| `teardown` | no | string | enum: `"LOOPBACK-VIOLATION"` | Run-level reason code, present only when the sandbox did not stop cleanly after the run (the report is still written, and cdx test exits 2). Left out when teardown succeeded. A fixed code, never free text. LOOPBACK-VIOLATION: the loopback-only check made immediately before the sandbox was stopped found a socket that was not bound to loopback. Kept in the normalized view. A new code requires updating the schema contract first. |
-| `meta` | yes | object | additionalProperties: false | - |
-| `parties` | yes | object | additionalProperties: string | Symbolic party name to ledger hint. |
-| `steps` | yes | array | items: object (additionalProperties: false) | - |
-| `assertions` | yes | array | items: object (additionalProperties: false) | - |
+| `schema` | yes | const | const: `"cdx.report.v1"` | Report schema identifier; always cdx.report.v1. |
+| `sensitivity` | yes | const | const: `"cross-party"` | Report sensitivity label; always cross-party because the report combines views from multiple parties. |
+| `teardown` | no | string | enum: `"LOOPBACK-VIOLATION"` | Run-level reason code, present only when the sandbox did not stop cleanly after the run (the report is still written, and cdx test exits 2). Left out when teardown succeeded. A fixed code, never free text. LOOPBACK-VIOLATION: the loopback-only check made immediately before the sandbox was stopped found a socket that was not bound to loopback. Kept in the normalized view. |
+| `meta` | yes | object | additionalProperties: false | Run metadata: backend, evidence tier, evidence class, read window, claims scope, and optional tool versions and timestamps. |
+| `parties` | yes | object | additionalProperties: string | Maps each symbolic party name to a short hint of its ledger ID. |
+| `steps` | yes | array | items: object (additionalProperties: false) | Ordered execution records for every scenario step. |
+| `assertions` | yes | array | items: object (additionalProperties: false) | Evaluated outcomes for all step expect assertions and scenario invariants. |
 
 ### report.v1.json: properties of `meta`
+
+Run metadata: backend, evidence tier, evidence class, read window, claims scope, and optional tool versions and timestamps.
 
 | Property | Required | Type | Constraints | Description |
 |---|---|---|---|---|
 | `cdx` | no | string | - | Tool version. Omitted from the normalized view. |
 | `sdk` | no | string | - | SDK version. Omitted from the normalized view. |
 | `dpm` | no | string | - | dpm version. Omitted from the normalized view. |
-| `backend` | yes | string | - | - |
-| `tier` | yes | string | enum: `"T1"`, `"T2"`, `"T3"` | - |
-| `evidenceClass` | yes | string | - | - |
-| `readInterval` | no | object | additionalProperties: false | - |
-| `claimsScope` | yes | string | - | - |
+| `backend` | yes | string | - | Execution backend that produced the report, such as sandbox. |
+| `tier` | yes | string | enum: `"T1"`, `"T2"`, `"T3"` | Evidence tier: T1 (prepared transaction / dry-run, no commit), T2 (live local sandbox observed evidence; used by cdx test), or T3 (reserved for multi-participant topology). |
+| `evidenceClass` | yes | string | - | Kind of visibility evidence in the report, such as observed, derived, or observed+derived. |
+| `readInterval` | no | object | additionalProperties: false | Ledger offset window (before, after] queried for per-party observations. |
+| `claimsScope` | yes | string | - | Fixed scope statement describing what a passing report does and does not prove. |
 | `timestamps` | no | object | additionalProperties: false | UTC timestamps. Omitted from the normalized view. |
 
 ### report.v1.json: properties of `meta` / `readInterval`
 
+Ledger offset window (before, after] queried for per-party observations.
+
 | Property | Required | Type | Constraints | Description |
 |---|---|---|---|---|
-| `before` | no | string | - | - |
-| `after` | no | string | - | - |
+| `before` | no | string | - | Ledger offset recorded immediately before the scenario ran. |
+| `after` | no | string | - | Ledger offset recorded immediately after the scenario ran. |
 
 ### report.v1.json: properties of `meta` / `timestamps`
 
@@ -111,66 +114,74 @@ UTC timestamps. Omitted from the normalized view.
 
 | Property | Required | Type | Constraints | Description |
 |---|---|---|---|---|
-| `started` | no | string | - | - |
-| `ended` | no | string | - | - |
+| `started` | no | string | - | RFC 3339 UTC timestamp when the run started. |
+| `ended` | no | string | - | RFC 3339 UTC timestamp when the run finished. |
 
 ### report.v1.json: properties of `steps` items
 
 | Property | Required | Type | Constraints | Description |
 |---|---|---|---|---|
-| `id` | yes | string | - | - |
-| `status` | yes | string | - | - |
-| `updateId` | no | string | - | - |
-| `normalizedTree` | no | any | - | - |
-| `derived` | no | object | additionalProperties: false | - |
-| `observed` | no | object | additionalProperties: false | - |
-| `diff` | no | object | additionalProperties: false | - |
-| `costEstimation` | no | - | - | Omitted from the normalized view. |
-| `duration` | no | string | - | Omitted from the normalized view. |
+| `id` | yes | string | - | Step identifier from the scenario file. |
+| `status` | yes | string | - | Step outcome status, such as ok or failed. |
+| `updateId` | no | string | - | Ledger update identifier produced by the step, when committed. |
+| `normalizedTree` | no | - | - | Normalized transaction tree for the step, when captured. |
+| `derived` | no | object | additionalProperties: false | Visibility derived from the transaction tree according to Daml ledger-model rules. |
+| `observed` | no | object | additionalProperties: false | Visibility observed directly from per-party Ledger API queries. |
+| `diff` | no | object | additionalProperties: false | Contracts created and archived by the step. |
+| `costEstimation` | no | - | - | Participant cost estimate for the step, when available. Omitted from the normalized view. |
+| `duration` | no | string | - | Wall-clock duration of the step. Omitted from the normalized view. |
 
 ### report.v1.json: properties of `steps` items / `derived`
 
+Visibility derived from the transaction tree according to Daml ledger-model rules.
+
 | Property | Required | Type | Constraints | Description |
 |---|---|---|---|---|
-| `informees` | no | array | items: string | - |
-| `witnesses` | no | array | items: string | - |
+| `informees` | no | array | items: string | Parties derived as informees of the step. |
+| `witnesses` | no | array | items: string | Parties derived as witnesses of the step. |
 
 ### report.v1.json: properties of `steps` items / `observed`
 
+Visibility observed directly from per-party Ledger API queries.
+
 | Property | Required | Type | Constraints | Description |
 |---|---|---|---|---|
-| `byParty` | no | object | additionalProperties: object | - |
+| `byParty` | no | object | additionalProperties: object | Map from party identifier to that party's observed events and offset. |
 
 ### report.v1.json: properties of `steps` items / `observed` / `byParty` additionalProperties
 
 | Property | Required | Type | Constraints | Description |
 |---|---|---|---|---|
-| `events` | no | array | - | - |
-| `offset` | no | string | - | - |
+| `events` | no | array | - | Ledger events visible to this party for the step. |
+| `offset` | no | string | - | Ledger offset at which the party's view was read. |
 
 ### report.v1.json: properties of `steps` items / `diff`
 
+Contracts created and archived by the step.
+
 | Property | Required | Type | Constraints | Description |
 |---|---|---|---|---|
-| `created` | no | array | items: $ref `#/$defs/contractRef` | - |
-| `archived` | no | array | items: $ref `#/$defs/contractRef` | - |
+| `created` | no | array | items: $ref `#/$defs/contractRef` | Contracts created by the step. |
+| `archived` | no | array | items: $ref `#/$defs/contractRef` | Contracts archived by the step. |
 
 ### report.v1.json: properties of `assertions` items
 
 | Property | Required | Type | Constraints | Description |
 |---|---|---|---|---|
-| `id` | yes | string | - | - |
-| `outcome` | yes | string | enum: `"pass"`, `"fail"`, `"inconclusive"` | - |
-| `evidence` | no | any | - | - |
-| `reason` | no | string | - | - |
-| `location` | no | string | - | - |
+| `id` | yes | string | - | Stable assertion identifier naming the step or invariant and target. |
+| `outcome` | yes | string | enum: `"pass"`, `"fail"`, `"inconclusive"` | Evaluation outcome: pass, fail, or inconclusive. |
+| `evidence` | no | - | - | Structured details supporting the assertion outcome, such as observed and derived party lists. |
+| `reason` | no | string | - | Short reason code or explanation when an assertion fails or is inconclusive. |
+| `location` | no | string | - | Source location of the assertion in the scenario file, when available. |
 
 ### report.v1.json: properties of definition `contractRef`
 
+Reference to a contract created or archived in a step diff.
+
 | Property | Required | Type | Constraints | Description |
 |---|---|---|---|---|
-| `contractId` | no | string | - | - |
-| `template` | no | string | - | - |
+| `contractId` | no | string | - | Contract identifier (or symbolic placeholder in the normalized view). |
+| `template` | no | string | - | Template identifier of the contract. |
 
 ## schemas/scenario.v1.json
 
@@ -184,7 +195,7 @@ UTC timestamps. Omitted from the normalized view.
 | Additional properties | false |
 | Required properties | `version`, `dars`, `parties`, `steps` |
 
-A cdx scenario file (*.scenario.yaml), format version 1. The strict YAML loader in internal/scenario is the authority; this schema lets an editor check the same shape while the file is written. The loader also enforces rules that JSON Schema cannot express, and a file that passes this schema can still be refused: every party named in actAs, expect or invariants must be declared in parties; a selector must name an earlier step; DAR paths must stay inside the workspace; YAML anchors, aliases, merge keys, explicit tags and repeated keys are refused. See docs/scenario-format.md.
+A cdx scenario file (*.scenario.yaml), format version 1. The strict YAML loader in internal/scenario is the authority; this schema lets an editor check the same shape while the file is written. The loader also enforces rules that JSON Schema cannot express, and a file that passes this schema can still be refused: every party named in actAs, expect or invariants must be declared in parties; a selector must name an earlier step; DAR paths must stay inside the workspace; YAML anchors, aliases, merge keys, explicit tags and repeated keys are refused. See [Scenario file format](../scenario-format.md).
 
 ### scenario.v1.json: top-level properties
 
@@ -192,7 +203,7 @@ A cdx scenario file (*.scenario.yaml), format version 1. The strict YAML loader 
 |---|---|---|---|---|
 | `version` | yes | enum | enum: `1`, `"1"` | The format version: the number 1 or the string "1". |
 | `name` | no | string | - | A title for the scenario. |
-| `dars` | yes | array | minItems: 1; items: string (minLength: 1) | Relative paths to compiled Daml archives, starting at the Daml project directory. dars: auto is not supported yet. |
+| `dars` | yes | array | minItems: 1; items: string (minLength: 1) | Relative paths to compiled Daml archives, starting at the Daml project directory. |
 | `parties` | yes | array | minItems: 1; uniqueItems: true; items: $ref `#/$defs/partyName` | The party names the scenario uses. |
 | `steps` | yes | array | minItems: 1; items: $ref `#/$defs/step` | - |
 | `invariants` | no | array | minItems: 1; items: $ref `#/$defs/invariant` | Rules that hold over all steps. Read and checked by the loader, and evaluated by cdx test. |

@@ -58,7 +58,7 @@ const dryRunHelp = `usage: cdx dry-run SCENARIO --step ID [--expect-success] [--
 Prepare one Daml command on a throw-away local sandbox and show what the
 ledger would do, without committing it: the interpreted transaction tree,
 the parties whose authority the root action needs, and the participant's
-cost estimation. Nothing is executed or submitted. The ledger end is read
+cost estimate. Nothing is executed or submitted. The ledger end is read
 before and after the prepare call and must not change.
 
 Scenario form: the steps before --step ID run for real on the throw-away

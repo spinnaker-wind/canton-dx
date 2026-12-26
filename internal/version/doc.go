@@ -6,7 +6,7 @@
 //
 // # Role in the architecture
 //
-// `cdx version` is the pre-alpha CLI's main command. Operators and
+// `cdx version` is the alpha CLI's main command. Operators and
 // CI use it to confirm which canton-dx build they are running and
 // which Daml SDK and DPM versions that build was developed against.
 // The pins live here as PinnedSDK and PinnedDPM and must match

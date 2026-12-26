@@ -590,10 +590,9 @@ func renderSchemas(files []schemaFile) string {
 	b.WriteString("# cdx JSON Schema reference\n\n")
 	b.WriteString("<!-- Generated file. Do not edit by hand. See the note below. -->\n\n")
 	b.WriteString("**Who this is for / You will need.** Anyone who writes or edits a cdx\n")
-	b.WriteString("scenario file, a `cdx test` report or an MCP policy file and wants one\n")
+	b.WriteString("scenario file, a `cdx test` report, or an MCP policy file and wants one\n")
 	b.WriteString("page that lists the JSON Schemas under `schemas/` with every property,\n")
-	b.WriteString("its type and its constraints. You need nothing but a text editor.\n")
-	b.WriteString("Reading this page does not contact a ledger or a network.\n\n")
+	b.WriteString("its type, and its constraints. You need nothing installed to read this page.\n\n")
 	b.WriteString("Each schema's `$id` is a URI identifier, not a hosted web page.\n\n")
 	b.WriteString("The strict loaders in the Go code stay the authority: a file that passes\n")
 	b.WriteString("its schema can still be refused by rules that JSON Schema cannot express.\n")
@@ -625,6 +624,8 @@ func renderSchemas(files []schemaFile) string {
 		fmt.Fprintf(&b, "| Additional properties | %s |\n", ap)
 		fmt.Fprintf(&b, "| Required properties | %s |\n\n", codeList(d.get("required").strings()))
 		if desc := mdText(d.get("description").text()); desc != "" {
+			desc = strings.ReplaceAll(desc, "See docs/mcp.md.", "See [cdx mcp](../mcp.md).")
+			desc = strings.ReplaceAll(desc, "See docs/scenario-format.md.", "See [Scenario file format](../scenario-format.md).")
 			b.WriteString(desc + "\n\n")
 		}
 

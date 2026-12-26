@@ -1,7 +1,7 @@
 // Copyright 2026 The canton-dx Authors
 // SPDX-License-Identifier: Apache-2.0
 
-// Command cdx is the canton-dx developer toolkit CLI (pre-alpha).
+// Command cdx is the canton-dx developer toolkit CLI (alpha).
 //
 // # Role in the architecture
 //

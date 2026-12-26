@@ -95,8 +95,8 @@ import (
 // with it.
 const mcpHelp = `usage: cdx mcp --workspace DIR [--policy FILE]
 
-Serve a read-only Model Context Protocol (MCP) server on standard input and
-standard output, so that an AI agent (an MCP client) can ask cdx for help. You
+Start a read-only Model Context Protocol (MCP) server on standard input and
+output, so that an AI agent (an MCP client) can ask cdx for help. You
 do not run this command in a terminal: an MCP client starts it and talks to it.
 
 The server offers five tools and nothing else:
@@ -121,7 +121,7 @@ Flags:
   -h, --help        show this help
 
 The environment variable MCPGODEBUG must not be set: cdx mcp refuses to start
-with it (exit 4), because it can change the behaviour of the MCP library.
+with it (exit 4), because it can change the behavior of the MCP library.
 
 Standard error carries only fixed lines that start with "cdx mcp: " and never
 a path or your input. Standard output carries only the protocol.

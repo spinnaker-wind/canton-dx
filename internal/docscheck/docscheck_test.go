@@ -230,7 +230,7 @@ commands:
   new       create a new Daml project from a template (--template basic|multi-party)
   explain   explain a Canton or Daml ledger error from the built-in catalog
   dry-run   prepare one command on a fresh local sandbox, without committing it (--step ID)
-  mcp       serve a read-only MCP server for AI agents on stdin and stdout (--workspace DIR)
+  mcp       start a read-only MCP server for AI agents on standard input and output (--workspace DIR)
 
 exit codes:
   0   ok

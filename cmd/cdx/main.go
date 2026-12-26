@@ -440,7 +440,7 @@ func usageText() string {
 	// text accumulates the usage text. A bytes.Buffer never returns a
 	// write error, so the WriteTable result below is safe to ignore.
 	var text bytes.Buffer
-	text.WriteString("usage: cdx <command> [flags]\n\ncommands:\n  version   print cdx version and toolchain pins (--format text|json)\n  test      run a scenario file against a fresh local sandbox (--report PATH)\n  matrix    print a scenario's visibility matrix, party x step x template (--derived)\n  new       create a new Daml project from a template (--template basic|multi-party)\n  explain   explain a Canton or Daml ledger error from the built-in catalog\n  dry-run   prepare one command on a fresh local sandbox, without committing it (--step ID)\n  mcp       serve a read-only MCP server for AI agents on stdin and stdout (--workspace DIR)\n\n")
+	text.WriteString("usage: cdx <command> [flags]\n\ncommands:\n  version   print cdx version and toolchain pins (--format text|json)\n  test      run a scenario file against a fresh local sandbox (--report PATH)\n  matrix    print a scenario's visibility matrix, party x step x template (--derived)\n  new       create a new Daml project from a template (--template basic|multi-party)\n  explain   explain a Canton or Daml ledger error from the built-in catalog\n  dry-run   prepare one command on a fresh local sandbox, without committing it (--step ID)\n  mcp       start a read-only MCP server for AI agents on standard input and output (--workspace DIR)\n\n")
 	_ = exitcode.WriteTable(&text)
 	text.WriteString("\nRun \"cdx help <command>\" or \"cdx <command> --help\" for help on one command.\n")
 	text.WriteString("\n" + claims.Scope + "\n")

@@ -15,8 +15,7 @@ remediation:
   1. Read the error text: it names the node, the authorizers the model
      requires and the parties that were given.
   2. Add the missing parties to actAs, or change the model so the step does
-     not need their authority, for example by using a propose and accept
-     pattern.
+     not need their authority, for example by using a propose-accept pattern.
   3. Re-run the step with exactly the parties the model requires.
 
 docs: https://docs.canton.network/appdev/troubleshooting-guide/error-code-reference

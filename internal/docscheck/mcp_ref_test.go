@@ -303,11 +303,11 @@ func hintText(a *ojson, key string) string {
 // renderMCPTools renders the whole page.
 func renderMCPTools(tools []mcpTool) string {
 	var b strings.Builder
-	b.WriteString("# cdx MCP tool reference\n\n")
+	b.WriteString("# MCP tools reference\n\n")
 	b.WriteString("<!-- Generated file. Do not edit by hand. See the note below. -->\n\n")
 	b.WriteString("**Who this is for / You will need.** Anyone who connects an MCP client\n")
 	b.WriteString("or an AI agent to `cdx mcp` and wants one page that lists every tool the\n")
-	b.WriteString("server offers, its annotations and its input arguments. You need a `cdx`\n")
+	b.WriteString("server offers, its annotations, and its input arguments. You need a `cdx`\n")
 	b.WriteString("build. Reading this page does not contact a ledger or a network.\n\n")
 	// Independent security review #399 LOW-1 (fixed in M5-S4): the page used to say it came
 	// from "the cdx binary built from this tree" and that "cdx mcp" was
@@ -318,7 +318,7 @@ func renderMCPTools(tools []mcpTool) string {
 	// Maintainer regeneration instructions live in the file comment above, not in user-facing text.
 	b.WriteString("A policy file (`cdx mcp --policy FILE`) can only narrow this list; see\n")
 	b.WriteString("[MCP server reference](../mcp.md) for the policy file, the results of each tool, the\n")
-	b.WriteString("tool error codes and the security model.\n\n")
+	b.WriteString("tool error codes, and the security model.\n\n")
 
 	fmt.Fprintf(&b, "## Tools\n\nThe server lists %d tools.\n\n", len(tools))
 	b.WriteString("| Tool | Title | Read-only | Description |\n|---|---|---|---|\n")
@@ -335,7 +335,11 @@ func renderMCPTools(tools []mcpTool) string {
 		fmt.Fprintf(&b, "| Title | %s |\n", mdText(d.get("title").text()))
 		ann := d.get("annotations")
 		if ann != nil && ann.kind == 'o' {
+			titleText := d.get("title").text()
 			for _, k := range ann.keys {
+				if k == "title" && ann.obj[k].text() == titleText {
+					continue
+				}
 				fmt.Fprintf(&b, "| Annotation `%s` | %s |\n", k, mdText(ann.obj[k].text()))
 			}
 		} else {
@@ -571,7 +575,7 @@ func TestMCPToolsReferencePlantedTwins(t *testing.T) {
 		},
 		{
 			name: "one word edited in the committed page",
-			page: func(t *testing.T) string { return editPage(t, "# cdx MCP tool reference", "# cdx MCP tools reference") },
+			page: func(t *testing.T) string { return editPage(t, "# MCP tools reference", "# cdx MCP tool reference") },
 			want: []string{"differs from the generated reference"},
 		},
 		{

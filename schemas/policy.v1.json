@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/spinnaker-wind/canton-dx/schemas/policy.v1.json",
   "title": "cdx mcp policy file v1",
-  "description": "A policy file for cdx mcp --policy FILE, format version 1. It can only narrow the built-in default policy: remove tools, lower limits or restrict reads to sub-directories of the workspace. The strict loader in internal/mcppolicy is the authority; this schema lets an editor check the same shape. The loader also enforces rules that JSON Schema cannot express, and a file that passes this schema can still be refused: duplicate keys, a second JSON document, a repeated tool or root, and a file that is missing, not a regular file, a symbolic link, a FIFO, hard-linked or larger than 64 KiB are refused. See docs/mcp.md.",
+  "description": "A policy file for cdx mcp --policy FILE, format version 1. It can only narrow the built-in default policy: remove tools, lower limits or restrict reads to sub-directories of the workspace. The strict loader in internal/mcppolicy is the authority; this schema lets an editor check the same shape. The loader also enforces rules that JSON Schema cannot express, and a file that passes this schema can still be refused, for example for duplicate keys, a second JSON document, a repeated tool or root, or a file that is missing, not a regular file, a symbolic link, a FIFO, hard-linked, or larger than 64 KiB. See docs/mcp.md.",
   "type": "object",
   "additionalProperties": false,
   "required": [

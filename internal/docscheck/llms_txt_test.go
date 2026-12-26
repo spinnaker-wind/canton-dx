@@ -95,7 +95,7 @@ var llmsRootNotes = map[string]string{
 	"README.md":                             "Homepage: overview of canton-dx, Quickstart and Install entry points, the two-minute tour, a before-and-after leak-catch example, and links to tutorials, how-to guides, reference pages, and the glossary.",
 	"CONTRIBUTING.md":                       "How to contribute, including the Developer Certificate of Origin sign-off.",
 	"SECURITY.md":                           "How to report a security vulnerability privately.",
-	"CHANGELOG.md":                          "Notable changes across releases. Install from the v0.2.0 release.",
+	"CHANGELOG.md":                          "Notable changes in each release.",
 	"corpus/README.md":                      "Conformance corpus: nine Daml privacy scenarios covering observers, nested creates, fetches, divulgence, multi-actAs, propose-accept, mutation leaks, and observer rights.",
 	"corpus/c01-create-observers/README.md": "Signatory and contract observer see a created contract; an outsider does not.",
 	"corpus/c02-choice-observers/README.md": "A contract observer is not informed of a non-consuming exercise, only of a consuming archival.",
@@ -162,26 +162,58 @@ func llmsPages(root string) ([]llmsSection, error) {
 		return nil, err
 	}
 	sort.Strings(all)
-	secs := []llmsSection{{title: "Start here"}, {title: "Guides"}, {title: "How-to guides"}, {title: "Reference"}, {title: "Examples and corpus"}, {title: "Project"}}
+	secs := []llmsSection{
+		{title: "Start here"},
+		{title: "Tutorials"},
+		{title: "How-to guides"},
+		{title: "Concepts"},
+		{title: "Reference"},
+		{title: "Examples and corpus"},
+		{title: "Project and contributing"},
+	}
+	startHere := map[string]int{
+		"README.md":            0,
+		"docs/tour.md":         1,
+		"docs/about.md":        2,
+		"docs/installation.md": 3,
+		"docs/quickstart.md":   4,
+	}
+	concepts := map[string]bool{
+		"docs/what-cdx-does-not-claim.md": true,
+		"docs/dpm-trace-interop.md":       true,
+	}
+	projectDocs := map[string]bool{
+		"docs/README.md":                  true,
+		"docs/distribution.md":            true,
+		"docs/how-to/corpus-cases.md":     true,
+		"docs/how-to/release-workflow.md": true,
+		"docs/ci-process-hardening.md":    true,
+		"docs/error-catalog.md":           true,
+		"docs/upstream-watch.md":          true,
+	}
 	var other []string
 	for _, rel := range all {
 		switch {
-		case rel == "README.md" || rel == "docs/installation.md" || rel == "docs/quickstart.md" || rel == "docs/README.md" || rel == "docs/what-cdx-does-not-claim.md":
+		case func() bool { _, ok := startHere[rel]; return ok }():
 			secs[0].pages = append(secs[0].pages, rel)
-		case strings.HasPrefix(rel, "docs/how-to/"):
+		case strings.HasPrefix(rel, "docs/tutorials/"):
+			secs[1].pages = append(secs[1].pages, rel)
+		case projectDocs[rel]:
+			secs[6].pages = append(secs[6].pages, rel)
+		case strings.HasPrefix(rel, "docs/how-to/") || rel == "docs/cookbook.md":
 			secs[2].pages = append(secs[2].pages, rel)
-		case strings.HasPrefix(rel, "docs/reference/"):
+		case strings.HasPrefix(rel, "docs/concepts/") || concepts[rel]:
 			secs[3].pages = append(secs[3].pages, rel)
 		case strings.HasPrefix(rel, "examples/") || strings.HasPrefix(rel, "corpus/"):
-			secs[4].pages = append(secs[4].pages, rel)
+			secs[5].pages = append(secs[5].pages, rel)
 		case !strings.Contains(rel, "/"):
 			if _, ok := llmsRootNotes[rel]; ok {
-				secs[5].pages = append(secs[5].pages, rel)
+				secs[6].pages = append(secs[6].pages, rel)
 			} else {
 				other = append(other, rel)
 			}
 		case strings.HasPrefix(rel, "docs/"):
-			secs[1].pages = append(secs[1].pages, rel)
+			secs[4].pages = append(secs[4].pages, rel)
 		default:
 			other = append(other, rel)
 		}
@@ -190,8 +222,7 @@ func llmsPages(root string) ([]llmsSection, error) {
 		return nil, fmt.Errorf("llms.txt generator: no section for %q; add a section or a llmsSkip entry", other)
 	}
 	// Start here keeps its reading order, not alphabetical order.
-	order := map[string]int{"README.md": 0, "docs/installation.md": 1, "docs/quickstart.md": 2, "docs/README.md": 3, "docs/what-cdx-does-not-claim.md": 4}
-	sort.SliceStable(secs[0].pages, func(i, j int) bool { return order[secs[0].pages[i]] < order[secs[0].pages[j]] })
+	sort.SliceStable(secs[0].pages, func(i, j int) bool { return startHere[secs[0].pages[i]] < startHere[secs[0].pages[j]] })
 	return secs, nil
 }
 
@@ -240,8 +271,8 @@ func generateLLMSTxt(root string) (string, error) {
 	var b strings.Builder
 	b.WriteString("# canton-dx\n\n")
 	b.WriteString("<!-- Generated file. Do not edit by hand. -->\n\n")
-	b.WriteString("> cdx is a developer toolkit command-line interface for Daml and Canton projects.\n")
-	b.WriteString("> It is pre-alpha: nothing is stable or supported yet. The current release is v0.2.0.\n\n")
+	b.WriteString("> cdx is a local privacy test runner for Daml and Canton.\n")
+	b.WriteString("> It is alpha: the CLI, scenario format, and report schema may still change before v1.0.0. The current release is v0.2.0.\n\n")
 	b.WriteString("Links are absolute URLs of the documentation site, " + llmsSiteBase + ",\n")
 	b.WriteString("so they work from this file in the repository and from the copy published at\n")
 	b.WriteString(llmsSiteBase + "llms.txt. To install cdx, see " + llmsSiteURL("docs/installation.md") + ".\n")
@@ -395,7 +426,7 @@ func TestLLMSTxtPlantedTwins(t *testing.T) {
 		want  string // "" means the case is a positive control and must pass
 	}{
 		{"committed llms.txt edited by hand", func(t *testing.T, dir string) {
-			llmsEditFile(t, dir, llmsRel, replace("## Guides", "## Guide"))
+			llmsEditFile(t, dir, llmsRel, replace("## Tutorials", "## Tutorial"))
 		}, "differs from the generated file"},
 		{"trailing space added to one line of llms.txt", func(t *testing.T, dir string) {
 			llmsEditFile(t, dir, llmsRel, replace("## Start here\n", "## Start here \n"))

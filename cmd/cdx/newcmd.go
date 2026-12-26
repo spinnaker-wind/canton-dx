@@ -49,7 +49,7 @@ hyphens, starting with a letter, and every part after a hyphen starting
 with a letter (for example "my-project"). It is also the Daml package
 name. cdx new never writes into anything that already exists: if NAME
 exists as a file, a directory (even an empty one) or a symbolic link, it
-exits 4 and changes nothing. If writing fails part way, everything this
+exits 4 and changes nothing. If writing fails partway, everything this
 run created is removed again.
 
 cdx new runs no other program and never runs git.

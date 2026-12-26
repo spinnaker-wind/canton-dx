@@ -113,7 +113,7 @@ func inputSchemas() map[string]schema {
 				"minLength": 1, "maxLength": mcptools.MaxPathInput, "pattern": mcptools.ScenarioPathPattern}),
 		}, "path"),
 		mcptools.ToolInspectStep: objS(schema{
-			"report": strS("Path of a report file inside the workspace, written by a human with cdx test --report PATH.", schema{
+			"report": strS("Path of a report file inside the workspace, written by running cdx test --report PATH.", schema{
 				"minLength": 1, "maxLength": mcptools.MaxPathInput, "pattern": mcptools.ReportPathPattern}),
 			"stepId": strS("Optional. A step id: selects the step level.", schema{
 				"minLength": 1, "maxLength": mcptools.MaxStepIDInput, "pattern": mcptools.StepIDPattern}),

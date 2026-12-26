@@ -4,11 +4,10 @@
 
 **Who this is for / You will need.** Anyone who reads a Canton or Daml
 ledger error and wants every entry of the error catalog built into
-`cdx`, with all of its fields, on one page. You need nothing but a text
-editor. Reading this page does not contact a ledger or a network.
+`cdx`, with all of its fields, on one page. You need nothing installed to read this page.
 
 See [Contributor error catalog notes](../error-catalog.md) for what the catalog is for,
-the rules of its file and how `cdx explain` uses it.
+the rules of its file, and how `cdx explain` uses it.
 
 ## Entries
 
@@ -96,7 +95,7 @@ The catalog holds 10 entries.
 **Remediation.**
 
 1. Read the error text: it names the node, the authorizers the model requires and the parties that were given.
-2. Add the missing parties to actAs, or change the model so the step does not need their authority, for example by using a propose and accept pattern.
+2. Add the missing parties to actAs, or change the model so the step does not need their authority, for example by using a propose-accept pattern.
 3. Re-run the step with exactly the parties the model requires.
 
 ## CONTRACT_NOT_FOUND

@@ -87,7 +87,7 @@ argument is read as a file. To read a file whose name is a well-formed
 code, write it with "./", for example "./CONTRACT_NOT_FOUND".
 
 The output is catalog text only. The server's own message text is never
-repeated. A code the catalog does not hold is shown sanitized, capped
+repeated. A code the catalog does not hold is shown sanitized, truncated to 128 characters,
 and quoted, with a generic message, and the command still exits 0.
 
 cdx explain reads the catalog built into the binary, a local file or
