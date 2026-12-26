@@ -102,10 +102,17 @@ var confinementScope = []string{
 	"process creation, network",
 	"write-class",
 	"not a sandbox",
-	"Linux/amd64",
-	"unsupported kernel cannot run",
+	// Since the v0.2.1 prose pass the page writes "Linux x86-64
+	// (linux/amd64)" and states the last two claims in the platform
+	// table (the "In short" summary paragraph was cut as a repetition),
+	// so the phrases below match that wording. They still pin the same
+	// three claims: the filter is installed on Linux x86-64 only, a
+	// kernel that cannot install seccomp cannot run cdx mcp, and macOS
+	// and Windows continue without kernel confinement by design.
+	"Linux x86-64",
+	"on a kernel without seccomp",
 	"arm64",
-	"unconfined by design",
+	"continues **without** kernel confinement, by design",
 }
 
 // docProblems lists everything that is missing from or wrong in doc,
@@ -165,7 +172,9 @@ func TestMcpDocsReference(t *testing.T) {
 
 // TestMcpDocsReferencePlantedTwins is the negative proof: a planted
 // undocumented tool, flag or standard-error line, a changed claims-scope
-// sentence and a removed "not a sandbox" must each be reported.
+// sentence, a removed "not a sandbox" and a removed confinement scope
+// claim (Linux x86-64, unsupported kernel, unconfined by design) must
+// each be reported.
 func TestMcpDocsReferencePlantedTwins(t *testing.T) {
 	doc := readRepoFile(t, mcpDocPath)
 	tools, flags, vocab := shippedTools(t), mcpFlags(t), vocabulary(t)
@@ -187,6 +196,9 @@ func TestMcpDocsReferencePlantedTwins(t *testing.T) {
 		{"planted standard-error line", doc, tools, flags, append(append([]string{}, vocab...), "cdx mcp: planted line"), "standard-error line cdx mcp: planted line is not documented"},
 		{"claims scope reworded", strings.Replace(doc, "not an audit.", "not a review.", 1), tools, flags, vocab, "claims-scope sentence is not present verbatim"},
 		{"not a sandbox removed", strings.ReplaceAll(doc, "not a sandbox", "a sandbox"), tools, flags, vocab, "lacks not a sandbox"},
+		{"Linux x86-64 scope removed", strings.ReplaceAll(doc, "Linux x86-64", "Linux"), tools, flags, vocab, "lacks Linux x86-64"},
+		{"unsupported kernel row removed", strings.ReplaceAll(doc, "on a kernel without seccomp", "on a kernel"), tools, flags, vocab, "lacks on a kernel without seccomp"},
+		{"unconfined-by-design claim removed", strings.ReplaceAll(doc, "continues **without** kernel confinement, by design", "continues"), tools, flags, vocab, "lacks continues **without** kernel confinement, by design"},
 		{"confinement section removed", strings.Replace(doc, "\n## Confinement\n", "\n## Limits of the kernel\n", 1), tools, flags, vocab, "Confinement section is missing"},
 	}
 	for _, c := range cases {
