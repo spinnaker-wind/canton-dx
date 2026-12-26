@@ -1,18 +1,13 @@
 # How to add a corpus case
 
-**For contributors.** **Who this is for:** a contributor adding a case to the conformance corpus.
-**You will need:** a clone of this repository, `git`, `sed`, and the Go
-toolchain pinned in [`tooling/versions.env`](../../tooling/versions.env). To
-compile and test the Daml you also need the Daml package manager (`dpm`), the
-Daml SDK and a JDK at the versions pinned in the same file.
+**Who this is for / You will need.** Contributors adding a case to the
+conformance corpus. You need a clone of this repository, `git`, `sed`, and
+the Go toolchain pinned in [`tooling/versions.env`](../../tooling/versions.env).
+To compile and test the Daml you also need the Daml package manager (`dpm`),
+the Daml SDK, and a JDK at the versions pinned in the same file.
 
 **Use this when:** you want a new, small Daml model of one privacy situation
 (who may see what) that the toolkit can check.
-
-**Status of the build this page describes.** An item marked **Planned** depends
-on work that has not landed. It is not true of the current build. Read it as a
-plan, not as an instruction. No item on this page is marked Planned at the
-moment.
 
 ## Terms
 
@@ -37,11 +32,12 @@ moment.
 
 ## Directory layout
 
-The layout below shows every file a case can have. The first four files
-are in every case. The three files marked optional are in every case today: all nine
-cases (`c01`, `c02`, `c03`, `c04`, `c05`, `c09`, `c10`, `c11` and `c12`) have a scenario file and a golden. `<case>` is the directory name,
-for example `c01-create-observers`: a lowercase case number, a dash, and a short
-name.
+The layout below shows every file a case can have. The first four files are
+required. The other three are optional, but every current case has them: all
+nine cases (`c01`, `c02`, `c03`, `c04`, `c05`, `c09`, `c10`, `c11`, and `c12`)
+have a scenario file and a golden (`c01-create-observers` is the model for
+both). `<case>` is the directory name, for example `c01-create-observers`: a
+lowercase case number, a dash, and a short name.
 
 ```text
 corpus/<case>/
@@ -53,10 +49,6 @@ corpus/<case>/
   <case>.normalized.golden.json  the expected report (optional; see below)
   <case>.golden.md               how the golden was written (optional)
 ```
-
-The case README, `daml.yaml`, the model and the test are required. The
-scenario file and the golden are optional; `c01-create-observers` is the model
-for both.
 
 The `name:` line in `daml.yaml` must equal the directory name. Check every case
 at once:
@@ -107,11 +99,11 @@ Put the template in `corpus/$CASE/daml/<Module>.daml`. Use
 [`C01.daml`](../../corpus/c01-create-observers/daml/C01.daml) as the model. Each
 file has:
 
-- the licence header (two lines, copied from any existing file);
+- the license header (two lines, copied from any existing file);
 - a module comment with the case, its role, and the terms it uses;
-- a comment on each template that names its signatories, its observers and who
+- a comment on each template that names its signatories, its observers, and who
   sees it on create, each with the reason;
-- a `-- ^` comment on every field that gives its format, an example and its
+- a `-- ^` comment on every field that gives its format, an example, and its
   rule, in the way the existing fields do.
 
 Keep each template as small as the situation allows. A case models one
@@ -175,12 +167,12 @@ A scenario file lets `cdx test` run the case against a sandbox. Name it
 as the model.
 
 The loader accepts only these keys. It refuses everything else, including
-`users`, `secrets` and a step's `user`, as unknown keys. It also reads `expect`
+`users`, `secrets`, and a step's `user`, as unknown keys. It also reads `expect`
 and `invariants` (see [Scenario file format](../scenario-format.md)).
-`cdx test` evaluates them, and every corpus case carries the `expect` blocks
-for its privacy oracle. Each
-evaluated assertion is one more entry in the golden's `assertions` list, after
-the `<step>.fails` entries, written by hand from that table before any live run:
+`cdx test` evaluates them, and every corpus case has `expect` blocks that
+state its expected visibility. Each evaluated assertion is one more entry in
+the golden's `assertions` list, after the `<step>.fails` entries, written by
+hand from the README's visibility table (step 4) before any live run:
 
 - at the top: `version` (the string `"1"` or the number 1), `name`, `dars`
   (a list, required), `parties`, `steps`, and `invariants`;
@@ -252,7 +244,7 @@ expected per-party visibility down first, from the Daml model and the visibility
 table in the case README. Then run `cdx test --report` once against a live
 sandbox and compare that report with your expectation, line by line. Commit the
 report as the golden only when it matches what you wrote down, and say in the
-case's `<case>.golden.md` how you made it. C-03, C-04 and C-10 were recorded this
+case's `<case>.golden.md` how you made it. C-03, C-04, and C-10 were recorded this
 way; C-01 and C-02 were written by hand and are byte-matched by a live run. Never
 record a golden from a run without that check, and never regenerate a golden to
 make a failing run pass. No generator and no update flag is committed.
@@ -263,9 +255,11 @@ golden.
 
 The corpus tests in `internal/scenario/corpus_test.go` read the layout in this
 step: a `<case>.scenario.yaml` and a `<case>.normalized.golden.json` beside it,
-for each case listed in `corpusCases` (today all five cases:
+for each case listed in `corpusCases` (today five of the nine cases:
 `c01-create-observers`, `c02-choice-observers`, `c03-nested-create`,
-`c04-fetch-visibility` and `c10-propose-accept`). They check that the golden is a fixed point of
+`c04-fetch-visibility`, and `c10-propose-accept`; the other four—`c05`, `c09`,
+`c11`, and `c12`—are verified by the live `corpus-golden` CI step and their
+own tests). They check that the golden is a fixed point of
 `WriteNormalized`, that its parties and step ids match the scenario file, and
 that `daml.yaml` and the `dars` entry agree. When you add a case with these
 files, add the case directory name to `corpusCases`.
@@ -297,7 +291,7 @@ files, add the case directory name to `corpusCases`.
 
    This needs Linux, `dpm` on your `PATH` (or `CDX_DPM` set to it) at a 1.1.x
    version, and a JDK. It builds the package, starts one local sandbox, runs
-   the steps and stops the sandbox. Progress goes to standard error. Exit 0
+   the steps, and stops the sandbox. Progress goes to standard error. Exit 0
    means every assertion passed and, when a report was asked for with
    `--report`, that the report was written. A report that cannot be
    written makes the command exit 2, or exit 4 when the report is over the
@@ -310,8 +304,8 @@ files, add the case directory name to `corpusCases`.
 |---|---|
 | `cdx: test: DAR "<path>" is missing after dpm build. Check the DAR path in the scenario file; if the DAR belongs to another package, build that package first.` | The `dars` entry does not match what the build wrote. Compare it with `name` and `version` in `daml.yaml`; the file name is `<name>-<version>.dar` under `.daml/dist/`. The command exits 4. |
 | `cdx: test: no daml.yaml found in "<dir>" or any directory above it. Run cdx test on a scenario inside a Daml project.` | The scenario file is outside a Daml project. Move it next to the case's `daml.yaml`. The command exits 4. |
-| `cdx: test: dpm not found: it is not on PATH and CDX_DPM is not set. Install dpm 1.1.3, or set CDX_DPM to its path.` | `dpm` is not on your `PATH`, and `CDX_DPM` is not set. Install dpm 1.1.3, or set `CDX_DPM` to its path. The command exits 2. |
-| `cdx: test: dpm version is not usable: "<path>" reports version "<version>"; cdx needs dpm 1.1.x. Install dpm 1.1.3, or set CDX_DPM to a 1.1.x dpm.` | The `dpm` that was found reports a version outside 1.1.x. Install dpm 1.1.3, or set `CDX_DPM` to a 1.1.x dpm. The command exits 2. |
+| `cdx: test: dpm not found: it is not on PATH and CDX_DPM is not set. Install dpm 1.1.3, or set CDX_DPM to its path.` | `dpm` is not on your `PATH`, and `CDX_DPM` is not set. Install `dpm` 1.1.3, or set `CDX_DPM` to its path. The command exits 2. |
+| `cdx: test: dpm version is not usable: "<path>" reports version "<version>"; cdx needs dpm 1.1.x. Install dpm 1.1.3, or set CDX_DPM to a 1.1.x dpm.` | The `dpm` that was found reports a version outside 1.1.x. Install `dpm` 1.1.3, or set `CDX_DPM` to a 1.1.x `dpm`. The command exits 2. |
 
 Each row quotes one error line. After a line that exits 4, `cdx test` also
 prints a blank line and the claims-scope footer, a paragraph that begins
@@ -322,10 +316,25 @@ prints a blank line and the claims-scope footer, a paragraph that begins
 | Way to run a case | Today |
 |---|---|
 | `dpm build` and `dpm test` in the case directory | You can run them by hand. CI runs them on every `corpus/*/` package in the `corpus-test` step (`./ci.sh corpus-test`) and fails if a package does not build or has no passing test. |
-| `cdx test <scenario file>` | The command exists and runs a scenario against a fresh local sandbox. CI runs it in two steps. The `scenario1-golden-twice` step runs C-01 twice, each time in a fresh sandbox, and checks that the two normalized reports are byte-identical; it runs only when its preconditions hold (`cdx test` is a command, `cdx test --help` lists `--report`, and the C-01 scenario file and golden exist), and otherwise it is skipped. That step compares its first report with the committed C-01 golden and prints the result, but it fails on a mismatch only when `CDX_E2_CMP_GOLDEN=1` is set, and CI does not set it. The `corpus-golden` step (`./ci.sh corpus-golden`) runs `cdx test --golden` twice for each of the nine cases, each run in a fresh sandbox, and fails if a run exits non-zero (exit 1 is a golden mismatch), if the two normalized reports differ, or if the report is not byte-equal to the case's golden. It then checks that no `dpm`, `canton` or `java` process was left running. |
-| `go test ./...` | Runs the corpus tests in `internal/scenario/corpus_test.go`. They load the scenario files of all five cases (C-01, C-02, C-03, C-04 and C-10) and check their goldens. |
-| A scenario file for C-04 | Built: `corpus/c04-fetch-visibility` and the `disclose` step key it uses. See "The C-04 `disclose` step key". |
+| `cdx test <scenario file>` | Runs a scenario against a fresh local sandbox. CI runs it in two steps (`scenario1-golden-twice` and `corpus-golden`); see details below. |
+| `go test ./...` | Runs the corpus tests in `internal/scenario/corpus_test.go`. They load the scenario files of five cases (C-01, C-02, C-03, C-04, and C-10) and check their goldens. |
+| A scenario file for C-04 | Uses `corpus/c04-fetch-visibility` and the `disclose` step key (see "The C-04 `disclose` step key"). |
 | Per-party visibility in a `cdx test` report | `cdx test` observes every declared party and fills the report's `observed` and `diff` data. All nine corpus goldens are byte-matched by a live run with `cdx test --golden`, locally and in the `corpus-golden` CI step (the sandbox starts without authentication). |
+
+How CI runs `cdx test` on the corpus:
+
+- **`scenario1-golden-twice`:** runs C-01 twice, each time in a fresh sandbox,
+  and checks that the two normalized reports are byte-identical. It runs only
+  when its preconditions hold (`cdx test` is a command, `cdx test --help` lists
+  `--report`, and the C-01 scenario file and golden exist), and otherwise it is
+  skipped. It compares its first report with the committed C-01 golden and
+  prints the result, failing on a mismatch only when `CDX_E2_CMP_GOLDEN=1` is
+  set (CI does not set it).
+- **`corpus-golden` (`./ci.sh corpus-golden`):** runs `cdx test --golden` twice
+  for each of the nine cases, each run in a fresh sandbox, and fails if a run
+  exits non-zero (exit 1 is a golden mismatch), if the two normalized reports
+  differ, or if the report is not byte-equal to the case's golden. It then
+  checks that no `dpm`, `canton`, or `java` process was left running.
 
 The Daml Script test checks only the ACS part of the "Expected Observed
 Visibility" tables in the case READMEs. The per-party events of a live run are
@@ -333,10 +342,10 @@ in the golden next to each scenario file.
 
 ## The C-04 `disclose` step key
 
-**Loader: built.** `disclose` is a step key next to `id`, `actAs` and
-`exercise`. It is optional and is allowed only on an exercise step. Its value is
-a non-empty list of `$<step id>.created[<Module>:<Template>]` selectors, each
-naming a contract an earlier step created:
+`disclose` is an optional step-level key next to `id`, `actAs`, and
+`exercise`, allowed only on an exercise step. Its value is a non-empty list of
+`$<step id>.created[<Module>:<Template>]` selectors, each naming a contract an
+earlier step created:
 
 ```yaml
 - id: read-target
@@ -357,21 +366,22 @@ it runs `dpm build`. A selector that names the step itself or a later step is
 refused before boot as a dangling reference (exit 4). `disclose` is scenario
 input only and never appears in the report.
 
-**Runner: built.** The runner asks the ledger for the created-event blob of
-each contract a later step discloses, keeps it in a run-private store, and sends
-it as a disclosed contract on the exercise step. The blob is opaque: it is never
+At runtime, the runner asks the ledger for the created-event blob of each
+contract a later step discloses, keeps it in a run-private store, and sends it
+as a disclosed contract on the exercise step. The blob is opaque: it is never
 decoded, printed, or written to the report. A disclosed contract with no
-captured blob stops the step before it is submitted. The caps below apply. The
-rules below summarize the report schema contract.
+captured blob stops the step before it is submitted.
 
-- **The key**: "`disclose`, a step-level key next to `id`,
-  `actAs` and `exercise`."
-- **Which references it accepts**: "`disclose` accepts
-  only `$step.created[...]`. `$step.result` is an exercise result string, not a
-  contract id, so the loader refuses it with exit 4."
-- **The caps**: "The caps (16 contracts per step, 256 KiB
-  per blob, 512 KiB per step, 4 MiB per run) are acceptable. Over a cap is a
-  hard failure, never truncation."
+Summary of `disclose` rules:
+
+- **Key placement:** `disclose` is a step-level key next to `id`, `actAs`, and
+  `exercise` (exercise steps only).
+- **Accepted references:** `disclose` accepts only `$step.created[...]`.
+  `$step.result` is an exercise result string, not a contract id, so the loader
+  refuses it with exit 4.
+- **Size and count caps:** at most 16 contracts per step, 256 KiB per blob,
+  512 KiB per step, and 4 MiB per run. Exceeding any cap is a hard failure,
+  never truncation.
 
 ## Additional conformance cases
 

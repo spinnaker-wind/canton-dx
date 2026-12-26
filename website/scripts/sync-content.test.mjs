@@ -219,7 +219,7 @@ test('excludes docs/internal/** and strips duplicate H1 into frontmatter', (t) =
 
   assert.equal(existsSync(join(site, 'src/content/docs/docs/internal')), false);
   const out = readFileSync(join(site, 'src/content/docs/docs/guide.md'), 'utf8');
-  assert.match(out, /^---\ntitle: "Getting Started"\n---\n/);
+  assert.match(out, /^---\ntitle: "Getting Started"\ndescription: "See internal and outside\."\n---\n/);
   assert.equal(/^# Getting Started/m.test(out), false);
   assert.match(out, /# Not an H1/);
   // Internal and traversal links stripped to plain text

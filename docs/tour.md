@@ -2,11 +2,11 @@
 
 **Catch Daml privacy bugs before your contracts ship.**
 
-This tour shows how `canton-dx` (the `cdx` command) catches a privacy leak, from start to finish, without installing anything. Every output below was captured from the `vault-starter-privacy` example in the `canton-dx` repository (the release archive holds the `cdx` binary, `versions.env`, and its licences), apart from the last before-and-after table, so you can read along in about two minutes. If you would rather run it yourself later, [Tutorial 2: catch a privacy leak](tutorials/02-catch-a-privacy-leak.md) walks through the same steps hands-on.
+This tour shows how `canton-dx` (the `cdx` command) catches a privacy leak from start to finish, with nothing to install. Every output below (except the last before-and-after table) was captured from the `vault-starter-privacy` example in the `canton-dx` repository, so you can read through in about two minutes. If you want to run it yourself later, [Tutorial 2: Catch a privacy leak](tutorials/02-catch-a-privacy-leak.md) walks through the same steps hands-on. (The release archive holds only the `cdx` binary, `versions.env`, and its licenses.)
 
 ## 1. A scenario says who should see what
 
-A scenario is a YAML file. It names the parties, lists the creates and exercises to run in order, and states what each party should and should not see. The vault example is a deliberately tiny model with one operator, one borrower, and one funder. Its scenario ends with two invariants, which are promises that must hold at every step:
+A scenario is a YAML file. It names the parties, lists the Daml `create` and `exercise` commands to run, in order, and states what each party should and should not see. The vault example is a deliberately tiny model with one operator, one borrower, and one funder. Its scenario ends with two invariants, which are promises that must hold at every step:
 
 ```yaml
 invariants:
@@ -18,9 +18,9 @@ invariants:
       sees: "Main:BorrowPosition"
 ```
 
-The second promise, `invariants[1].never`, says the funder never sees any `BorrowPosition`. Notice that the promise is written down as data, not buried in test code, so anyone reading the scenario can see exactly what privacy means for this model.
+The second promise, `invariants[1].never` (numbering starts at 0), says the funder never sees any `BorrowPosition`. Notice that the promise is written down as data, not buried in test code, so anyone reading the scenario can see exactly what privacy means for this model.
 
-## 2. The clean contract passes
+## 2. The clean model passes
 
 Here is the command that runs the scenario, from the example directory:
 
@@ -80,7 +80,7 @@ Now comes the change. The example ships `mutate.sh`, which copies the example in
     observer funders
 ```
 
-That one line makes every funder an observer of each `BorrowPosition`, so the funder can now see it. The transactions themselves still succeed: deposits, borrows, and repayments all commit exactly as before.
+That one line makes the funder an observer of every `BorrowPosition`, so the funder can now see it. The transactions themselves still succeed: deposits, borrows, and repayments all commit exactly as before.
 
 ## 4. The test fails and names the leak
 
@@ -102,7 +102,7 @@ cdx: test: 4 step(s): 4 pass, 0 fail, 0 inconclusive, 0 skipped
 exit 1
 ```
 
-Notice the exit code: `1`, even though every step line reads `pass`. An invariant belongs to the whole scenario rather than to one step, so the report is where the failure shows. The JUnit file makes it plain:
+Notice the exit code: `1`, even though every step line reads `pass`. Step summary lines reflect only step execution and built-in runner assertions (`<id>.fails` and `<id>.observe`), not `expect.*` assertions or `invariants` (see [The step summary lines](cdx-test-exit-codes.md#the-step-summary-lines)). Both the JSON report (`out/mutant.json`) and the JUnit XML report (`out/mutant.xml`) record the failure; the JUnit file makes it plain:
 
 ```text
 <testsuite name="vault-starter-privacy" tests="16" failures="1">
@@ -166,6 +166,6 @@ A passing run is a regression test for the Daml model in the scenario you tested
 ## Where to go next
 
 - **Ready to run it yourself?** [Install and run your first scenario](quickstart.md).
-- **Want to catch this leak hands-on?** Follow [Tutorial 2: catch a privacy leak](tutorials/02-catch-a-privacy-leak.md).
+- **Want to catch this leak hands-on?** Follow [Tutorial 2: Catch a privacy leak](tutorials/02-catch-a-privacy-leak.md).
 - **Adding visibility checks to your own model?** Read [How to test Daml contract visibility before shipping](how-to/test-daml-contract-visibility.md).
 - **Curious about the name?** Read [About canton-dx](about.md).

@@ -7,17 +7,16 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## v0.2.0 (unreleased)
+## [0.2.0] - 2026-12-26
 
-### CLI & runtime
-- **Prepare settle-retry (FLK-01):** `cdx test`, `cdx matrix`, and `cdx dry-run` now retry up to twice with bounded backoff when a transient background Canton sandbox ledger-end tick lands inside a `PrepareSubmission` bracket, while keeping `dryrun.Prepare` strictly single-call and fail-closed on persistent ledger-end movement.
-- **Missing-SDK guidance (R45/N5):** Missing-SDK errors now print the full digest-checked installation sequence (`./ci.sh dpm-cli`, `./ci.sh sdk-precheck`, `./ci.sh sdk-install`, `./ci.sh sdk-precheck`, `./ci.sh sdk-postcheck`), link the version-neutral site anchor `#4-install-dpm-and-the-daml-sdk`, and warn that `dpm`'s own `dpm install 3.7.4` suggestion skips digest checks.
-- **`cdx explain` scope handling (N4):** Passing a `CDX-*` diagnostic code or uppercase hyphenated report reason code (such as `CDX-E-MCP-PATH`, `CDX-W-DERIVED-MISMATCH`, or `OBSERVED-PRESENT`) now exits `4` with a clear scope message instead of attempting to read it as a file.
-- **Unified usage-error shape (N8h, N8i):** `cdx version` and `cdx mcp` CLI usage errors now use the standard two-line shape ending with `Run "cdx <cmd> --help" for options.` (adding the fixed `V13` stderr vocabulary line `cdx mcp: Run "cdx mcp --help" for options.` to `cdx mcp`), and unknown `cdx new --template` values now include `Run "cdx new --help" for options.`.
+### Changed
 
-### Documentation & site
-- **Quickstart & homepage (D1a–D1e, N7):** Rebuilt the Quickstart around `cdx new --template multi-party demo` (with `c01` corpus exercises in a later checkout section) and updated `tooling/quickstart-run.sh` to verify it; pointed the homepage primary CTA at Quickstart, added an above-the-fold Install button, pointed header `Docs` at `/docs/`, linked the Glossary from the homepage, and pointed Quickstart Next at Tutorial 1.
-- **Decisions & polish (D2, D3, N1–N8g, P1–P16, NEW-DAR, NEW-EXIT6, R5, R43, L-V1):** Recorded the GitHub-only security reporting decision and added `v0.1.2`–`v0.2.0` to the supported versions table; added the unlisted test-only flag callout on C-12; fixed ad-hoc `cdx dry-run` examples (`app-0.0.1.dar` + `label`); aligned exit-6 documentation with automatic `<step>.fails` assertions; added unique per-page meta descriptions, literal tutorial outputs, all 17 Reference index entries, `set -e` in the reproduction recipe, `sdk-postcheck` in the CI how-to, `Authorizers` and A–Z order in the Glossary, consistent corpus names, and clean page titles on all rendered-page links.
+- **Prepare settle-retry:** `cdx test`, `cdx matrix`, and `cdx dry-run` now retry up to twice when the sandbox's ledger end moves briefly during a prepare call; `cdx dry-run` itself still makes one call and fails if the ledger end keeps moving.
+- **Missing-SDK guidance:** Missing-SDK errors now print the full digest-checked installation sequence (`./ci.sh dpm-cli`, `./ci.sh sdk-precheck`, `./ci.sh sdk-install`, `./ci.sh sdk-precheck`, `./ci.sh sdk-postcheck`), link the version-neutral site anchor `#4-install-dpm-and-the-daml-sdk`, and warn that `dpm`'s own `dpm install 3.7.4` suggestion skips digest checks.
+- **`cdx explain` scope handling:** Passing a `CDX-*` diagnostic code or uppercase hyphenated report reason code (such as `CDX-E-MCP-PATH`, `CDX-W-DERIVED-MISMATCH`, or `OBSERVED-PRESENT`) now exits `4` with a clear scope message instead of attempting to read it as a file.
+- **Unified usage-error shape:** `cdx version` and `cdx mcp` CLI usage errors now use the standard two-line shape ending with `Run "cdx <cmd> --help" for options` (adding the fixed stderr line `cdx mcp: Run "cdx mcp --help" for options.` to `cdx mcp`), and unknown `cdx new --template` values now include `Run "cdx new --help" for options`.
+- **Quickstart & homepage:** Rebuilt the Quickstart around `cdx new --template multi-party demo` (with `c01` corpus exercises in a later checkout section) and updated `tooling/quickstart-run.sh` to verify it; made the homepage's main button open the Quickstart and added an Install button at the top, pointed header `Docs` at `/docs/`, linked the Glossary from the homepage, and pointed Quickstart Next at Tutorial 1.
+- **Documentation & site polish:** Recorded the GitHub-only security reporting policy and added `v0.1.2`–`v0.2.0` to the supported versions table; added the unlisted test-only flag callout on C-12; fixed ad-hoc `cdx dry-run` examples (`app-0.0.1.dar` + `label`); aligned exit-6 documentation with automatic `<step>.fails` assertions; added unique per-page meta descriptions, literal tutorial outputs, all 17 Reference index entries, `set -e` in the reproduction recipe, `sdk-postcheck` in the CI how-to, `Authorizers` and A–Z order in the Glossary, consistent corpus names, and clean page titles on all rendered-page links.
 
 ## [0.1.3] - 2026-12-24
 
@@ -48,7 +47,7 @@ install it, see
 ## [0.1.2] - 2026-12-24
 
 Patch release of `cdx`, built with the pinned Go `1.27.5` toolchain. To
-install it, see
+install it, see the
 [v0.1.2 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.1.2).
 
 ### Changed
@@ -74,14 +73,14 @@ install it, see
 - Documentation follow-up: every exit-code table now says a missing Daml
   SDK exits `2`; the Documentation index lists pages by title; Tutorial 2
   shows the captured vault matrix excerpt and Tutorial 3 the captured
-  dry-run output; remaining `./cdx` commands, maintainer notes and the
+  dry-run output; remaining `./cdx` commands, maintainer notes, and the
   broken cheat sheet row are fixed.
 
 ## [0.1.1] - 2026-12-23
 
 Patch release of `cdx`. It fixes text that the `v0.1.0` binary and
 schema printed or showed, and points the documentation at `v0.1.1`. To
-install it, see
+install it, see the
 [Installation guide](docs/installation.md).
 
 ### Changed
@@ -98,11 +97,11 @@ install it, see
 - The scenario schema (`schemas/scenario.v1.json` and the copy embedded in
   `cdx`): the descriptions of `expect` and `invariants` no longer say
   "not evaluated yet"; they say that `cdx test` evaluates them.
-- Corpus goldens of cases c03, c04 and c10: removed stale internal open-item notes from the sandbox-without-
-  authentication descriptions.
+- Corpus goldens of cases c03, c04, and c10: removed stale internal open-item
+  notes from the sandbox-without-authentication descriptions.
 - Documentation: the installation guide, README, documentation index,
   quickstart, cookbook, distribution page, how-to guides, tutorials,
-  homepage and `llms.txt` point readers to the `v0.1.1` release.
+  homepage, and `llms.txt` point readers to the `v0.1.1` release.
 
 ## [0.1.0] - 2026-12-23
 
@@ -114,36 +113,36 @@ This section lists what `v0.1.0` contains; the full history is in the git log.
 ### Added
 
 - Command-line tool `cdx` with the commands `dry-run`, `explain`,
-  `help`, `matrix`, `mcp`, `new`, `test` and `version` (see the
+  `help`, `matrix`, `mcp`, `new`, `test`, and `version` (see the
   [command-line reference](docs/reference/cli.md)).
 - `cdx test`: runs scenario files against a local `dpm sandbox`, checks
   visibility and invariant assertions, and writes report JSON and JUnit
   XML. `cdx matrix` shows, per step and party, what each party sees.
 - `cdx new`: scaffolds a new Daml project from the `basic` or
   `multi-party` template.
-- `cdx dry-run`: prepares one scenario step on a throw-away local sandbox
+- `cdx dry-run`: prepares one scenario step on a throwaway local sandbox
   without committing it (see [cdx dry-run reference](docs/cdx-dry-run.md)).
 - `cdx explain`: explains a Canton or Daml ledger error code from the
   built-in, offline error catalog (see
   [cdx explain reference](docs/cdx-explain.md)).
 - `cdx mcp`: a read-only Model Context Protocol server for AI agents with
   five read-only tools (see [MCP server reference](docs/mcp.md)).
-- Scenario, report and policy JSON Schemas under `schemas/`, and the
+- Scenario, report, and policy JSON Schemas under `schemas/`, and the
   curated error catalog used by `cdx explain`.
 - Documentation under [`docs/`](docs/README.md), including the
-  [quickstart](docs/quickstart.md) and
-  [distribution](docs/distribution.md) pages.
+  [Quickstart](docs/quickstart.md) and
+  [Distribution and the module path](docs/distribution.md) pages.
 - Documentation checks in `internal/docscheck`: a snippet harness, an
   internal link and anchor check, a flag and key linter, and a
   public-safety grep.
 - An offline, reproducible release dry-run
   (`tooling/release-dry-run.sh`, `./ci.sh release-dry-run`) that builds
-  `linux/amd64` and `darwin/arm64` archives with third-party licence
+  `linux/amd64` and `darwin/arm64` archives with third-party license
   texts, a CycloneDX SBOM for each archive, and `SHA256SUMS`, without
   publishing anything. See
   [Verifying release archives](docs/distribution.md#verifying-release-archives).
 - A pre-publish audit command for maintainers (`go run ./cmd/prepublish-audit`)
-  that checks content, secrets, licences, git metadata and refs, and writes
+  that checks content, secrets, licenses, git metadata, and refs, and writes
   its report outside the repository.
 - The security policy ([Security policy](SECURITY.md)) and this changelog.
 
@@ -156,7 +155,7 @@ This section lists what `v0.1.0` contains; the full history is in the git log.
 ### Security
 
 - On `linux/amd64`, `cdx mcp` installs a kernel filter (seccomp) that
-  ends the process if it tries to start a program, open a socket or open a
+  ends the process if it tries to start a program, open a socket, or open a
   file for writing, and refuses to start if the filter cannot be installed.
 - On `linux/amd64`, `cdx mcp` also turns off core dumps
   (`RLIMIT_CORE=0`) and makes itself non-dumpable (`PR_SET_DUMPABLE=0`)

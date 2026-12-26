@@ -14,18 +14,18 @@ An editor can check the same shape while you type, with the JSON Schema
 [`schemas/scenario.v1.json`](../schemas/scenario.v1.json). Point your editor at
 it with a first line such as
 `# yaml-language-server: $schema=../../schemas/scenario.v1.json` (the path is
-relative to the scenario file). The loader is the authority: it also enforces
-rules that a schema cannot express, such as "every party you name is declared
-in `parties`" and "a selector names an earlier step". A file that passes the
-schema can still be refused by the loader. The schema is never looser than the
-loader, and is a little stricter in a few places the loader leaves to later
-checks (for example, a `create` must have a `template`); every committed corpus
+relative to the scenario file). The schema checks the file's shape. The
+loader also enforces rules a schema cannot express, such as "every party
+you name is declared in `parties`" and "a selector names an earlier
+step", so a file that passes the schema can still be refused by the
+loader. In a few places the schema is stricter than the loader (for
+example, a `create` must have a `template`); every committed corpus
 scenario passes both.
 
 **Assertions are evaluated.** The loader reads and checks the `expect` and
 `invariants` keys described below, so that a mistake in one is reported at once,
 and `cdx test` evaluates every one of them after the
-run (pass, fail or inconclusive; inconclusive fails CI). See
+run (pass, fail, or inconclusive; inconclusive fails CI). See
 [What `cdx test` does with assertions today](#what-cdx-test-does-with-assertions-today).
 
 ## A complete example
@@ -63,14 +63,8 @@ steps:
 ```
 
 The `expect` block holds the assertions of the step: Alice and Bob must see
-`C01:ObservedNote`, and Carol must not. Every executed step also produces a
-`<step>.fails` step-outcome assertion, which asserts that the step commits
-unless `expect.fails` marks the step as an expected failure. A scenario with
-no `expect` and no `invariants` therefore still evaluates one assertion per
-executed step, and `cdx test` exits 0 when every step commits. Exit 6
-(inconclusive) means an assertion could not be decided, or that no assertion
-was evaluated at all, which does not happen while steps execute normally.
-See [`expect`](#expect), [`invariants`](#invariants) and
+`C01:ObservedNote`, and Carol must not. See [`expect`](#expect),
+[`invariants`](#invariants), and
 [How an assertion is decided](#how-an-assertion-is-decided).
 
 ## Top-level keys
@@ -79,7 +73,7 @@ See [`expect`](#expect), [`invariants`](#invariants) and
 |---|---|---|
 | `version` | yes | The format version: the string `"1"` or the number 1. |
 | `name` | no | A title for the scenario, for example `c01-create-observers`. |
-| `dars` | yes | A non-empty list of relative paths to compiled Daml archives (`.dar`). The path starts at the Daml project directory (the directory with `daml.yaml`), for example `.daml/dist/<name>-<version>.dar`. Absolute paths, `..`, backslashes and Windows drive letters are refused. |
+| `dars` | yes | A non-empty list of relative paths to compiled Daml archives (`.dar`). The path starts at the Daml project directory (the directory with `daml.yaml`), for example `.daml/dist/<name>-<version>.dar`. Absolute paths, `..`, backslashes, and Windows drive letters are refused. |
 | `parties` | yes | The list of party names the scenario uses, for example `Alice`. Names are capitalized in the corpus. Each name must be unique. |
 | `steps` | yes | A non-empty list of steps, run in file order. |
 | `invariants` | no | A non-empty list of rules that hold over all steps. See [`invariants`](#invariants). |
@@ -95,7 +89,7 @@ Each step has an `id`, an `actAs` list, and exactly one of `create` or
 | `id` | yes | The step identifier, unique in the file. It starts with a letter and is used in selectors and in the report. |
 | `actAs` | yes | The list of party names this step acts as. Each must be in `parties`. |
 | `create` | one of the two | A mapping with `template` and `args`. |
-| `exercise` | one of the two | A mapping with `contract`, `choice` and `args`. |
+| `exercise` | one of the two | A mapping with `contract`, `choice`, and `args`. |
 | `disclose` | no, exercise steps only | A non-empty list of selectors of contracts to disclose to this step (see below). |
 | `expect` | no | The assertions about this step: a non-empty mapping (see [`expect`](#expect)). |
 
@@ -143,8 +137,8 @@ any of these keys:
 |---|---|---|
 | `visible` | A non-empty mapping from a party name to a non-empty list of templates | Each party must see a contract of each listed template after this step. |
 | `not_visible` | The same shape | Each party must **not** see a contract of each listed template after this step. |
-| `authorizers` | A mapping with `exactly` or `includes`: a non-empty list of party names | The parties whose authority the step's root action requires: for a create, its signatories; for an exercise, its controllers. `exactly` means the set equals the list; `includes` means the set contains the list. Give one of the two, not both. |
-| `fails` | A mapping with `category` | The step must be rejected by the ledger. The category is one of `authorization`, `contention`, `not_found`, `interpretation`. |
+| `authorizers` | A mapping with `exactly` or `includes`: a non-empty list of party names | The parties whose authority the step's root action requires: for a create, its signatories; for an exercise, its acting parties. `exactly` means the set equals the list; `includes` means the set contains the list. Give one of the two, not both. |
+| `fails` | A mapping with `category` | The step must be rejected by the ledger. The schema accepts `authorization`, `contention`, `not_found`, and `interpretation`. Note: in `cdx test` today, no ledger error code maps to `contention`, so `category: contention` cannot pass; see [Troubleshooting: Ledger error codes](troubleshooting.md#5-ledger-error-codes). |
 
 Party names are written as in `parties` (`Alice`), not as in `args`
 (`$Alice`). A template is written `Module:Template` or
@@ -175,11 +169,10 @@ Rules the loader enforces:
   `not_visible` are refused.
 - `fails` must be the only key of its `expect`: a rejected step commits
   nothing, so there is nothing to be visible or to authorize. The category
-  words are the ledger-rejection categories of the error model; the cdx-only
+  words are the ledger-rejection categories of the error model; the `cdx`-only
   categories (`input`, `environment`, `policy`, `internal`) are refused.
-- `authorizers.minimalActAs: true` is refused as "not supported yet" (it
-  needs a dry-run). `minimalActAs: false` is
-  accepted and does nothing.
+- `authorizers.minimalActAs: false` is accepted and does nothing;
+  `minimalActAs: true` is refused (see [What is refused](#what-is-refused)).
 - An empty `expect`, an empty list, or an empty mapping is refused: it would
   check nothing.
 
@@ -199,17 +192,31 @@ invariants:
 
 The loader reads and checks `expect` and `invariants`. After the run, `cdx test`
 builds per-step evidence from what the runner recorded (the committed
-LEDGER_EFFECTS tree, each party's observed read, the rejection code) and
+LEDGER_EFFECTS tree, each party's observed read, and the rejection code) and
 evaluates every assertion. Each result is one report assertion with the id
 `<step>.expect.visible[<party>][<template>]`,
 `<step>.expect.not_visible[<party>][<template>]`, `<step>.expect.authorizers`,
-`<step>.expect.fails` or `invariants[<n>].never`, an outcome, a reason code and
-evidence. Any fail is exit 1; otherwise any inconclusive is exit 6. A step with a
-`fails` assertion is run as an expected failure, and its ledger error code is
-mapped to the category (an unmapped code is inconclusive, `CATEGORY-UNKNOWN`).
-`authorizers.minimalActAs: true` is still refused with exit 4.
+`<step>.expect.fails`, or `invariants[<n>].never`, an outcome, a reason code, and
+evidence. Any fail is exit 1; otherwise any inconclusive is exit 6.
 
-Every executed step automatically produces a `<step>.fails` step-outcome assertion (asserting commit unless `expect.fails` is set). A scenario without `expect:` or `invariants:` therefore still asserts that every step commits, and exits `0` when all steps commit.
+A step with a `fails` assertion is run as an expected failure, and its ledger
+error code is mapped to a category using `cdx test`'s built-in mapping:
+`DAML_AUTHORIZATION_ERROR` maps to `authorization`; `CONTRACT_NOT_FOUND` and
+`CONTRACT_NOT_ACTIVE` map to `not_found` (note that `cdx explain` classifies
+`CONTRACT_NOT_ACTIVE` under `interpretation`); and `DAML_INTERPRETATION_ERROR`,
+`UNHANDLED_EXCEPTION`, `INTERPRETATION_USER_ERROR`, and
+`TEMPLATE_PRECONDITION_VIOLATED` map to `interpretation`. No error code
+currently maps to `contention`, and any unmapped rejection code produces an
+inconclusive result (`CATEGORY-UNKNOWN`, exit 6). See
+[Troubleshooting: Ledger error codes](troubleshooting.md#5-ledger-error-codes)
+for both tables side by side.
+
+Every executed step automatically produces a `<step>.fails` step-outcome
+assertion (asserting commit unless `expect.fails` is set). A scenario without
+`expect` or `invariants` therefore still asserts that every step commits, and
+exits `0` when all steps commit. See
+[`cdx test` exit codes and precedence](cdx-test-exit-codes.md) for the full
+exit-code rules.
 
 ### How an assertion is decided
 
@@ -219,26 +226,26 @@ assertion. Each assertion ends as one of:
 | Outcome | Exit code | When |
 |---|---|---|
 | `pass` | 0 (only if every assertion passes) | `visible`: the party's read shows the template. `not_visible` and `never`: the template is absent from a complete read of a confirmed commit **and** the ledger model says the party is not a witness. `authorizers`: the root authorizer set (a create's signatories, an exercise's acting parties) equals (`exactly`) or contains (`includes`) the list. `fails`: the step was rejected with that category. |
-| `fail` | 1 | The opposite was observed: the party saw a template it must not see (`OBSERVED-PRESENT`), did not see one it must see while both sources agree (`OBSERVED-ABSENT`), the authorizer set differs (`AUTHORIZERS-MISMATCH`), the step committed or was rejected for another reason (`STEP-COMMITTED`, `CATEGORY-MISMATCH`). |
-| `inconclusive` | 6 | The evidence cannot decide: a read that did not complete (`INCOMPLETE-READ:<why>`), an unconfirmed commit, observed and ledger model disagree (`DERIVED-MISMATCH`), the ledger-model view or the outcome is missing, a template that cannot be told apart, or semantics that are not verified yet (divulgence, `UNVERIFIED-SEMANTICS:C-05`, only while the C-05 corpus case does not pass: `corpus/c05-divulgence` is committed and passes, and `cdx test` lists C-05 as verified, so a divulgence assertion is now decided like any other; C-06 interface, C-07 key lookup and C-08 rollback stay unverified in this release). |
+| `fail` | 1 | The opposite was observed: the party saw a template it must not see (`OBSERVED-PRESENT`), did not see one it must see while both sources agree (`OBSERVED-ABSENT`), the authorizer set differs (`AUTHORIZERS-MISMATCH`), or the step committed or was rejected for another reason (`STEP-COMMITTED`, `CATEGORY-MISMATCH`). |
+| `inconclusive` | 6 | The evidence cannot decide: a read that did not complete (`INCOMPLETE-READ:<why>`), an unconfirmed commit, observed and ledger model disagree (`DERIVED-MISMATCH`), the ledger-model view or the outcome is missing, a template that cannot be told apart, or a Daml feature that `cdx` has not verified yet (`UNVERIFIED-SEMANTICS`): interfaces (C-06), key lookups (C-07), and rollbacks (C-08). Divulgence (C-05) is verified and decided like any other assertion. |
 
-There is no option to downgrade `inconclusive`. Exit `6` occurs when any assertion is `inconclusive` (the evaluator also fails closed with exit `6` if given an empty outcome list, which cannot happen during normal step execution because each executed step emits `<step>.fails`).
+There is no option to downgrade `inconclusive`.
 
 Whenever the party's read and the ledger model disagree about a template, the
 assertion also carries a `CDX-W-DERIVED-MISMATCH` diagnostic in its
 `evidence.diagnostics`. The diagnostic does not change the outcome
 above. A disagreement is accepted only when a committed list of known
-divergences explains it with its corpus case, step, party, template and an
+divergences explains it with its corpus case, step, party, template, and an
 explanation; that list is empty today, and the report check fails a report
 with any unexplained disagreement.
 
 ### The derived view and `steps[].derived`
 
 `cdx test` prepares every step's command on the sandbox right before it
-submits it (a prepare never commits; cdx stops with exit 2 if the ledger end
+submits it (a prepare never commits; `cdx` stops with exit 2 if the ledger end
 moves across one). The decoded prepared transaction gives the ledger-model
 view of the step from its declared fields only (signatories, stakeholders,
-acting parties, choice observers, key maintainers), so the derived view does
+acting parties, choice observers, and key maintainers), so the derived view does
 not depend on what any reader observed. It is written to the report as
 `steps[].derived.informees` and `steps[].derived.witnesses`, and it is what the
 evaluator compares with the observed reads. Before it is used, the prepared
@@ -264,7 +271,7 @@ the evidence that decides an assertion.
 | Mapping | `{k: v}` |
 
 A selector names a step that appears **above** the step that uses it. A
-selector that names the step itself, a later step or a missing step is refused
+selector that names the step itself, a later step, or a missing step is refused
 before the sandbox starts.
 
 ## What is refused
@@ -272,12 +279,12 @@ before the sandbox starts.
 | You wrote | The loader says |
 |---|---|
 | A key that is not allowed at that position, for example `actAS` | `scenario: unknown YAML key: "actAS"; allowed keys here: id, actAs, create, exercise, disclose; line 7` |
-| A key that is not allowed in `expect`, `authorizers`, `fails`, an `invariants` entry or `never`, for example `visibel` | `scenario: unknown YAML key: "visibel"; allowed keys here: visible, not_visible, authorizers, fails; line 9` |
+| A key that is not allowed in `expect`, `authorizers`, `fails`, an `invariants` entry, or `never`, for example `visibel` | `scenario: unknown YAML key: "visibel"; allowed keys here: visible, not_visible, authorizers, fails; line 9` |
 | `authorizers: { exactly: [Alice], minimalActAs: true }` | `scenario: unsupported feature: authorizers.minimalActAs is not supported yet; use exactly or includes: line 9` |
 | A `fails` category that is not on the list, a template that is not `Module:Template`, an empty `expect`, `fails` together with another assertion, `exactly` together with `includes` | `scenario: invalid assertion: line 9` (or `scenario: invalid YAML value: line 9` when the shape is wrong, for example an empty list) |
 | A party in `expect` or `invariants` that is not in `parties` | `scenario: unknown party: line 9` |
 | A key repeated in one mapping | `scenario: duplicate YAML key` |
-| Anchors, aliases, merge keys, explicit tags | `scenario: YAML anchors are not allowed: line 8` (aliases, merge keys and tags have their own messages) |
+| Anchors, aliases, merge keys, explicit tags | `scenario: YAML anchors are not allowed: line 8` (aliases, merge keys, and tags have their own messages) |
 | A malformed `disclose` (empty list, not a list, `$step.result`) | `scenario: invalid value`, naming the step and the line |
 
 The key in the unknown-key message is cleaned before it is printed, so a key
@@ -286,15 +293,12 @@ refusals makes `cdx test` exit 4 (invalid input) before it builds anything.
 
 ## Limits
 
-The loader refuses a file that is too large, too deeply nested (more than 64
-levels), or has more than 20000 nodes.
+The loader refuses a file that is larger than 256 KiB, too deeply nested
+(more than 64 levels), or has more than 20,000 nodes.
 
 ## Where to go next
 
-- [Quickstart](quickstart.md) — install the tools and run a scenario.
-- [`schemas/scenario.v1.json`](../schemas/scenario.v1.json) — the JSON Schema of
-  this format, for editors.
-- [Add a corpus case](how-to/corpus-cases.md) — how to add a corpus case,
-  with the scenario file and golden.
-- [cdx test exit codes](cdx-test-exit-codes.md) — exit codes and their
-  precedence.
+- **Run your first scenario:** [Quickstart](quickstart.md) walks through installing the tools and running a scenario.
+- **Editor validation:** [`schemas/scenario.v1.json`](../schemas/scenario.v1.json) is the JSON Schema for this format.
+- **Add a corpus case:** [How to add a corpus case](how-to/corpus-cases.md) covers adding a scenario file and golden.
+- **Exit codes:** [`cdx test` exit codes and precedence](cdx-test-exit-codes.md) explains exit codes and their precedence.

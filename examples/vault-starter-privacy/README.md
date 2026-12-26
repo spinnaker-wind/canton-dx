@@ -5,10 +5,10 @@
 **Who this is for / You will need.** A Daml developer who wants to see, in a few hundred lines
 of commented Daml and three scenario files, how `cdx test` checks who can see what
 in a vault-shaped model, and how to prove that a check can fail. You need the
-pinned Daml package manager (`dpm`) 1.1.3, Daml SDK 3.7.4, a JDK 21 and `cdx`
-(see [Quickstart](../../docs/quickstart.md)). Reading this page needs
-nothing installed. Nothing here contacts a network; `cdx test` runs a
-throwaway local sandbox.
+pinned Daml package manager (`dpm`) 1.1.3, Daml SDK 3.7.4, a JDK 21, and `cdx`
+(see [Quickstart](../../docs/quickstart.md)). You need nothing installed to
+read this page. `cdx test` runs a throwaway local sandbox and does not
+contact a network.
 
 A **scenario file** is a YAML file that tells `cdx test` which parties exist
 and which creates and exercises to run, in order, against a local sandbox, and
@@ -20,19 +20,19 @@ records as seeing one event. A **witness** is an informee of a node or of any
 ancestor of that node, so a party that is informed of an exercise also sees
 every contract created inside it.
 
-This is **not** a lending protocol. It is a deliberately tiny model with one
-market, one borrower and one funder. Interest is a fixed simple charge added
-when a loan opens, and nothing is ever liquidated. It demonstrates, before a
-full vault exists, the privacy properties a vault needs. It was built from the
+This is a deliberately tiny model with one market, one borrower, and one
+funder, built to show privacy properties, not real lending. Interest is a
+fixed simple charge added when a loan opens, and nothing is ever liquidated.
+It shows the privacy properties any vault needs. It was built from the
 `multi-party` template of `cdx new` (same layout, same `daml.yaml`, same SDK
 pin) and adds only what is listed under "Files".
 
 > **Status.** The Go tests in this directory check that the files agree with
 > each other, and continuous integration runs them. The live run of the Daml,
-> the scenarios, the mutation twin and the divulged case is also checked in
+> the scenarios, the mutation twin, and the divulged case is also checked in
 > continuous integration (see the
 > [operator guide](../../docs/ci-process-hardening.md), section 10): it runs
-> `dpm build`, `dpm test` and the four `cdx test` runs below and checks the
+> `dpm build`, `dpm test`, and the four `cdx test` runs below and checks the
 > results by report assertion id. That live run happens on every push and pull
 > request to `main`, so the "expected" results below are checked each time.
 
@@ -62,32 +62,31 @@ pin) and adds only what is listed under "Files".
   collateral and debt, and a `funders` list that is **data only**: naming a
   party in a field gives it no visibility.
 - Choices: `Market.Deposit` (controller: the depositing funder), `Market.Borrow`
-  (controller: the borrower, fails above the loan-to-value limit) and
+  (controller: the borrower, fails above the loan-to-value limit), and
   `BorrowPosition.Repay` (controller: the borrower, archives the position and
   returns the debt).
 
 ## Pinned decision: `Market.Borrow` is non-consuming
 
 `Market.Borrow` is a **non-consuming** choice, and so is `Market.Deposit`.
-`BorrowPosition.Repay` is consuming. This is pinned in the Daml comments, in
-this page and in
-the maintainer design note for this example, and a Go
-test fails if any of them changes alone.
+`BorrowPosition.Repay` is consuming. This is stated in the Daml comments, on
+this page, and in a maintainer design note in the repository, and a Go test
+fails if one of them changes without the others.
 
 Why it matters: the funders are contract observers of `Market`. The ledger
 informs a **consuming** exercise's stakeholders, so a consuming `Borrow`
 would make every funder an informee of the exercise and therefore a **witness**
 of the `BorrowPosition` created inside it, even though no funder is a
 stakeholder of that position. A **non-consuming** exercise informs only the
-signatories, the actors and the choice observers, so no funder is informed. The
+signatories, the actors, and the choice observers, so no funder is informed. The
 same reasoning keeps the borrower from witnessing a `FunderDeposit`.
 
 ## The two invariants, by stable id
 
 The report names each invariant by its position in the `invariants` list of
 `scenarios/main.scenario.yaml`, so the id is stable as long as the list order
-is. Do not reorder, insert before or delete these two entries without
-updating this page, the design note and `example_test.go`.
+is. Do not reorder, insert before, or delete these two entries without
+updating this page, the design note, and `example_test.go`.
 
 | Name | Report assertion id | Meaning | Expected |
 |---|---|---|---|
@@ -124,8 +123,9 @@ cdx test scenarios/main.scenario.yaml   # must exit exactly 1 and name invariant
 ```
 
 Exit 1 with `invariants[1].never` in the output is the pass condition. Exit 4
-is a Daml compile error (and exit 2 is an environment error such as a missing `dpm` or Daml SDK), different failures that do **not** count: they would mean
-the mutant does not compile. The unmutated example must pass in the same step.
+means the mutant did not compile, and exit 2 means an environment problem such
+as a missing `dpm` or Daml SDK. Neither counts as the leak being caught. In
+CI, the unmutated example must pass in the same run.
 `example_test.go` applies the same edit in Go to a temporary copy and checks
 that exactly one line was added to `daml/Main.daml`, that the copy still loads
 with the strict scenario loader, that the id in the recipe is the second
@@ -140,8 +140,8 @@ transaction, but it is not in the party's active contract set.
 
 `daml/Divulgence.daml` defines `ConsumingMarket`, which is `Market` with a
 **consuming** borrow (`ConsumingBorrow`), and the nested `DivulgedPosition`.
-`scenarios/divulgence.scenario.yaml` runs it. Expected outcomes, written from
-Canton witness closure before any live run:
+`scenarios/divulgence.scenario.yaml` runs it. Expected outcomes, worked out
+from Canton's witness rules before any live run:
 
 | Assertion id | Expected | Why |
 |---|---|---|
@@ -158,15 +158,9 @@ with `invariants[0].never`, reason `OBSERVED-PRESENT`, exit 1. The Daml
 Script test `divulgenceScript` shows that the funder's ACS query returns
 nothing in the same situation, which is why a ledger-effects check is needed.
 
-## What a pass does not prove
-
-> Scope: ledger-model visibility for this scenario, party set, API query and
-> read interval. Not evidence about which validators host or see data,
-> synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends,
-> logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing
-> run is a regression test for the Daml model, not an audit.
+For what a passing run does and does not prove, see [What `cdx` does not claim](../../docs/what-cdx-does-not-claim.md).
 
 ## Where to go next
 
-- [Scenario file format](../../docs/scenario-format.md): the scenario format and the assertion keys.
-- [cdx new reference](../../docs/cdx-new.md): the `multi-party` template this example is built from.
+- **Scenario format:** [Scenario file format](../../docs/scenario-format.md) describes the scenario format and assertion keys.
+- **Project templates:** [`cdx new` reference](../../docs/cdx-new.md) describes the `multi-party` template this example is built from.

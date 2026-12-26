@@ -1,16 +1,16 @@
 # FAQ
 
-Short answers to common questions about `canton-dx` and the `cdx` command, each with a link to the page that explains it in full. You can read this page without installing anything.
+Short answers to common questions about `canton-dx` and the `cdx` command, each with a link to the page that explains it in full. You need nothing installed to read this page.
 
 ## How do I install `cdx`?
 
-Follow the [installation guide](installation.md#install-from-the-v020-release) to download the prebuilt `v0.2.0` release binary (no Go required), or build from source if you prefer. For `cdx test`, `cdx matrix`, and `cdx dry-run`, also install the pinned JDK 21, `dpm` 1.1.3, and Daml SDK 3.7.4 on Linux x86-64. The [quickstart](quickstart.md) then runs your first scenario.
+Follow the [Installation guide](installation.md#install-from-the-v020-release) to download the prebuilt `v0.2.0` release binary (no Go required), or build from source if you prefer. For `cdx test`, `cdx matrix`, and `cdx dry-run`, also install the pinned JDK 21, `dpm` 1.1.3, and Daml SDK 3.7.4 on Linux x86-64. The [Quickstart](quickstart.md) then walks you through your first scenario.
 
 To check a release archive, compare it with `SHA256SUMS`, as [Verifying release archives](distribution.md#verifying-release-archives) describes.
 
 ## Can I install `cdx` with `go install`?
 
-No. `go install github.com/spinnaker-wind/canton-dx/cmd/cdx@<version>` is not a supported install path. Download the prebuilt archive from the [v0.2.0 release](installation.md#install-from-the-v020-release) or build from source as the [installation guide](installation.md) shows. See [The module path](distribution.md#the-module-path).
+No. `go install github.com/spinnaker-wind/canton-dx/cmd/cdx@<version>` is not a supported install path. Download the prebuilt archive from the [v0.2.0 release](installation.md#install-from-the-v020-release) or build from source as the [Installation guide](installation.md) shows. See [The module path](distribution.md#the-module-path).
 
 ## Can I run `cdx` as `dpm cdx`?
 
@@ -30,11 +30,13 @@ No. Inconclusive is a failure. A run whose only non-passing results are inconclu
 
 ## Why did my run exit `6` when no step failed?
 
-A run that evaluates no assertion exits `6`, not `0`. A scenario without `expect` and without `invariants` evaluates no assertion. Add assertions, or compare the run with a golden using `--golden`. A step whose expected failure was rejected with a ledger code that `cdx` does not map to a category also gives an inconclusive result (see below). See [Scenario file format](scenario-format.md#what-cdx-test-does-with-assertions-today).
+Exit `6` means nothing failed, but at least one assertion ended `inconclusive` because the evidence could not be trusted. Common causes are an `expect.fails` step whose ledger rejection code is not in `cdx`'s category map (see below), an incomplete party read, an observed/derived disagreement (`DERIVED-MISMATCH`), an unmapped or unavailable derived view, unverified Daml semantics (C-06, C-07, or C-08), or a ledger end that could not be read.
+
+Note that a scenario without `expect` blocks or `invariants` does **not** exit `6` when every step commits: every executed step automatically records a `<step>.fails` assertion, so the run exits `0`. (The empty-outcome-list exit `6` rule only applies to the internal evaluator API.) See [`cdx test` exit codes and precedence](cdx-test-exit-codes.md) and [Scenario file format](scenario-format.md#what-cdx-test-does-with-assertions-today).
 
 ## Why do all step lines say `pass` when the run exits `1`?
 
-An invariant belongs to no single step. When only an invariant fails, the step lines can all read `pass`. Read the exit code and the report, which names the failing assertion, for example `invariants[1].never`. [Tutorial 2: catch a privacy leak](tutorials/02-catch-a-privacy-leak.md) shows this case.
+Step summary lines report only each step's execution status and its two built-in runner assertions (`<id>.fails` and `<id>.observe`). They do not include step `expect.*` assertions or top-level `invariants`. When an `expect` assertion or an invariant fails, every step line can still read `pass`. Read the exit code and the report, which names the failing assertion, for example `invariants[1].never`. See [The step summary lines](cdx-test-exit-codes.md#the-step-summary-lines) and [Tutorial 2: catch a privacy leak](tutorials/02-catch-a-privacy-leak.md).
 
 ## Can I say that a party never sees one owner's contracts of a template?
 
@@ -75,5 +77,6 @@ Report it privately through GitHub Security Advisories, using GitHub's private v
 ## Where to go next
 
 - **A command failed?** [Troubleshooting](troubleshooting.md) starts from the exit code.
-- **Looking for a command?** Browse the [cookbook](cookbook.md).
+- **Looking for a command?** See the [cheat sheet](reference/cheat-sheet.md).
+- **Looking for a recipe?** Browse the [Cookbook](cookbook.md).
 - **New here?** Take the [two-minute tour](tour.md), then [install and run your first scenario](quickstart.md).

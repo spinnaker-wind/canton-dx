@@ -1,6 +1,16 @@
 # Cookbook
 
-The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives the command or YAML to use, the result to expect, and the one caveat that matters, so you can find an answer without reading a whole guide. Recipes that run a scenario need `cdx` on Linux x86-64 (for example the [v0.2.0 release binary](installation.md#install-from-the-v020-release)) and the pinned tools from the [installation guide](installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21). Several recipes use the `corpus/` and `examples/` directories, which are in the repository and not in the release archive. Unless a recipe says otherwise, the commands assume you are in the root of a checkout of the repository, and that `cdx` is on your `PATH`, whether you installed the release binary or built it from source. The repository is public, so the clone needs no GitHub account: `git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.2.0`.
+The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives the command or YAML to use, the result to expect, and the one caveat that matters, so you can find an answer without reading a whole guide.
+
+Recipes that run a scenario need `cdx` on Linux x86-64 (for example the [v0.2.0 release binary](installation.md#install-from-the-v020-release)) and the pinned tools from the [Installation guide](installation.md) (`dpm` 1.1.3, Daml SDK 3.7.4, and JDK 21).
+
+Several recipes use the `corpus/` and `examples/` directories, which are in the repository and not in the release archive. Unless a recipe says otherwise, the commands assume you are in the root of a checkout of the repository and that `cdx` is on your `PATH`:
+
+```sh illustrative
+git clone https://github.com/spinnaker-wind/canton-dx.git
+cd canton-dx
+git checkout v0.2.0
+```
 
 ## Contents
 
@@ -37,7 +47,7 @@ cdx 0.0.0-dev (sdk pin 3.7.4, dpm pin 1.1.3)
 }
 ```
 
-Notice that the SDK and dpm values are the pins this build targets, not a check that those tools are installed. `cdx help` lists every command with the exit-code table, and `cdx help <command>` prints the help for one command.
+Notice that the SDK and `dpm` values are the pins this build targets, not a check that those tools are installed. `cdx help` lists every command with the exit-code table, and `cdx help <command>` prints the help for one command.
 
 ### Scaffold a project with `cdx new`
 
@@ -50,7 +60,7 @@ cdx new --template multi-party my-workflow
 
 `basic` is the default template. `multi-party` writes a propose-accept workflow with a third party that must see nothing. The command exits `0` when the project is created, and `4` when the name is invalid or already exists; in that case it changes nothing.
 
-The name is also the Daml package name. It is 1 to 64 characters of lowercase letters, digits, and single hyphens, and it starts with a letter. `--no-git` is accepted and ignored, because `cdx new` never runs git. [Tutorial 1](tutorials/01-first-privacy-scenario.md) walks through the generated project, and [How to start a Daml project with `cdx new`](how-to/new-project.md) has the details.
+The name is also the Daml package name. It is 1 to 64 characters of lowercase letters, digits, and single hyphens; it starts with a letter, and every part after a hyphen must start with a letter. `--no-git` is accepted and ignored, because `cdx new` never runs git. [Tutorial 1](tutorials/01-first-privacy-scenario.md) walks through the generated project, and [How to start a Daml project with `cdx new`](how-to/new-project.md) has the details.
 
 ### Run a scenario and read the per-step result
 
@@ -68,7 +78,7 @@ cdx: test: step "create-note": pass
 cdx: test: 1 step(s): 1 pass, 0 fail, 0 inconclusive, 0 skipped
 ```
 
-A step line shows the outcome of the step's ledger submission (for example `pass` when the command committed as expected). A failed visibility assertion or scenario-wide invariant can fail the run with exit `1` even when every step line reads `pass`. An invariant belongs to no single step, so when only an invariant fails, every step line can still read `pass`. Read the exit code, and save the report ([Save the JSON report](#save-the-json-report-with---report)) to see the assertion ids.
+A step line reflects only the step's execution status and its two built-in runner assertions (`<id>.fails` and `<id>.observe`). Step `expect.*` assertions and top-level `invariants` are not folded into step lines, so every step line can still read `pass` while the run exits `1` or `6`. Read the exit code, and save the report ([Save the JSON report](#save-the-json-report-with---report)) to see the assertion ids. See [The step summary lines](cdx-test-exit-codes.md#the-step-summary-lines).
 
 ### Check a scenario file in your editor
 
@@ -174,7 +184,7 @@ An `authorizers` block checks whose authority the step's root action requires:
           - Alice
 ```
 
-`exactly` requires the root authorizer set to equal the list, and `includes` requires it to contain the list. For a create, the set is its signatories; for an exercise, its acting parties. Corpus case `c09-multi-actas` uses both. Give one of the two, not both. `authorizers.minimalActAs: true` is refused with exit `4`.
+`exactly` requires the root authorizer set to equal the list, and `includes` requires it to contain the list. For a create, the set is its signatories; for an exercise, its acting parties. Corpus case `c09-multi-actas` uses both. Give one of the two, not both. (Note: `authorizers.minimalActAs: true` is refused with exit `4`, so use `exactly` or `includes`.)
 
 ### Expect a step to fail with a category
 
@@ -186,9 +196,9 @@ To check that the ledger rejects a step, give the step `fails` with the category
         category: not_found
 ```
 
-This is the `use-without-disclosure` step of corpus case `c05-divulgence`. The category is one of `authorization`, `contention`, `not_found`, or `interpretation`, and `fails` must be the only key of its `expect`.
+This is the `use-without-disclosure` step of corpus case `c05-divulgence`. The schema accepts `authorization`, `contention`, `not_found`, or `interpretation`, and `fails` must be the only key of its `expect`.
 
-`cdx` maps the ledger rejection code to a category with a fixed table. Some failures, such as `DAML_FAILURE` from a failed `assertMsg`, are not counted as ledger rejections at all. The report then marks `<step>.fails` inconclusive and quotes the ledger answer, including `code=DAML_FAILURE`, and marks the step's `<step>.expect.fails` inconclusive with `STEP-NOT-RUN`. The run exits `6`. No code in the table maps to `contention`. Pick a case whose rejection code maps, such as `CONTRACT_NOT_FOUND` (`not_found`) or `DAML_AUTHORIZATION_ERROR` (`authorization`).
+`cdx test` maps the ledger rejection code to a category using a fixed table (see [Troubleshooting: Ledger error codes](troubleshooting.md#5-ledger-error-codes)). Note that **no ledger error code currently maps to `contention`** in `cdx test`, so `category: contention` cannot pass today. Some failures, such as `DAML_FAILURE` from a failed `assertMsg`, are not counted as ledger rejections at all: the report then marks the runner's `<step>.fails` assertion inconclusive (quoting `code=DAML_FAILURE`), marks your `<step>.expect.fails` assertion inconclusive with `STEP-NOT-RUN`, and exits `6`. Use `expect.fails` for rejections whose code maps, such as `CONTRACT_NOT_FOUND` (`not_found`) or `DAML_AUTHORIZATION_ERROR` (`authorization`).
 
 ### Disclose a contract explicitly
 
@@ -234,7 +244,7 @@ work="$(mktemp -d)"
 
 Here `cdx` must be on your `PATH`, because `mktemp -d` puts the copy in a temporary directory; otherwise call the binary by its absolute path. `mutate.sh` exits `0` and prints `mutate.sh: wrote` followed by the path. The mutated run exits exactly `1`, and its report names `invariants[1].never` as the one failure, with `OBSERVED-PRESENT` at step `borrow`. All four step lines still read `pass`.
 
-Exit `4` is a Daml compile error (and exit `2` is an environment error such as a missing `dpm` or Daml SDK); neither counts as the mutation being caught. Corpus case `c11-mutation` has a second kind of twin: a mutant scenario that adds Carol to the `watchers` list. [Tutorial 2: catch a privacy leak](tutorials/02-catch-a-privacy-leak.md) walks through the vault mutation.
+Exit `4` is a Daml compile error (and exit `2` is an environment error such as a missing `dpm` or Daml SDK); neither counts as the mutation being caught. Corpus case `c11-mutation` has a second kind of twin: a mutant scenario that adds Carol to the `watchers` list. [Tutorial 2: Catch a privacy leak](tutorials/02-catch-a-privacy-leak.md) walks through the vault mutation.
 
 ## 3. Debugging, dry-runs, and error lookup
 
@@ -251,7 +261,7 @@ The argument can be a code, a file with a saved error body or a log line, or `-`
 
 ### Preview one scenario step
 
-`cdx dry-run` prepares one scenario step without committing it. The steps before it run for real on a throw-away sandbox:
+`cdx dry-run` prepares one scenario step without committing it. The steps before it run for real on a throwaway sandbox:
 
 ```sh illustrative
 cdx dry-run corpus/c02-choice-observers/c02-choice-observers.scenario.yaml --step ping
@@ -267,7 +277,7 @@ prepared transaction: decoded, hash not verified
 required authorizers (root actions): [Alice]
 ```
 
-If an earlier step fails, the dry-run stops with exit `4` (exit `2` when the ledger never answered). An earlier step that is expected to fail, with `expect.fails`, still counts as a failed setup step, so do not preview a step that comes after an `expect.fails` step. See [How to dry-run one scenario step](how-to/dry-run-a-step.md).
+If an earlier step fails, the dry run stops with exit `4` (exit `2` when the ledger never answered). An earlier step that is expected to fail, with `expect.fails`, still counts as a failed setup step, so do not preview a step that comes after an `expect.fails` step. See [How to dry-run one scenario step](how-to/dry-run-a-step.md).
 
 ### Prepare one command without a scenario
 
@@ -280,7 +290,7 @@ cdx dry-run --dar .daml/dist/app-0.0.1.dar --act-as Alice --party Bob \
 
 In `--args`, a string `"$Name"` is replaced by the ledger id of party `Name`. On a fresh sandbox no contract exists, so an ad-hoc `--exercise` normally gets a rejection, which is still an answer and exits `0`. With `--expect-success`, a rejection exits `3` instead.
 
-The JSON output (`--format json`) writes each `templateId` with the package id, so it changes when the package is rebuilt. Compare the `normalized` view between runs rather than keeping a JSON golden, and when a DAR changes, check whether only package ids differ.
+The JSON output (`--format json`) writes each `templateId` with the package id, so it changes when the package is rebuilt. Compare the `normalized` view between runs rather than keeping a JSON golden, and when the compiled package (the `.dar` file) changes, check whether only package ids differ.
 
 ## 4. CI, reports, goldens, and MCP
 
@@ -337,8 +347,9 @@ The XML has one test case per step, named by its step id, followed by one test c
 | `4` | Invalid input. | fail |
 | `5` | Policy denied (`OBSERVER-RIGHTS`). | fail |
 | `6` | Inconclusive. | fail |
+| `10` | Internal error (a bug in `cdx` itself). | fail |
 
-Exit `6` is a failure, not a warning or a skip, and there is no option to downgrade it. When more than one code applies, the highest in this order wins: `10 > 2 > 4 > 5 > 1 > 3 > 6 > 0`. See [`cdx test` exit codes](cdx-test-exit-codes.md) and [How to run `cdx` in CI](how-to/run-in-ci.md).
+`cdx test` never returns exit `3` (exit `3` is returned only by `cdx dry-run --expect-success`). Exit `6` is a failure, not a warning or a skip, and there is no option to downgrade it. When more than one code applies, the highest in this order wins: `10 > 2 > 4 > 5 > 1 > 3 > 6 > 0`. See [`cdx test` exit codes and precedence](cdx-test-exit-codes.md) and [How to run `cdx` in CI](how-to/run-in-ci.md).
 
 ### Read a report safely
 
@@ -373,9 +384,7 @@ cdx mcp --workspace /absolute/path/to/your/project --policy /absolute/path/to/po
 
 The policy file must be an absolute path to a regular file. A missing or rejected file, such as one that names an unknown tool, stops the server with exit `4` and `cdx mcp: policy file rejected`. The format is [`schemas/policy.v1.json`](../schemas/policy.v1.json).
 
-## What a pass does not prove
-
-> Scope: ledger-model visibility for this scenario, party set, API query and read interval. Not evidence about which validators host or see data, synchronizer metadata (routing, sizes, timing), off-ledger leaks (backends, logs, PQS, disclosure blobs, JWT scopes), or production privacy. A passing run is a regression test for the Daml model, not an audit.
+For what a passing run does and does not prove, see [What `cdx` does not claim](what-cdx-does-not-claim.md).
 
 ## Where to go next
 

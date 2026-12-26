@@ -23,4 +23,4 @@ Run it from the root of a repository clone with `cdx` on your `PATH` (`cdx test`
     cdx test --golden corpus/c03-nested-create/c03-nested-create.normalized.golden.json corpus/c03-nested-create/c03-nested-create.scenario.yaml
     cdx matrix corpus/c03-nested-create/c03-nested-create.scenario.yaml
 
-See [How cdx decides visibility](../../docs/concepts/how-cdx-decides-visibility.md) for a visual explanation of witness closure.
+See [How `cdx` decides visibility](../../docs/concepts/how-cdx-decides-visibility.md), which explains the same rule under Divulgence.
