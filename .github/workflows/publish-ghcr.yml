@@ -83,10 +83,22 @@ jobs:
           python3 - "$RUNNER_TEMP/jobs.json" <<'PY'
           import json, sys
           jobs = {j["name"]: j["conclusion"] for j in json.load(open(sys.argv[1]))["jobs"]}
-          for need in ("dco", "go (fmt, vet, test, build, lint, vuln)"):
+          # These jobs run on every ci.yml event and must be present with conclusion success.
+          required = (
+              "dco",
+              "go (fmt, vet, test, build, lint, vuln)",
+              "sdk (temurin, dpm, daml sdk, sandbox smoke, e5 hook)",
+          )
+          for need in required:
               if jobs.get(need) != "success":
                   sys.exit(f"ci job {need!r} is {jobs.get(need)!r}, not success")
-          bad = [n for n, c in jobs.items() if c != "success"]
+          # depcheck runs only on pull_request events in ci.yml, so a push run on
+          # main reports it as skipped. Accept skipped or success for that one job.
+          depcheck = "depcheck (policy + govulncheck)"
+          bad = [
+              n for n, c in jobs.items()
+              if c != "success" and not (n == depcheck and c == "skipped")
+          ]
           if bad:
               sys.exit(f"ci jobs not successful: {bad}")
           PY
