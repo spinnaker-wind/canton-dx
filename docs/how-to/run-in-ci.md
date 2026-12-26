@@ -23,7 +23,7 @@ The path rules are the same for `--report` and `--junit`:
 - `PATH` must name a file in a directory that exists. A missing directory is exit `2`.
 - `PATH` cannot contain a `..`, name a directory or a symbolic link, or be the scenario itself (exit `4`).
 - `--junit` cannot be the `--report` or `--golden` file, and `--golden` cannot be the `--report` file (exit `4`).
-- The output directory must be trusted, and output paths must never come from a scenario file. See [Output paths](../output-paths.md).
+- The output directory must be one that only you (or your CI job) can write to. Never take output paths from a scenario file. See [Output paths](../output-paths.md).
 
 A scenario with `expect` blocks or invariants does not need a golden, because the assertions decide the exit code. A golden suits a scenario whose expected result is recorded as a whole report, as the corpus cases do.
 
@@ -39,7 +39,7 @@ echo "exit $?"
 
 On the [vault example](../../examples/vault-starter-privacy/README.md) as it ships, the run exits `0`, and both files are written.
 
-To also compare the run with a golden, add `--golden`. Corpus case C-01, in a checkout of this repository (the repository is public, so the clone needs no GitHub account), runs like this from the repository root:
+To also compare the run with a golden, add `--golden`. In a checkout of this repository, corpus case C-01 runs like this from the repository root:
 
 ```sh illustrative
 cdx test --golden corpus/c01-create-observers/c01-create-observers.normalized.golden.json corpus/c01-create-observers/c01-create-observers.scenario.yaml
@@ -75,7 +75,7 @@ Notice that the step lines of that run all still read `pass`. An invariant belon
 |---|---|---|
 | `0` | Every assertion passed and, if given, the golden matched. | pass |
 | `1` | An assertion failed, or the golden differs. | fail |
-| `2` | Environment: dpm, the JDK, the sandbox, or a report write, a `dpm build` that could not start, or a missing Daml SDK. | fail |
+| `2` | Environment problem: dpm, the JDK, the sandbox, or a report write failed; a `dpm build` could not start; or the Daml SDK is missing. | fail |
 | `4` | Invalid input, including a bad output or golden path; or a `dpm build` that failed, for example because the Daml does not compile. | fail |
 | `5` | Policy denied: a reader user holds more than `CanReadAs` for its own party. | fail |
 | `6` | Inconclusive: at least one assertion was `inconclusive`. | fail |
@@ -85,7 +85,7 @@ Exit `3` is not returned by `cdx test`. An unexpected ledger rejection is a fail
 
 ## 5. A GitHub Actions workflow
 
-This workflow runs on `ubuntu-24.04`, the runner this repository's own workflows use, and pins `actions/checkout` and `actions/upload-artifact` by commit. It installs `cdx` from the v0.2.0 release, so it needs no Go; it performs a shallow checkout of `canton-dx` at `v0.2.0` to run the digest-checked `./ci.sh` steps for dpm 1.1.3 and Daml SDK 3.7.4, alongside the checksum-verified JDK 21. Replace `path/to/your-daml-project` and the scenario path with your own project.
+This workflow runs on `ubuntu-24.04`, the runner this repository's own workflows use, and pins `actions/checkout` and `actions/upload-artifact` by commit. It installs `cdx` from the v0.2.0 release, so it needs no Go. It installs JDK 21 and checks its checksum. It then clones `canton-dx` at `v0.2.0` to run the `./ci.sh` steps that install and check dpm 1.1.3 and Daml SDK 3.7.4. Replace `path/to/your-daml-project` and the scenario path with your own project.
 
 ```yaml
 name: cdx scenarios
@@ -165,10 +165,10 @@ The `if: always()` keeps the files when the run fails, so you can read the repor
 | Exit `4` naming the `--junit` path | It is the same file as `--report` or `--golden`, or it breaks a path rule. Use different files. |
 | Exit `4` naming the golden | The golden is missing, empty, not a regular file, too large, or the same file as `--report`. |
 | Exit `1` with changed lines | The normalized report differs from the golden. Write the report with `--report` and compare it with the golden. |
-| Exit `2` mentioning dpm or Java | The pinned toolchain is missing or not on `PATH`. Check the [installation guide](../installation.md). |
+| Exit `2` mentioning dpm or Java | The pinned toolchain is missing or not on `PATH`. Check the [Installation guide](../installation.md). |
 
 ## Where to go next
 
 - **Write the checks:** [How to test Daml contract visibility before shipping](test-daml-contract-visibility.md).
-- **Debug a failing run:** [Tutorial 3: debug a failing run](../tutorials/03-debug-a-failing-run.md).
+- **Debug a failing run:** [Tutorial 3: Debug a failing run](../tutorials/03-debug-a-failing-run.md).
 - **Commands at a glance:** the [`cdx` cheat sheet](../reference/cheat-sheet.md).

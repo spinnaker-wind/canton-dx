@@ -2,8 +2,8 @@
 
 **Who this is for / You will need.** Anyone starting a new Daml project to
 test with `cdx`. You need a `cdx` build. To build and run the generated
-project you also need the pinned dpm, Daml SDK 3.7.4 and JDK 21 (see the
-repository README); `cdx new` itself needs none of them.
+project you also need the pinned dpm, Daml SDK 3.7.4, and JDK 21 (see the
+[Installation guide](installation.md)); `cdx new` itself needs none of them.
 
 `cdx new` writes files only. It does not contact a ledger or a network,
 runs no other program, and never runs `git`.
@@ -32,8 +32,8 @@ with a letter (`my-project`, `vault2-demo`). The same string becomes the
 directory name, the Daml package name in `daml.yaml`, the scenario name,
 and part of the DAR path `.daml/dist/NAME-0.0.1.dar`.
 
-Refused (exit 4, nothing written): an empty name, `.`, `..`, any `/` or
-`\`, spaces, a leading `-`, uppercase letters, `_`, `.`, a trailing or
+Refused (exit 4, nothing written): an empty name, the names `.` and `..`, any `/` or
+`\`, spaces, a leading `-`, uppercase letters, `_`, any `.` character, a trailing or
 double hyphen, a part that starts with a digit, control or non-ASCII
 characters, a name longer than 64 characters, Windows device names
 (`con`, `prn`, `aux`, `nul`, `com1`-`com9`, `lpt1`-`lpt9`), and the
@@ -68,11 +68,11 @@ is executable.
 - Every file is created with exclusive create (`O_CREAT|O_EXCL`), inside
   the new directory only, through a directory handle that cannot be escaped
   by `..` or a symbolic link.
-- If a write fails part way, everything this run created is removed again,
+- If a write fails partway, everything this run created is removed again,
   in reverse order, and nothing else: files next to `NAME` are never
   touched.
 - The templates are compiled into the binary. Nothing is read from the
-  current directory, your home directory or the network. Placeholders are
+  current directory, your home directory, or the network. Placeholders are
   replaced by plain text substitution; there is no template language.
 
 ## Next steps
@@ -87,7 +87,7 @@ cdx test scenarios/main.scenario.yaml
 
 `cdx test` exits 0 when every assertion passes. The generated README
 describes a quick mutation check: in a copy of the project, move `Bob` from
-a `visible` block to the matching `not_visible` block and `cdx test` must
+a `visible` block to the matching `not_visible` block, and `cdx test` must then
 exit 1.
 
 ## Exit codes

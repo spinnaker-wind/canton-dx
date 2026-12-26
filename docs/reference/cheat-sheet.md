@@ -12,7 +12,7 @@ This cheat sheet gathers the `cdx` commands, their key flags, the exit codes, an
 | `cdx dry-run SCENARIO --step ID`, or the ad-hoc form `cdx dry-run --dar <path.dar> --act-as <Party> --create '#pkg:Mod:Tmpl' --args '{...}'` | Prepares one scenario step, or one ad-hoc command, without committing it. |
 | `cdx new [--template basic\|multi-party] NAME` | Creates a new Daml project from a built-in template. |
 | `cdx explain <code\|file\|->` | Explains a Canton or Daml ledger error from the built-in catalog. |
-| `cdx mcp --workspace DIR [--policy FILE]` | Serves the read-only MCP server for AI clients on standard input and standard output. |
+| `cdx mcp --workspace DIR [--policy FILE]` | Starts the read-only MCP server for AI clients on standard input and standard output. |
 | `cdx help` | Prints the command list and the exit codes. |
 | `cdx help <command>` / `cdx <command> --help` | Prints the help for one command. |
 
@@ -24,7 +24,7 @@ This cheat sheet gathers the `cdx` commands, their key flags, the exit codes, an
 | `--junit PATH` | `test` | Writes JUnit XML to `PATH`: one test case per step, named by its step id, followed by one test case per assertion, named by its assertion id. It changes no exit code. |
 | `--golden PATH` | `test` | Compares the normalized report with a committed golden, byte for byte. A difference is exit `1`. The golden is never written. |
 | `--derived` | `matrix` | Prints the derived view (`witness`, `non-witness`, `unavailable`, `ambiguous`) instead of the observed view. |
-| `--step ID` | `dry-run` | The scenario step to prepare. The steps before it run for real on the throw-away sandbox. |
+| `--step ID` | `dry-run` | The scenario step to prepare. The steps before it run for real on the throwaway sandbox. |
 | `--expect-success` | `dry-run` | Exits `3` when the participant rejects the command. |
 | `--format text\|json` | `version`, `dry-run` | Chooses the output format. |
 | `--template basic\|multi-party` | `new` | Chooses the project template (default `basic`). |
@@ -37,14 +37,14 @@ For `--report` and `--junit`, the directory must exist, and the flags must name 
 
 | Exit | Meaning |
 |---|---|
-| `0` | ok. For `cdx test`, every assertion passed and, if `--golden` was given, the report matched. |
-| `1` | assertion failed. For `cdx test`, an assertion failed or the report differs from the golden; for `cdx matrix`, an unexplained observed/derived disagreement. |
-| `2` | environment or prerequisite, such as a missing dpm or JDK, a sandbox failure, or a failed report write. |
-| `3` | ledger rejected when success was expected. Used only by `cdx dry-run --expect-success`; `cdx test` never returns `3`. |
-| `4` | invalid input: the command line, the scenario file, the Daml project, or a path. Daml that does not compile is also `4`. |
-| `5` | policy denied: a reader user holds more than `CanReadAs` for its own party. |
-| `6` | inconclusive: nothing failed, but at least one assertion was `inconclusive`. |
-| `10` | internal error in `cdx` itself. |
+| `0` | OK. For `cdx test`, every assertion passed and, if `--golden` was given, the report matched. |
+| `1` | Assertion failed. For `cdx test`, an assertion failed or the report differs from the golden; for `cdx matrix`, an unexplained observed/derived disagreement. |
+| `2` | Environment or prerequisite problem, such as a missing dpm or JDK, a sandbox failure, or a failed report write. |
+| `3` | Ledger rejected when success was expected. Used only by `cdx dry-run --expect-success`; `cdx test` never returns `3`. |
+| `4` | Invalid input: the command line, the scenario file, the Daml project, or a path. Daml that does not compile is also `4`. |
+| `5` | Policy denied: a reader user holds more than `CanReadAs` for its own party. |
+| `6` | Inconclusive: nothing failed, but at least one assertion was `inconclusive`. |
+| `10` | Internal error in `cdx` itself. |
 
 When more than one code applies, this order decides which one is returned:
 
@@ -92,10 +92,10 @@ invariants:
 - **A step** has an `id`, an `actAs` list, and exactly one of `create` or `exercise`. An exercise step may add `disclose`, and any step may add `expect`.
 - **`expect` keys:** `visible`, `not_visible`, `authorizers` (`exactly` or `includes`), and `fails` (`category`: `authorization`, `contention`, `not_found`, or `interpretation`). `fails` must be the only key in its `expect`.
 - **Names:** parties in `args` start with `$` (`$Alice`); parties in `expect` and `invariants` do not (`Alice`). A create names its template `"#<package name>:Module:Template"`; assertions use `Module:Template`.
-- **Strict loader:** an unknown or duplicate key, an anchor, or an undeclared party is refused with exit `4` before anything is built.
+- **Strict loader:** an unknown or duplicate key, a YAML anchor (`&name`), or an undeclared party is refused with exit `4` before anything is built.
 
 ## Where to go next
 
-- **Every flag in detail:** the [command-line reference](cli.md).
+- **Every flag in detail:** the [`cdx` command-line reference](cli.md).
 - **Every scenario key:** [Scenario file format](../scenario-format.md).
-- **Words you meet in reports:** the [glossary](glossary.md).
+- **Words you meet in reports:** the [Glossary](glossary.md).

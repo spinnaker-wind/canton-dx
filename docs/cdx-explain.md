@@ -3,11 +3,11 @@
 **Who this is for / You will need.** Anyone who has a Canton or Daml error
 code, a saved JSON Ledger API error body, or a log line with an error in it,
 and wants to know what it means and what to try. You need a `cdx` build.
-`cdx explain` needs no dpm, SDK, JDK, ledger or network.
+`cdx explain` needs no dpm, SDK, JDK, ledger, or network.
 
 `cdx explain` is a local lookup in the built-in **Canton and Daml ledger error catalog**. It does not contact a ledger or a network and runs no other program.
 
-**Scope:** `cdx explain` explains Canton and Daml ledger error codes (such as `CONTRACT_NOT_FOUND` or `DAML_AUTHORIZATION_ERROR`). It does **not** explain `cdx`'s own `CDX-*` diagnostic codes or report/evaluator reason codes (such as `CDX-E-MCP-PATH`, `CDX-W-DERIVED-MISMATCH`, or `OBSERVED-PRESENT`); passing one exits `4` and directs you to [Troubleshooting](troubleshooting.md#4-reason-codes-in-reports-and-matrices).
+**Scope:** `cdx explain` explains Canton and Daml ledger error codes (such as `CONTRACT_NOT_FOUND` or `DAML_AUTHORIZATION_ERROR`). It does **not** explain `cdx`'s own `CDX-*` diagnostic codes or reason codes from reports and the evaluator (such as `CDX-E-MCP-PATH`, `CDX-W-DERIVED-MISMATCH`, or `OBSERVED-PRESENT`); passing one exits `4` and directs you to [Troubleshooting](troubleshooting.md#4-reason-codes-in-reports-and-matrices).
 
 ## Synopsis
 
@@ -76,8 +76,8 @@ Unknown error code "NOT_A_REAL_CODE".
 No catalog entry. This is not one of the 10 Canton error codes in the cdx error catalog; see the Canton error code documentation for details.
 ```
 
-Sanitizing removes terminal escape sequences, control characters and
-bidirectional controls, so a hostile code cannot recolour or reorder the
+Sanitizing removes terminal escape sequences, control characters, and
+bidirectional controls, so a hostile code cannot recolor or reorder the
 terminal. Raw text that names no catalog code and no signal phrase prints
 `Unknown error.` with the same generic message and exits 0.
 

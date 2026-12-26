@@ -1,6 +1,6 @@
 # Tutorial 1: Run your first scenario
 
-**Who this is for / You will need.** You have finished the [quickstart](../quickstart.md) and want to write privacy assertions for a project of your own. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21) and a `cdx` build on Linux x86-64. The commands below assume `cdx` is on your `PATH`.
+**Who this is for / You will need.** You have finished the [Quickstart](../quickstart.md) and want to write privacy assertions for a project of your own. You need the tools from the [Installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21) and a `cdx` build on Linux x86-64. The commands below assume `cdx` is on your `PATH`.
 
 By the end of this tutorial you will have created a small multi-party project, read the scenario it generates, run it, and added your own visibility assertions, including a rule that must hold at every step. You will finish by breaking one assertion on purpose, to see that it can fail. Seeing a check fail on purpose is the best way to trust it later.
 
@@ -101,7 +101,7 @@ steps:
 Read it as follows:
 
 - `parties` declares the three parties. Alice proposes, Bob accepts, and Carol is the outsider who should see nothing.
-- In `create-proposal`, Alice creates the `Proposal`. The `expect` block says Alice and Bob see it, Carol does not, and the root action needs the authority of exactly Alice, the signatory.
+- In `create-proposal`, Alice creates the `Proposal`. The `expect` block says Alice and Bob see it, Carol does not, and the [root action](../reference/glossary.md#root-action) needs the authority of exactly Alice, the signatory.
 - In `accept`, Bob exercises `Accept` on the `Proposal` that `create-proposal` created. The selector `"$create-proposal.created[Main:Proposal]"` names that contract. The `expect` block says Alice and Bob see the `Agreement`, Carol does not, and the root action needs the authority of exactly Bob, the controller.
 
 Notice two naming rules. Party names in `args` start with `$` (`$Alice`), while party names in `expect` do not (`Alice`). A template is written `"#<package name>:Module:Template"` in a `create`, and `Module:Template` in an assertion. [Scenario file format](../scenario-format.md) describes every key.
@@ -133,7 +133,7 @@ cdx test --report out/main.json scenarios/main.scenario.yaml
 
 The report is JSON. Its `assertions` list holds one entry per assertion, with an `id`, an `outcome`, and, when the outcome is not `pass`, a `reason`. Step assertion ids have the form `<step>.expect.visible[<party>][<template>]` and `<step>.expect.not_visible[<party>][<template>]`. The directory named in the report path must already exist.
 
-## 4. Add your own assertions
+## 4. Understand and extend the assertions
 
 Now make the scenario your own by editing `scenarios/main.scenario.yaml`.
 
@@ -151,7 +151,7 @@ Carol is not a stakeholder of either contract. The generated file already assert
           - "Main:Agreement"
 ```
 
-A `not_visible` assertion passes only when the template is absent from a complete read for that party **and** the ledger model agrees that the party is not a witness. If the read and the model disagree, the result is inconclusive, and an inconclusive result fails the run with exit `6`.
+A `not_visible` assertion passes only when the template is absent from a complete read for that party **and** the ledger model agrees that the party is not a [witness](../reference/glossary.md#witness). If the read and the model disagree, the result is inconclusive, and an inconclusive result fails the run with exit `6`.
 
 ### 4c. A rule for the whole scenario
 
@@ -167,7 +167,7 @@ invariants:
       sees: "Main:Agreement"
 ```
 
-Reports name invariants by position, so these two are `invariants[0].never` and `invariants[1].never`. Keep the order stable once other pages or tests refer to those ids.
+Reports name invariants by position, so these two are `invariants[0].never` and `invariants[1].never`. Keep the order stable once other files or tests refer to those ids.
 
 One limit is worth knowing: a `never` rule names one party and one template, and it is checked at every committed step of the scenario. It cannot be narrowed to one step, and it cannot single out some contracts of a template and not others. Use `not_visible` when you mean one step.
 
@@ -226,19 +226,17 @@ Keep the copy for now. [Tutorial 3](03-debug-a-failing-run.md) shows how to debu
 |---|---|
 | Exit `4` and `scenario: unknown YAML key` | A key is misspelled or in the wrong place. The message lists the keys allowed there and the line. See [Scenario file format](../scenario-format.md). |
 | Exit `4` and `"my-app" already exists` | `cdx new` never writes into an existing name. Choose another name. |
-| Exit `2` | An environment problem with dpm, the JDK, or the sandbox, a `dpm build` that could not start, or a missing Daml SDK. Check the [installation guide](../installation.md). |
+| Exit `2` | An environment problem: dpm, the JDK, or the sandbox failed, a `dpm build` could not start, or the Daml SDK is missing. Check the [Installation guide](../installation.md). |
 | Exit `4` | Invalid input, or a `dpm build` that failed, for example because your Daml does not compile. |
 | Exit `6` | At least one assertion was `inconclusive`. Read the report for the reason code. |
 | The report was not written | The directory of the `--report` path must exist. Create it with `mkdir -p out`. |
 
 The exit codes and their precedence are in [`cdx test` exit codes and precedence](../cdx-test-exit-codes.md).
 
-## What a passing run does not prove
-
-A passing run is a regression test for the Daml model in the scenario you tested, not an audit. [What `cdx` does not claim](../what-cdx-does-not-claim.md) sets out the full scope.
+For what a passing run does and does not show, see [What `cdx` does not claim](../what-cdx-does-not-claim.md).
 
 ## Where to go next
 
-- **Catch a real leak:** [Tutorial 2: catch a privacy leak](02-catch-a-privacy-leak.md)
-- **Debug a failure:** [Tutorial 3: debug a failing run](03-debug-a-failing-run.md)
+- **Catch a real leak:** [Tutorial 2: Catch a privacy leak](02-catch-a-privacy-leak.md)
+- **Debug a failure:** [Tutorial 3: Debug a failing run](03-debug-a-failing-run.md)
 - **Understand visibility:** [How `cdx` decides visibility](../concepts/how-cdx-decides-visibility.md)

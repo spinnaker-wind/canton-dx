@@ -12,11 +12,11 @@
 
 ## Stakeholders, informees, and witnesses
 
-These three words come up whenever visibility is discussed, and the vault example defines them as follows:
+These three words come up whenever visibility is discussed. A transaction is a tree of actions (nodes). On this site they mean:
 
 - A **stakeholder** is a signatory, who authorizes the contract, or a contract observer, who sees the contract without authorizing it.
-- An **informee** is a party the ledger records as seeing one event.
-- A **witness** is an informee of a node, or of any ancestor of that node in the transaction.
+- An **informee** is a party the ledger records as seeing one node.
+- A **witness** is an informee of that node, or of any node above it in the transaction.
 
 One rule is easy to miss: naming a party in a contract field gives that party no visibility. In the vault example, `BorrowPosition` carries a `funders` list, but that list is data only. The leak in [Tutorial 2](../tutorials/02-catch-a-privacy-leak.md) comes from adding the line `observer funders`, not from the list itself.
 
@@ -36,9 +36,9 @@ That difference is why the vault example pins `Market.Borrow` as non-consuming. 
 | The market after the exercise | Stays active | Is archived |
 | Who is informed of the exercise | The operator (signatory) and the borrower (actor) | The operator, the borrower, and the funders (contract observers of `Market`) |
 | Who sees the new `BorrowPosition` | The borrower and the operator | The borrower and the operator, plus every funder as a witness |
-| Funder on `Main:BorrowPosition` | `not visible` | Visible through divulgence |
+| Funder on `Main:BorrowPosition` | `not visible` | `visible` (through divulgence) |
 
-The example ships the consuming variant on purpose. In `scenarios/divulgence.scenario.yaml`, the funder is expected to see the nested position, and the run passes. Its twin, `scenarios/divulgence-never-twin.scenario.yaml`, asserts that the funder never sees it and fails on `invariants[0].never` with `OBSERVED-PRESENT`. [Tutorial 2](../tutorials/02-catch-a-privacy-leak.md) runs both.
+The example also ships the consuming variant, on purpose, as a separate scenario: In `scenarios/divulgence.scenario.yaml`, the funder is expected to see the nested position, and the run passes. Its twin, `scenarios/divulgence-never-twin.scenario.yaml`, asserts that the funder never sees it and fails on `invariants[0].never` with `OBSERVED-PRESENT`. [Tutorial 2](../tutorials/02-catch-a-privacy-leak.md) runs both.
 
 **Explicit disclosure** is a separate mechanism. A step's `disclose` list names contracts that the acting party cannot see on its own, which must therefore be given to the ledger explicitly. It is allowed only on an exercise step. Corpus case C-04 uses it so that Charlie can fetch a contract of which he is not a stakeholder. Corpus case C-05 shows divulgence: Bob witnesses a fetch through an ancestor exercise; his later use of the contract without disclosure is rejected, and the same use with the contract disclosed commits.
 
@@ -53,17 +53,15 @@ The example ships the consuming variant on purpose. In `scenarios/divulgence.sce
 
 A negative assertion therefore needs both views to agree that the party did not see the template. If the read and the ledger model disagree, the result is inconclusive with reason `DERIVED-MISMATCH`, and an inconclusive result fails the run with exit `6`. `cdx` fails closed here on purpose: when the evidence cannot decide, it does not pass quietly.
 
-`invariants[].never` is defined over created-event visibility, so a party who witnesses a create also breaks it. The rule is scoped to a template across the whole scenario: it is checked at every committed step, and it cannot be narrowed to one step or to one owner's contracts. Use `not_visible` when you mean one step, and `never` when the promise covers the whole scenario.
+`invariants[].never` looks at created events, so it fails if the party witnesses a create of that template, even without being a stakeholder. The rule is scoped to a template across the whole scenario: it is checked at every committed step, and it cannot be narrowed to one step or to one owner's contracts. Use `not_visible` when you mean one step, and `never` when the promise covers the whole scenario.
 
 The full outcome table, the reason codes, and the derived report fields are in [Scenario file format](../scenario-format.md#what-cdx-test-does-with-assertions-today).
 
-## What this does not show
-
-A passing run is a regression test for the Daml model in the scenario you tested, not an audit. [What `cdx` does not claim](../what-cdx-does-not-claim.md) sets out the full scope.
+For what a passing run does and does not show, see [What `cdx` does not claim](../what-cdx-does-not-claim.md).
 
 ## Where to go next
 
-- **See a leak caught:** follow [Tutorial 2: catch a privacy leak](../tutorials/02-catch-a-privacy-leak.md).
-- **Read the two views side by side:** [Tutorial 3: debug a failing run](../tutorials/03-debug-a-failing-run.md).
+- **See a leak caught:** follow [Tutorial 2: Catch a privacy leak](../tutorials/02-catch-a-privacy-leak.md).
+- **Read the two views side by side:** [Tutorial 3: Debug a failing run](../tutorials/03-debug-a-failing-run.md).
 - **Add checks to your own model:** [How to test Daml contract visibility before shipping](../how-to/test-daml-contract-visibility.md).
-- **Look up a term:** the [glossary](../reference/glossary.md).
+- **Look up a term:** the [Glossary](../reference/glossary.md).

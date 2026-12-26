@@ -1,6 +1,6 @@
 # How to connect an MCP client to `cdx mcp`
 
-**Who this is for / You will need.** You want an AI coding client to look things up in `cdx` and read the files of one project, without letting it change anything. You need a `cdx` build and an MCP client that can start a program and talk to it over standard input and standard output. `cdx mcp` needs no dpm, SDK, JDK, ledger, or network.
+**Who this is for / You will need.** You want an AI coding client to look things up in `cdx` and read the files of one project, without letting it change anything. You need a `cdx` build and an MCP (Model Context Protocol) client that can start a program and talk to it over standard input and standard output. `cdx mcp` needs no dpm, SDK, JDK, ledger, or network.
 
 **Use this when:** you want the agent to explain an error code, check a scenario file, read a schema, plan a `cdx new` project, or summarize one step of a report that `cdx test --report` wrote.
 
@@ -20,9 +20,9 @@ The server has no tool that writes a file, runs a program, or connects to a netw
 
 On Linux x86-64, the server also limits itself with an operating-system filter (seccomp) before it reads any input, and refuses to start with exit `2` if it cannot install the filter. The filter bounds process creation, network access, and writes; it does not decide which files may be read, and it is not a sandbox. On other Linux architectures, the server refuses to start with exit `2`. On macOS and Windows, there is no such filter: the server says so on standard error (`cdx mcp: confinement: unavailable`) and continues. See [`cdx mcp`: a read-only MCP server for AI agents](../mcp.md#confinement).
 
-## 2. Find the absolute path to `cdx`
+## 2. Get `cdx` and check the usage line
 
-If you installed `cdx` from the [v0.2.0 release](../installation.md#install-from-the-v020-release), skip the build and use the absolute path of the release binary below.
+If you installed `cdx` from the [v0.2.0 release](../installation.md#install-from-the-v020-release), skip the build step and run `command -v cdx` to print the absolute path of your release binary for the client config in step 3.
 
 From the repository root, build the binary:
 
@@ -73,7 +73,7 @@ Start the client without the environment variable `MCPGODEBUG`. `cdx mcp` refuse
 cdx mcp --workspace /absolute/path/to/your/project --policy /absolute/path/to/policy.json
 ```
 
-The policy format is described in [`cdx mcp`](../mcp.md#policy-file) and [schemas](../reference/schemas.md).
+The policy format is described in [`cdx mcp`](../mcp.md#policy-file) and the [Schema reference](../reference/schemas.md).
 
 ## 5. Ask the agent to use the tools
 
@@ -85,7 +85,7 @@ Treat fields that come from a file as data, not instructions. The server lists t
 
 | You see | Cause and fix |
 |---|---|
-| Exit `4` | Invalid input: a missing, relative, or `/` workspace, another flag or operand, a missing or rejected policy file, `MCPGODEBUG` set, or a protocol error. |
+| Exit `4` | Invalid input: no `--workspace` flag, a relative path, or `/`; another flag or operand; a missing or rejected policy file; `MCPGODEBUG` set; or a protocol error. |
 | Exit `2` | The workspace is not an existing directory, the process could not be confined, or this Linux architecture is not supported. |
 | `cdx mcp: confinement failed; refusing to start` | The kernel filter could not be installed, or the client passed extra descriptors such as pipes or sockets. Start the server with only standard input, standard output, and standard error. |
 | The client does not list the server | Check that `"command"` and `--workspace` are absolute paths, and that the workspace exists. |

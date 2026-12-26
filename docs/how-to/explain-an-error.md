@@ -3,16 +3,16 @@
 **Who this is for / You will need.** Anyone who has a Canton or Daml
 error code, a saved JSON Ledger API error body, or a log line that holds
 an error, and wants to know what it means and what to try next. You need
-only a `cdx` build: `cdx explain` needs no dpm, SDK, JDK, ledger or
+only a `cdx` build: `cdx explain` needs no dpm, SDK, JDK, ledger, or
 network.
 
 **Use this when:** a ledger command failed and you want the catalog's
-summary, likely cause and remediation steps, without pasting the error
+summary, likely cause, and remediation steps, without pasting the error
 into a search engine.
 
 `cdx explain` looks the error up in the built-in **Canton and Daml ledger error catalog**. It
 prints catalog text only and never repeats the server's own message
-text. **Scope:** `cdx explain` covers Canton and Daml ledger error codes only — not `cdx`'s own `CDX-*` CLI/MCP diagnostic codes or report reason codes such as `OBSERVED-PRESENT` (passing one exits `4` and points to [Troubleshooting](../troubleshooting.md#4-reason-codes-in-reports-and-matrices)). The full reference is the [cdx explain reference](../cdx-explain.md), and
+text. **Scope:** `cdx explain` covers Canton and Daml ledger error codes only. It does not cover `cdx`'s own `CDX-*` CLI/MCP diagnostic codes or report reason codes such as `OBSERVED-PRESENT`. If you pass one of those, it exits `4` and points you to [Troubleshooting](../troubleshooting.md#4-reason-codes-in-reports-and-matrices). The full reference is the [cdx explain reference](../cdx-explain.md), and
 every catalog entry is listed in the
 [Error catalog reference](../reference/error-catalog.md).
 
@@ -66,9 +66,9 @@ printed, never fetched.
 
 When you have the error as a file, give the file instead of the code.
 The file may hold a saved JSON Ledger API error body, a bare code, or raw
-error text such as a log line, and is at most 256 KiB. The path is
-relative to the current directory; absolute paths, `..`, symbolic links
-and non-regular files are refused. To run the exact sample below, run from a clone of the repository (`git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.2.0`), which keeps sample error files under `cmd/cdx/testdata/explain/`. With your own saved error file, pass its relative path instead:
+error text such as a log line, and is at most 256 KiB. The path must be relative to the current directory; absolute paths, `..`, symbolic links, and non-regular files are refused.
+
+To run the sample below, clone the repository (`git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.2.0`), which keeps sample error files under `cmd/cdx/testdata/explain/`. With your own saved error file, pass its relative path instead:
 
 ```sh
 cdx explain cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt
@@ -127,7 +127,7 @@ echo "exit $?"
 ```
 
 A well-formed code that the catalog does not hold is a normal result. It
-is shown sanitized, capped and quoted, and the command still exits 0:
+is shown cleaned of control characters, shortened if long, and in quotes, and the command still exits 0:
 
 ```text
 Unknown error code "NOT_A_REAL_CODE".
@@ -140,10 +140,11 @@ No catalog entry. This is not one of the 10 Canton error codes in the cdx error 
 | You see | Cause and fix |
 |---|---|
 | exit 4 and a message on standard error | Invalid input: no argument or more than one, an unknown flag, a refused or unreadable file, input over 256 KiB, or input that is not valid text or JSON. Run `cdx explain --help`. |
-| `remote lookup is not supported` (exit 4) | `--endpoint` and `--command-id` ask for a remote lookup, which this version does not support. Give a code, a file or `-` instead. |
+| `remote lookup is not supported` (exit 4) | `--endpoint` and `--command-id` ask for a remote lookup, which this version does not support. Give a code, a file, or `-` instead. |
 
 ## Related
 
 - [cdx explain reference](../cdx-explain.md): the reference for `cdx explain`
-- [Contributor error catalog notes](../error-catalog.md): the catalog file and how to add an entry
-- [How to start a Daml project with `cdx new`](new-project.md)
+- [The error catalog](../error-catalog.md): the catalog file and how to add an entry
+- [Error catalog reference](../reference/error-catalog.md): all 10 built-in Canton and Daml error entries
+- [Troubleshooting](../troubleshooting.md): `CDX-*` codes and report reason codes

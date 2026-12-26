@@ -1,10 +1,10 @@
 # `cdx matrix` reference
 
-**Who this is for / You will need.** Daml and Canton developers who want to inspect every party's visibility across every step and template of a scenario. Running `cdx matrix` needs Linux x86-64 with `cdx`, JDK 21, dpm 1.1.3 and Daml SDK 3.7.4 ([installation guide](installation.md)); reading this reference needs nothing installed.
+**Who this is for / You will need.** Daml and Canton developers who want to inspect every party's visibility across every step and template of a scenario. Running `cdx matrix` needs Linux x86-64 with `cdx`, JDK 21, dpm 1.1.3, and Daml SDK 3.7.4 ([Installation guide](installation.md)); reading this reference needs nothing installed.
 
 `cdx matrix [--derived] SCENARIO` runs a scenario on a fresh local sandbox, exactly as
 `cdx test` does, and prints the visibility matrix: one table per step, one row per
-template (`Module:Entity`), one column per scenario party. It does not evaluate the
+template (`Module:Template`), one column per scenario party. It does not evaluate the
 scenario's `expect` blocks; use `cdx test` for those.
 
 ## Cells
@@ -20,14 +20,14 @@ scenario's `expect` blocks; use `cdx test` for those.
 
 The reasons are those of assertions: `DERIVED-MISMATCH`, `INCOMPLETE-READ:<CAUSE>`,
 `UNCONFIRMED-COMMIT`, `DERIVED-UNAVAILABLE`, `AMBIGUOUS-TEMPLATE`,
-`UNVERIFIED-SEMANTICS:<case>` (meaning the step uses Daml semantics — such as interface views, contract key lookups, or rollbacks — that `cdx` has not yet verified against a passing conformance corpus case; see [Scenario file format](scenario-format.md#how-an-assertion-is-decided) and [Troubleshooting](troubleshooting.md#4-reason-codes-in-reports-and-matrices)). A rejected step has no cells; a step that did not run
+`UNVERIFIED-SEMANTICS:<case>`. `UNVERIFIED-SEMANTICS` means the step uses a Daml feature, such as interface views, contract key lookups, or rollbacks, that no passing corpus case covers yet (see [Scenario file format](scenario-format.md#how-an-assertion-is-decided) and [Troubleshooting](troubleshooting.md#4-reason-codes-in-reports-and-matrices)). A rejected step has no cells; a step that did not run
 is `inconclusive (STEP-NOT-RUN)`.
 
 ## Exit codes
 
 | Exit | Meaning |
 |---|---|
-| 0 | every cell decided; observed and derived agree (or only allowlisted divergences) |
+| 0 | every cell decided; observed and derived agree (or every disagreement is on the allowed list; see [How `cdx` decides visibility](concepts/how-cdx-decides-visibility.md)) |
 | 1 | an unexplained disagreement is flagged |
 | 2 | environment: dpm, the sandbox, standard output, or a sandbox that did not stop cleanly |
 | 4 | invalid input: the command line, the scenario file, or Daml that does not compile |

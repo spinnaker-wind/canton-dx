@@ -21,13 +21,7 @@ To also run scenario and corpus checks locally, follow steps 3–5 of [Installat
 
 ## Sign-off
 
-Add a `Signed-off-by` trailer whose email matches the commit author email:
-
-```sh illustrative
-git commit -s
-```
-
-which appends:
+Add a `Signed-off-by` trailer with `git commit -s`. It appends a line like this, whose email must match the commit author:
 
 ```text
 Signed-off-by: Your Name <you@example.com>
@@ -39,26 +33,27 @@ rejects `Co-authored-by` trailers; list only the human author who signs off.
 ## Checks
 
 Run `./ci.sh all-go` before opening a pull request. New direct Go
-dependencies must be Apache-2.0, MIT, BSD or ISC licensed (no AGPL) and need
+dependencies must be Apache-2.0, MIT, BSD, or ISC licensed (no AGPL) and need
 review before they are added.
 
 ## Code blocks in documentation
 
 Automated documentation checks (`go test ./internal/docscheck/...`) read
-every user-facing Markdown page: this file, README.md, the pages under
-`docs/` and `examples/`, except design notes, ADRs, spikes and
-`docs/quickstart.md`, which quickstart-verify runs as written. On those
+every user-facing Markdown page: this page (`CONTRIBUTING.md`), `README.md`,
+and the pages under `docs/` and `examples/`, except design notes,
+architecture decision records (ADRs), spike reports, and
+`docs/quickstart.md`, which `quickstart-verify` runs as written. On those
 pages:
 
 - every fenced code block names its language, one of `sh`, `text`,
-  `json`, `yaml` or `go` (write `sh`, not `bash` or `console`);
+  `json`, `yaml`, or `go` (write `sh`, not `bash` or `console`);
 - every `sh` block is either run by a harness test, listed in
   `snippetRuns` in `internal/docscheck/snippets_test.go`, or tagged
   illustrative: write `sh illustrative` after the opening fence (prefer
   the fence tag over a comment line inside the block so copyable code
   stays clean);
 - `snippetRuns` records the exact body of every run block, so adding,
-  removing or changing a line of a run block fails until its entry (and
+  removing, or changing a line of a run block fails until its entry (and
   the test that runs it) is updated in the same change;
 - `json` and `yaml` blocks must parse, and `go` blocks must parse and be
   gofmt-formatted, whether or not they are tagged illustrative;
@@ -72,18 +67,22 @@ pages:
 The same package checks every tracked Markdown page, design notes and
 ADRs included:
 
-- links: every relative link, image and reference definition must point
+- links: every relative link, image, and reference definition must point
   at a file or directory inside the repository, and every `#anchor` at a
   heading of the target page, spelled as GitHub spells it (lower case,
   punctuation removed, spaces as `-`, `-1`, `-2` for repeated headings);
   see `internal/docscheck/links_test.go`.
-- commands, flags and keys: on the user-facing pages and
+- commands, flags, and keys: on the user-facing pages and
   `docs/quickstart.md`, every `cdx <command>` and `--flag` in an inline
   code span or an `sh` block must exist in `cdx help` (or be a spelling
   from the dispatch table in `cmd/cdx/main.go`, such as `--version`), and
   every key of a scenario in a `yaml` block, or of a report or policy
   file in a `json` block, must exist in its schema under `schemas/`; see
   `internal/docscheck/lint_flags_keys_test.go`.
+
+## Documentation style
+
+User-facing documentation uses US English (`license`, `behavior`, `recognized`), the serial comma, `Linux x86-64` in prose (`linux/amd64` in code and build targets), and consistent word forms: `filesystem`, `throwaway`, `dry-run` (CLI and adjective) / `dry run` (noun), `strict loader`, `acting parties`, `sanitized`, and `standard input`/`standard output`/`standard error`.
 
 ## Commit trailers
 
@@ -97,15 +96,14 @@ Refs: #12
 
 Use the issue number only, with a leading `#`. If one commit addresses
 two issues, use two `Refs` lines. If the issue should stay open for
-remaining work, do not use a closing keyword such as `Fixes`, `Closes` or
+remaining work, do not use a closing keyword such as `Fixes`, `Closes`, or
 `Resolves`; GitHub closes the issue when a commit with one of those
 keywords reaches the default branch.
 
 Keep trailers minimal: `Signed-off-by` is required, and an optional `Refs` trailer may link an issue. Do not add other trailers.
 
 `Refs` is a convention. `./ci.sh` and `.github/workflows/ci.yml`
-do not check for it. The required trailer remains `Signed-off-by` (see
-[Sign-off](#sign-off)).
+do not check for it.
 
 ## Developer Certificate of Origin
 

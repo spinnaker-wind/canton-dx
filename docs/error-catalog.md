@@ -1,8 +1,8 @@
 # The error catalog
 
-**Who this is for / You will need.** Anyone who reads, edits or builds on the
-list of Canton and Daml error codes that `cdx` explains. To read it you need
-nothing but a text editor. To change it you need the Go toolchain of this
+**Who this is for / You will need.** Anyone who reads, edits, or builds on the
+list of Canton and Daml error codes that `cdx` explains. You need nothing to
+read this page. To change the catalog you need the Go toolchain of this
 repository (the tests are `go test ./internal/errcatalog/`).
 
 The catalog is **data and a read-only library**. It does not contact a ledger
@@ -101,7 +101,7 @@ field name or a line number, never catalog text.
 | Size | At most 256 KiB (262,144 bytes). |
 | Bytes | Printable ASCII, line feed and carriage return only. This refuses NUL, other control bytes (so ANSI escapes), tabs, DEL, a byte order mark, bidi controls, invalid UTF-8 and every non-ASCII character. A YAML escape that would produce such a character inside a string (`"\x1b"`, `"\u202e"`) is refused too. |
 | Documents | Exactly one YAML document. |
-| Anchors, aliases, merge keys, tags, nulls | Refused (this closes alias bombs). |
+| Anchors, aliases, merge keys, tags, nulls | Refused (this blocks YAML alias bombs, where a small file expands into a huge one). |
 | Depth and size | At most 8 levels and 5,000 nodes, checked before any value is read. At most 100 entries. |
 | Keys | Only the keys above; an unknown key, a repeated key or a non-string key is refused; the required keys must be present. |
 | Typed decode | A second, strict decode (`KnownFields`) into private structs, after the node pass accepted the bytes. |
@@ -115,7 +115,7 @@ field name or a line number, never catalog text.
    `signals` empty; the entry is then found by its code.
 2. Edit `internal/errcatalog/catalog.yaml`, then copy it to
    `errors/catalog.yaml`.
-3. Add a hand-labelled `JsCantonError` fixture and the code to the pinned list
+3. Add a hand-labeled `JsCantonError` fixture and the code to the pinned list
    in `internal/errcatalog/catalog_test.go`. The tests compare the catalog with
    that explicit list, so adding or removing an entry without updating it fails.
 4. Run `./ci.sh all-go`.

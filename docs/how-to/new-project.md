@@ -4,15 +4,15 @@
 project that `cdx test` can check straight away, starting from nothing but
 a `cdx` build. To create the files you need only `cdx` and a terminal. To
 build the project and run its scenario afterwards you also need the pinned
-dpm 1.1.3, Daml SDK 3.7.4 and JDK 21 (see the [installation guide](../installation.md)).
+dpm 1.1.3, Daml SDK 3.7.4, and JDK 21 (see the [Installation guide](../installation.md)).
 
 **Use this when:** you want the project layout, the `daml.yaml` pin, a
-Daml Script test and a scenario with visibility assertions written for
+Daml Script test, and a scenario with visibility assertions written for
 you, instead of copying them from a corpus case.
 
 `cdx new` writes files only. It contacts no ledger or network, runs no
-other program and never runs `git`. The full reference, with the name
-rules and every file a template writes, is [cdx new reference](../cdx-new.md).
+other program, and never runs `git`. The full reference, with the name
+rules and every file a template writes, is the [cdx new reference](../cdx-new.md).
 
 ## 1. Install `cdx`
 
@@ -21,8 +21,9 @@ Install the prebuilt `cdx` binary from the [v0.2.0 release](../installation.md#i
 ## 2. Create the project in an empty directory
 
 The block below works in a fresh temporary directory, with `cdx` on your
-`PATH`. In your own work, run `cdx new NAME` in the directory where the
-new project should go.
+`PATH`. It runs `cdx new` twice: the second run shows what happens when the
+name is already taken. In your own work, run `cdx new NAME` in the directory
+where the new project should go.
 
 ```sh
 work=$(mktemp -d)
@@ -59,13 +60,13 @@ and `echo "exit $?"` prints `0`.
 
 The second `cdx new demo-notes` finds the directory that the first one
 created. `cdx new` never writes into anything that already exists, so it
-changes nothing, writes this to standard error:
+changes nothing and writes this to standard error:
 
 ```text
 cdx: new: "demo-notes" already exists in this directory; cdx new never writes into an existing file, directory or symbolic link. Choose another name or remove it first.
 ```
 
-and `echo "exit $?"` prints `4` (invalid input).
+Then `echo "exit $?"` prints `4` (invalid input).
 
 ## 3. Choose the other template, if you need it
 
@@ -106,6 +107,6 @@ example built from the `multi-party` template is
 
 ## Related
 
-- [cdx new reference](../cdx-new.md): the reference for `cdx new`
-- [Scenario file format](../scenario-format.md): the scenario file format
-- [How to explain a ledger error](explain-an-error.md)
+- [cdx new reference](../cdx-new.md) — name rules, template file listings, and exit codes
+- [Scenario file format](../scenario-format.md) — scenario YAML keys and assertion syntax
+- [How to explain a ledger error](explain-an-error.md) — look up Canton and Daml error codes

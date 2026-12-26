@@ -62,20 +62,20 @@ into a directory that is already on it, such as `$HOME/.local/bin`.
 tools.** These commands build your Daml project and start a local
 `dpm sandbox`, so they need the JDK, dpm and the Daml SDK. `cdx new`,
 `cdx explain`, `cdx mcp` and `cdx version` need none of them. The pinned
-versions are JDK 21 (Eclipse Temurin 21.0.13.1+2), dpm 1.1.3 and Daml SDK 3.7.4.
+versions are JDK 21 (Eclipse Temurin 21.0.13.1+2), dpm 1.1.3, and Daml SDK 3.7.4.
 First create the tools directory that `./ci.sh` installs into:
 
     export CDX_TOOLS_DIR="$HOME/tools/cdx-tools"
     mkdir -p -m 700 "$CDX_TOOLS_DIR"
 
-Then clone the repository as in [step 1 (Get the code)](#1-get-the-code) and
-run steps 3 to 5 of [Build from source](#build-from-source) below (for `./ci.sh`) to install the pinned JDK, `dpm` and
+Then clone the repository ([step 1](#1-get-the-code) below), because `./ci.sh` lives there, and
+run steps 3 to 5 of [Build from source](#build-from-source) to install the pinned JDK, `dpm`, and
 Daml SDK with checksum checks. Step 2 (Go) and step 6 (the source build) are not
-needed when you use the release binary. Then continue with the [quickstart](quickstart.md).
+needed when you use the release binary. Then continue with the [Quickstart](quickstart.md).
 
 **macOS Apple Silicon.** The `darwin_arm64` binary runs `cdx new`,
-`cdx explain`, `cdx mcp` and `cdx version`. It cannot run `cdx test`,
-`cdx matrix` or `cdx dry-run`, because the sandbox lifecycle is implemented
+`cdx explain`, `cdx mcp`, and `cdx version`. It cannot run `cdx test`,
+`cdx matrix`, or `cdx dry-run`, because the sandbox lifecycle is implemented
 for Linux only and refuses to start a sandbox on other systems. For those
 commands use Linux x86-64, for example in a Linux virtual machine or container.
 
@@ -114,18 +114,17 @@ checksums are in [`tooling/versions.env`](../tooling/versions.env):
 | dpm (Daml Package Manager) | 1.1.3 | builds the Daml package and starts the sandbox |
 | Daml SDK | 3.7.4 | the compiler and sandbox version |
 
-Step 2 installs exactly the pinned Go 1.27.5, even if you already have another
-Go. `GOTOOLCHAIN=local` stops Go from downloading a different version. CI pins
-the same 1.27.5. The earlier run note at the end of this page predates the
-1.27.5 pin; it is a historical record, not a statement of the current pin.
+Step 2 installs exactly the pinned Go 1.27.5, even if another Go version is
+installed. `GOTOOLCHAIN=local` stops Go from downloading a different version.
+CI pins the same 1.27.5.
 
 ## Build from source
 
 The steps below build `cdx` from a checkout of the repository. You need
 them only if you want to build `cdx` yourself or work on it. If you installed
-the release binary, you only need steps 3 to 5, for the JDK, dpm and the SDK.
+the release binary, you only need steps 3 to 5, for the JDK, dpm, and the SDK.
 
-## 1. Get the code
+### 1. Get the code
 
 ```sh
 git clone https://github.com/spinnaker-wind/canton-dx.git
@@ -135,7 +134,7 @@ git checkout v0.2.0
 
 The repository is public, so the clone needs no GitHub account.
 
-## 2. Choose a tools directory and install Go
+### 2. Choose a tools directory and install Go
 
 `ci.sh` puts its downloads in `$CDX_TOOLS_DIR`. If you leave it unset, it uses
 `$RUNNER_TEMP/cdx-tools`, then `$TMPDIR/cdx-tools`, then `/tmp/cdx-tools`. On a
@@ -150,7 +149,7 @@ mkdir -p -m 700 "$CDX_TOOLS_DIR"
 Use the same `CDX_TOOLS_DIR` in every shell where you run `./ci.sh`
 below.
 
-Install the pinned Go 1.27.5, even if you already have a Go on your machine.
+Install the pinned Go 1.27.5, even if another Go version is installed on your machine.
 `./ci.sh go-assert` and CI accept exactly 1.27.5, and the `PATH` line below puts
 the pinned Go ahead of any other Go. Run:
 
@@ -165,7 +164,7 @@ go version
 checks its sha256 and unpacks it into `$CDX_TOOLS_DIR/go`. `go version` must
 print `go1.27.5`.
 
-## 3. Install the JDK (Temurin 21)
+### 3. Install the JDK (Temurin 21)
 
 `ci.sh` does not install a JDK. Download the pinned tarball, check its
 checksum, and unpack it into a directory you choose (`$HOME/tools` below):
@@ -188,7 +187,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 `./ci.sh java-assert` must end with `JDK 21.0.13.1+2; UseBASE64Intrinsics=false`.
 
-## 4. Install dpm and the Daml SDK
+### 4. Install dpm and the Daml SDK
 
 These are the same steps, in the same order, as the `sdk` job in CI.
 `./ci.sh dpm-cli` downloads the pinned dpm release, checks its checksum and
@@ -196,8 +195,8 @@ checks its version. It puts dpm in `$CDX_TOOLS_DIR/dpm-1.1.3/`.
 `./ci.sh sdk-precheck` compares the pinned SDK digests with the registry and
 needs the registry variable below. `./ci.sh sdk-install` installs the pinned SDK
 with that dpm, and `./ci.sh sdk-postcheck` checks the installed content. The
-second `sdk-precheck` refreshes the check after the install, because
-`sdk-postcheck` relies on it:
+second `sdk-precheck` runs the check again after the install, because
+`sdk-postcheck` needs a fresh result:
 
 ```sh
 export DPM_REGISTRY=europe-docker.pkg.dev/da-images/public
@@ -217,7 +216,7 @@ above keeps your shell the same as CI's.
 `DPM_AUTO_INSTALL=false` stops dpm from installing another SDK version on its
 own.
 
-## 5. Put dpm on your `PATH`
+### 5. Put dpm on your `PATH`
 
 ```sh
 export PATH="$CDX_TOOLS_DIR/dpm-1.1.3:$PATH"
@@ -229,7 +228,7 @@ dpm --version
 `version: 1.1.3`. If you open a new shell, set `JAVA_HOME`, `PATH` and
 `CDX_TOOLS_DIR` again, and set `DPM_AUTO_INSTALL=false`.
 
-## 6. Build `cdx`
+### 6. Build `cdx`
 
 ```sh
 GOTOOLCHAIN=local go build -o cdx ./cmd/cdx
@@ -243,7 +242,7 @@ Expected output:
 cdx 0.0.0-dev (sdk pin 3.7.4, dpm pin 1.1.3)
 ```
 
-Once `cdx version` prints that line, continue to the [quickstart](quickstart.md) to run your first scenario and visibility matrix.
+Once `cdx version` prints that line, continue to the [Quickstart](quickstart.md) to run your first scenario, visibility matrix, and dry run.
 
 ## Troubleshooting
 
@@ -253,10 +252,11 @@ Once `cdx version` prints that line, continue to the [quickstart](quickstart.md)
 | `java` is not found, or dpm fails at start | Step 3 or 5 is missing: check `java -version`, that `$JAVA_HOME/bin` is on `PATH`, and that `$CDX_TOOLS_DIR/dpm-1.1.3` is on `PATH`. |
 | `ci.sh: JAVA_TOOL_OPTIONS with -XX:-UseBASE64Intrinsics was not picked up` from `./ci.sh java-assert` | Your shell already sets `JAVA_TOOL_OPTIONS`, which is common behind a proxy or with a custom trust store. `ci.sh` appends the flag after your existing options, but this check looks for the flag directly after `Picked up JAVA_TOOL_OPTIONS:`, so it fails even though the flag reached the JVM. Check that the JVM shows `UseBASE64Intrinsics` as `false` with `java -XX:+PrintFlagsFinal -version 2>/dev/null | grep UseBASE64Intrinsics`, or run the check once with the variable unset: `env -u JAVA_TOOL_OPTIONS ./ci.sh java-assert`. |
 
-## Earlier run
+<details>
+<summary>Earlier run (historical record)</summary>
 
 This is a historical record of one earlier run. It is not a statement of the
-current pins: the pinned Go is now 1.27.5 (see the table at the top), and this
+current pins: the pinned Go is now 1.27.5 (see [Pinned toolchain](#pinned-toolchain)), and this
 record predates that pin and has not been repeated on Go 1.27.5. The run used a
 clean checkout of this repository, JDK 21.0.13.1, dpm 1.1.3 and SDK 3.7.4
 already installed in a shared toolchain directory, and a Go 1.27.3 that was
@@ -269,3 +269,5 @@ shown above; `ci.sh` now uses the pinned registry in that case. The pinned JDK a
 download URLs answer over HTTPS with the strict `curl` flags. The downloads
 themselves (the Go and JDK tarballs, `./ci.sh dpm-cli` and `./ci.sh sdk-install`)
 were not repeated in this run, because the toolchain was already installed.
+
+</details>

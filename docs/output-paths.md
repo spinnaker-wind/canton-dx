@@ -4,7 +4,7 @@
 
 ## Trusted-directory rule
 
-Every output file must live inside an **existing, trusted directory** that you own. `cdx` refuses paths that:
+Every output file must live inside an **existing, trusted directory** — an existing directory that you own and that no one else can write to. `cdx` refuses paths that:
 
 - contain `..` segments,
 - name a symbolic link, directory, or other non-regular file,
@@ -13,4 +13,4 @@ Every output file must live inside an **existing, trusted directory** that you o
 
 ## How files are written
 
-`cdx` writes JSON reports and JUnit XML through a confined directory handle (`os.Root`): it creates a same-directory temporary file with mode `0600`, calls `fsync`, and atomically renames it into place. A failed write never leaves a partial report behind and exits with code `2` (environment).
+`cdx` writes each file in one step, so a reader never sees a half-written report. Under the hood, it writes JSON reports and JUnit XML through a confined directory handle (`os.Root`): it creates a same-directory temporary file with mode `0600`, calls `fsync`, and atomically renames it into place. If a write fails, no partial report is left behind, and `cdx` exits with code `2` (environment).

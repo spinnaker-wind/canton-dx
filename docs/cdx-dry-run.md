@@ -1,21 +1,21 @@
-# cdx dry-run
+# `cdx dry-run` reference
 
-**Who this is for:** Daml developers who want to see what one command would do on a ledger before they commit it, and contributors who maintain the command. **You will need:** a Daml project (a directory with a `daml.yaml`), `dpm` 1.1.3 with the Daml SDK 3.7.4, and Java 21: the same prerequisites as `cdx test` ([quickstart](quickstart.md)).
+**Who this is for / You will need.** Daml developers who want to see what one command would do on a ledger before they commit it, and contributors who maintain the command. You need a Daml project (a directory with a `daml.yaml`), `dpm` 1.1.3 with the Daml SDK 3.7.4, and JDK 21: the same prerequisites as `cdx test` ([Quickstart](quickstart.md)).
 
-`cdx dry-run` prepares **one** Daml command on a **throw-away local sandbox** and shows what the ledger would do with it, without committing it:
+`cdx dry-run` prepares **one** Daml command on a **throwaway local sandbox** and shows what the ledger would do with it, without committing it:
 
-- the **interpreted transaction tree**: every create, exercise and fetch the command would cause, with signatories, stakeholders, acting parties and choice observers;
+- the **interpreted transaction tree**: every create, exercise, and fetch the command would cause, with signatories, stakeholders, acting parties, and choice observers;
 - the **required authorizers**: the parties whose authority the *root* action needs (the signatories of a create; the acting parties, that is the controllers, of an exercise or fetch);
-- the participant's **cost estimation** (traffic cost), shown as given and marked volatile.
+- the participant's **cost estimate** (traffic cost), shown as given and marked volatile.
 
 It uses the Ledger API interactive-submission **prepare** endpoint. Prepare interprets the command and returns the transaction an external signer would sign; cdx decodes that transaction with its fail-closed decoder and prints it. The output always says **"decoded, hash not verified"**: cdx does not recompute the prepared-transaction hash in this version.
 
 ## What it never does
 
-- It **never executes, submits or signs** the prepared transaction. The code has no execute path; a test (`TestNoExecutePath`) fails if one is added.
+- It **never executes, submits, or signs** the prepared transaction. The code has no execute path; a test (`TestNoExecutePath`) fails if one is added.
 - It **never talks to a remote ledger**. `--endpoint` is refused with exit 4 before anything starts. Remote endpoints are planned for a future release.
 - It **never moves the ledger with the prepared command**. cdx reads the ledger end immediately before and immediately after the prepare call. If the two offsets differ, the run fails (exit 2) and no result is printed.
-- It sends no token: the throw-away sandbox runs with Ledger API authorization off.
+- It sends no token: the throwaway sandbox runs with Ledger API authorization off.
 
 ## The two forms
 
@@ -23,7 +23,7 @@ It uses the Ledger API interactive-submission **prepare** endpoint. Prepare inte
 
     cdx dry-run SCENARIO --step ID
 
-SCENARIO is a scenario file (the same format as `cdx test`, read by the same hardened loader). cdx builds the project, boots one sandbox, uploads the scenario's DARs, allocates its parties, and runs every step **before** ID for real, on the throw-away sandbox only, so step ID can use the contracts they created. Step ID itself is **prepared, not submitted**, and no later step runs. If an earlier step fails its own expectation, the dry-run stops: exit 4 when the step failed, exit 2 when the ledger never answered.
+SCENARIO is a scenario file (the same format as `cdx test`, read by the same strict loader). `cdx` builds the project, boots one sandbox, uploads the scenario's DARs, allocates its parties, and runs every step **before** ID for real, on the throwaway sandbox only, so step ID can use the contracts they created. Step ID itself is **prepared, not submitted**, and no later step runs. If an earlier step fails its own expectation, the dry-run stops: exit 4 when the step failed, exit 2 when the ledger never answered.
 
 ### Ad-hoc form
 
@@ -76,24 +76,24 @@ Every string that came from the participant, the DAR or the user is passed throu
 | 4 | Invalid input: bad flags, values, paths, or an unknown `--step` (detected before the sandbox boots), a Daml build failure (detected before the sandbox boots), or a setup step before the target step that failed on the sandbox. |
 | 10 | Internal error (a bug in cdx). |
 
-**Exit 5 (policy denied) is not used in this version.** No policy rule applies to a local dry-run while sandbox authorization is off and remote endpoints are refused. If a policy case appears later, its design note names it.
+**Exit 5 (policy denied) is not used in this version.** No policy rule applies to a local dry run while sandbox authorization is off and remote endpoints are refused.
 
 A rejection counts as an answer only for a **closed list** of participant error codes:
 
-- HTTP 400 or 409 with one of `DAML_AUTHORIZATION_ERROR`, `COMMAND_PREPROCESSING_FAILED`, `DAML_INTERPRETATION_ERROR`, `UNHANDLED_EXCEPTION`, `INTERPRETATION_USER_ERROR`, `TEMPLATE_PRECONDITION_VIOLATED`, `DUPLICATE_CONTRACT_KEY`, `INCONSISTENT_CONTRACT_KEY` or `CONTRACT_NOT_ACTIVE`;
+- HTTP 400 or 409 with one of `DAML_AUTHORIZATION_ERROR`, `COMMAND_PREPROCESSING_FAILED`, `DAML_INTERPRETATION_ERROR`, `UNHANDLED_EXCEPTION`, `INTERPRETATION_USER_ERROR`, `TEMPLATE_PRECONDITION_VIOLATED`, `DUPLICATE_CONTRACT_KEY`, `INCONSISTENT_CONTRACT_KEY`, or `CONTRACT_NOT_ACTIVE`;
 - HTTP 404 with exactly `CONTRACT_NOT_FOUND`.
 
-Every other answer is environment (exit 2): a 400 with a request-format code such as `INVALID_ARGUMENT` or `MISSING_FIELD`, a transient code such as `LOCAL_VERDICT_LOCKED_CONTRACTS`, an unknown code, or a 400, 404 or 409 with no code.
+Every other answer is environment (exit 2): a 400 with a request-format code such as `INVALID_ARGUMENT` or `MISSING_FIELD`, a transient code such as `LOCAL_VERDICT_LOCKED_CONTRACTS`, an unknown code, or a 400, 404, or 409 with no code.
 
 ## Sandbox safety
 
-The sandbox is the same one `cdx test` uses: random loopback ports; a check that every socket of the process group is loopback, at start and again before stop; the Java advisory flag `-XX:-UseBASE64Intrinsics` forced on the JVM (the sandbox refuses to start if the JVM did not pick it up); `DPM_AUTO_INSTALL=false` for the build; and teardown on return, error, panic, Ctrl-C and SIGTERM. Teardown kills the whole process group, reaps it, checks the ports are free and removes the temp directory. A teardown failure is exit 2 even when the dry-run answered (the answer is still printed).
+The sandbox is the same one `cdx test` uses: random loopback ports; a check that every socket of the process group is loopback, at start and again before stop; the Java advisory flag `-XX:-UseBASE64Intrinsics` forced on the JVM (the sandbox refuses to start if the JVM did not pick it up); `DPM_AUTO_INSTALL=false` for the build; and teardown on return, error, panic, Ctrl-C, and SIGTERM. Teardown kills the whole process group, reaps it, checks the ports are free, and removes the temporary directory. A teardown failure is exit 2 even when the dry-run answered (the answer is still printed).
 
 ## Limits of this version
 
 - One command per run; `minimalActAs` is not supported.
 - The prepare user is the default local user `cdx`, the same user the scenario runner submits as.
 - Scenario steps that name a `user` are refused, as in `cdx test`.
-- In the scenario form, the step to prepare is recognised by its position and by its command id (the run id, a hyphen, then exactly the step id). If a submit *before* that position already carries the target's own command id, the run fails closed instead of committing what may be the target. An earlier step whose id merely ends with the target id after a hyphen (for example `pre-arch` before `arch`) is a different step and runs normally.
+- In the scenario form, the step to prepare is recognized by its position and by its command id (the run id, a hyphen, then exactly the step id). If a submit *before* that position already carries the target's own command id, the run fails closed instead of committing what may be the target. An earlier step whose id merely ends with the target id after a hyphen (for example `pre-arch` before `arch`) is a different step and runs normally.
 - The hash is reported, not verified.
 

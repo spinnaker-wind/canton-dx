@@ -1,6 +1,6 @@
 ---
 title: Local privacy testing for Daml and Canton
-description: Catch Daml privacy bugs before your contracts ship with canton-dx, a pre-alpha local privacy test runner for Daml and Canton.
+description: Catch Daml privacy bugs before your contracts ship with canton-dx, an alpha local privacy test runner for Daml and Canton.
 template: splash
 editUrl: false
 prev: false
@@ -14,7 +14,7 @@ import LeakCatchDiagram from '../../components/LeakCatchDiagram.astro';
   <section class="cdx-hero" aria-labelledby="hero-heading">
     <h1 id="hero-heading">Catch Daml privacy bugs before your contracts ship.</h1>
     <p class="cdx-hero-lead">
-      An open-source, pre-alpha local privacy test runner for Daml and Canton developers. <code>canton-dx</code> turns your privacy expectations into YAML scenarios that fail when a party sees a contract it shouldn't.
+      An open-source, alpha local privacy test runner for Daml and Canton developers. You write your privacy expectations as YAML scenarios, and <code>canton-dx</code> fails the run when a party sees a contract it shouldn't.
     </p>
     <div class="cdx-hero-actions">
       <a class="cdx-btn cdx-btn-primary" href="/canton-dx/docs/quickstart/">
@@ -54,7 +54,7 @@ steps:
       visible:     { Bob: ["C11:Guarded"] }
       not_visible: { Carol: ["C11:Guarded"] }`}</code></pre>
       <p style="margin-top:1rem;">
-        In the before-and-after matrix below, the <code>C11:Guarded</code> row tracks a guarded Daml contract template: Carol is <code>not visible</code> before and flips to <code>visible</code> after one edit adds her to the contract's watchers (<a href="/canton-dx/corpus/c11-mutation/">example case C-11</a>). For a full end-to-end walkthrough on a multi-step vault model, try the featured example: <a href="/canton-dx/docs/tutorials/02-catch-a-privacy-leak/">Tutorial 2: Catch a privacy leak</a>.
+        In the before-and-after matrix below, the <code>C11:Guarded</code> row tracks a guarded Daml contract template: Carol's cell reads <code>not visible</code> before the edit and flips to <code>visible</code> after one edit adds her to the contract's watchers (<a href="/canton-dx/corpus/c11-mutation/">example case C-11</a>). For a full end-to-end walkthrough on a multi-step vault model, try the featured example: <a href="/canton-dx/docs/tutorials/02-catch-a-privacy-leak/">Tutorial 2: Catch a privacy leak</a>.
       </p>
     </div>
 
@@ -145,7 +145,7 @@ steps:
     <div>
       <h2 id="why-dx-heading">Why "DX"?</h2>
       <p>
-        <code>DX</code> stands for Developer Experience, with a light nod to "Developer Extra". The <a href="/canton-dx/docs/about/">About page</a> tells the story of how <code>canton-dx</code> came to be, with a little history and trivia.
+        <code>DX</code> stands for Developer Experience, with a light nod to "Developer Extra". The <a href="/canton-dx/docs/about/">About page</a> explains the name and the design ideas behind it.
       </p>
     </div>
   </section>

@@ -1,4 +1,4 @@
-# Quickstart: run `cdx test` and `cdx matrix`
+# Quickstart: run `cdx test`, `cdx matrix`, and `cdx dry-run`
 
 <!-- REVIEW RULE (do not delete this comment). Every `sh` and `text` fence in this
 file is EXECUTED, verbatim, by .github/workflows/quickstart-verify.yml through
@@ -9,20 +9,14 @@ review of the exact head commit, as for a protected path). Prose and tables outs
 fences are ordinary documentation. The script stops if the set of fences changes shape,
 but it does not stop a fence from changing what it runs. -->
 
-**Who this is for / You will need.** A developer who has installed `cdx`,
-for example from the [v0.2.0 release](installation.md#install-from-the-v020-release),
-together with the required Linux x86-64 toolchain — pinned JDK 21, dpm 1.1.3,
-and Daml SDK 3.7.4 ([Installation](installation.md)) — and wants a first green
-run of `cdx test`, `cdx matrix`, and `cdx dry-run`.
-
-**Toolchain requirement (intentional boundary).** Running `cdx test`,
-`cdx matrix`, and `cdx dry-run` requires JDK 21, dpm 1.1.3, and Daml SDK
-3.7.4 on Linux x86-64; there is no toolchain-free sandbox testing in v0.2.0.
-The documented digest-checked toolchain install in
-[Installation](installation.md#4-install-dpm-and-the-daml-sdk) uses a pinned
-clone of the repository for the `./ci.sh` helper steps. Once `cdx` and the
-toolchain are installed and on your `PATH`, steps 1–3 below run in any empty
-directory without needing the repository checkout.
+**Who this is for / You will need.** A developer who wants a first green run
+of `cdx test`, `cdx matrix`, and `cdx dry-run`. You need `cdx` installed (for
+example from the [v0.2.0 release](installation.md#install-from-the-v020-release))
+and the Linux x86-64 toolchain from [Installation](installation.md): JDK 21,
+dpm 1.1.3, and Daml SDK 3.7.4. The toolchain install in
+[Installation](installation.md#4-install-dpm-and-the-daml-sdk) needs a clone of
+the repository, because it uses `./ci.sh`. After that, steps 1–3 run in any
+empty directory without a repository checkout.
 
 ## 1. Create a starter project and run `cdx test`
 
@@ -95,8 +89,8 @@ Scope: ledger-model visibility for this scenario, party set, API query and read 
 
 and `echo $?` prints `0`. A cell is `visible`, `not visible`, or
 `inconclusive (<reason>)`; an inconclusive cell is never shown as `not visible`.
-A cell marked `*` is one where the observed read and the derived ledger model
-disagree (`CDX-W-DERIVED-MISMATCH`); an unexplained one makes the command exit 1.
+A cell marked `*` is one where the observed read and the [derived ledger model](concepts/how-cdx-decides-visibility.md)
+disagree (`CDX-W-DERIVED-MISMATCH`); an unexplained disagreement (one not accounted for by a documented ledger-model exception) makes the command exit 1.
 Add `--derived` to see the derived view (`witness`, `non-witness`,
 `unavailable`, `ambiguous`). See the [cdx matrix reference](cdx-matrix.md) for
 every option.
@@ -111,11 +105,12 @@ cdx dry-run --step create-proposal scenarios/main.scenario.yaml
 echo $?
 ```
 
-`cdx` boots its own throw-away sandbox, runs any steps before that one, and
+`cdx` boots its own throwaway sandbox, runs any steps before that one, and
 prepares `create-proposal` only: it prints the interpreted transaction tree,
-the parties whose authority the step needs, and the cost estimation, then stops
-the sandbox. Nothing is executed or submitted, and the ledger end is checked
-before and after. Exit 0 means the ledger answered, even if it rejected the
+the parties whose authority the step needs, and a cost estimate, then stops
+the sandbox. Nothing is executed or submitted, and `cdx` checks the ledger's
+latest offset ([ledger end](reference/glossary.md#ledger-end)) before and after
+to confirm nothing was written. Exit 0 means the ledger answered, even if it rejected the
 step. See the [cdx dry-run reference](cdx-dry-run.md) for every option and exit
 code.
 
@@ -123,7 +118,7 @@ code.
 
 The conformance corpus cases live in the `canton-dx` repository and are not
 included in the release archive. If you want to run the corpus cases and compare
-against committed goldens, clone the repository at the release tag first (no
+against the expected-output ([golden](reference/glossary.md#golden-file)) files committed in the repository, clone the repository at the release tag first (no
 GitHub account is needed):
 
     git clone https://github.com/spinnaker-wind/canton-dx.git
@@ -146,7 +141,7 @@ cdx: test: 1 step(s): 1 pass, 0 fail, 0 inconclusive, 0 skipped
 cdx: test: the normalized report matches the golden file "corpus/c01-create-observers/c01-create-observers.normalized.golden.json"
 ```
 
-and `echo $?` prints `0`. The same command works for the other eight corpus
+and `echo $?` prints `0`. The same command, with the case name changed in both paths, works for the other eight corpus
 cases: `c02-choice-observers`, `c03-nested-create`, `c04-fetch-visibility`,
 `c05-divulgence`, `c09-multi-actas`, `c10-propose-accept`, `c11-mutation`,
 and `c12-any-party-reader`.
@@ -187,7 +182,7 @@ Scope: ledger-model visibility for this scenario, party set, API query and read 
 |---|---|
 | 0 | every assertion passed and, if `--golden` was given, the report matched |
 | 1 | an assertion failed, or the report differs from the golden (`cdx matrix`: an unexplained observed/derived disagreement) |
-| 2 | an environment problem, such as dpm, Java or the pinned Daml SDK missing (`SDK_NOT_INSTALLED`, whatever the working directory), a `dpm build` that could not start, or a sandbox that did not stop cleanly |
+| 2 | an environment problem: dpm, Java, or the pinned Daml SDK missing (`SDK_NOT_INSTALLED`; this is exit 2 in any directory), a `dpm build` that could not start, or a sandbox that did not stop cleanly |
 | 4 | invalid input: the command line, the scenario file or a path, or a `dpm build` that failed, for example because your Daml does not compile |
 | 5 | policy denied: a reader user holds more than `CanReadAs` for its own party (corpus C-12) |
 | 6 | inconclusive: the ledger answer could not be trusted (`cdx matrix`: a cell is inconclusive) |
@@ -207,4 +202,4 @@ The full table, precedence, and check order are in
 
 ## Next
 
-Continue to [Tutorial 1: Write your first privacy scenario](tutorials/01-first-privacy-scenario.md) to add invariants and test a failing run.
+Continue to [Tutorial 1: Run your first scenario](tutorials/01-first-privacy-scenario.md) to add invariants and test a failing run.

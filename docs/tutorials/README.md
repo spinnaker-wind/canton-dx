@@ -1,11 +1,11 @@
 # Tutorials
 
-**Who this is for / You will need.** Developers learning `cdx` by working through a complete, end-to-end example. Before starting a tutorial, install `cdx`, for example [from the v0.2.0 release](../installation.md#install-from-the-v020-release), and the pinned toolchain for running scenarios, using the [installation guide](../installation.md). Tutorials 2 and 3 use the vault example from the repository, so they start with a checkout; the repository is public and the clone needs no GitHub account.
+**Who this is for / You will need.** Developers learning `cdx` by working through a complete, end-to-end example. Before starting a tutorial, install `cdx`, for example [from the v0.2.0 release](../installation.md#install-from-the-v020-release), and the pinned toolchain for running scenarios, using the [Installation guide](../installation.md). Tutorials 2 and 3 use the vault example from the repository, so they start with a checkout; the repository is public and the clone needs no GitHub account.
 
 ## Start here
 
 - [Quickstart](../quickstart.md) — scaffold a `multi-party` starter project and run your first `cdx test`, `cdx matrix`, and `cdx dry-run` checks.
-- [Vault starter privacy example](../../examples/vault-starter-privacy/README.md) — a multi-party Daml vault model (not a lending protocol) with two privacy invariants, a one-line leak mutation, and a divulgence scenario.
+- [Vault starter privacy example](../../examples/vault-starter-privacy/README.md) — a deliberately tiny vault model, built to show privacy properties rather than real lending, with two privacy invariants, a one-line leak mutation, and a [divulgence](../reference/glossary.md#divulgence) scenario.
 
 ## Tutorials
 

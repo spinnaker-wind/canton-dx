@@ -18,7 +18,7 @@ The files of this case are in [`corpus/c04-fetch-visibility`](https://github.com
 | `create-gate` | Alice creates `FetchGate` with Charlie as observer. | Alice and Charlie see `C04:FetchGate`; Bob and Dave do not. |
 | `read-target` | Charlie exercises `ReadTarget` with `Target` disclosed. | Alice and Charlie are informed; **Bob is not informed**; Dave is not informed. |
 
-The Daml Script test `C04Test` also verifies that Bob cannot exercise `ReadTarget`, Charlie fails without explicit disclosure, and Charlie is never promoted into `Target`'s active contract set.
+The Daml Script test `C04Test` also verifies that Bob cannot exercise `ReadTarget`, Charlie fails without explicit disclosure, and Charlie never gets `Target` in their active contract set.
 
 Run it from the root of a repository clone with `cdx` on your `PATH` (`cdx test` builds the Daml project itself):
 

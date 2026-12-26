@@ -84,13 +84,13 @@ invariants:
       sees: "Main:BorrowPosition"
 ```
 
-A `not_visible` or `never` assertion passes only when the party's own read is clear **and** the ledger model agrees that the party is not a witness. If the two disagree, the result is inconclusive, and the run fails with exit `6` rather than passing quietly.
+A `not_visible` or `never` assertion passes only when the template is absent from the party's complete read **and** the ledger model agrees that the party is not a witness. If the two disagree, the result is inconclusive, and the run fails with exit `6` rather than passing quietly.
 
 ## Watch for consuming choices
 
 On the EVM, a function call does not change who can read state. On Canton, whether a choice is consuming changes who is informed. A consuming exercise informs the stakeholders of the exercised contract, including its contract observers, and those parties witness contracts created inside it. A non-consuming exercise informs only the signatories, the actors, and the choice observers.
 
-The vault example pins `Market.Borrow` as non-consuming so that the funders, who are contract observers of `Market`, never witness the `BorrowPosition` created inside `Borrow`. [How `cdx` decides visibility](../concepts/how-cdx-decides-visibility.md) explains this with the consuming variant side by side.
+The vault example makes `Market.Borrow` non-consuming so that the funder, a contract observer of `Market`, never witnesses the `BorrowPosition` created inside `Borrow`. [How `cdx` decides visibility](../concepts/how-cdx-decides-visibility.md) explains this with the consuming variant side by side.
 
 ## Run it the way you run `forge test`
 
@@ -106,7 +106,7 @@ As with `forge test`, the exit code decides whether the job passes. Exit `0` mea
 
 ## Where to go next
 
-- **Write your first scenario:** [Tutorial 1: run your first scenario](../tutorials/01-first-privacy-scenario.md).
-- **See a privacy leak caught:** [Tutorial 2: catch a privacy leak](../tutorials/02-catch-a-privacy-leak.md).
+- **Write your first scenario:** [Tutorial 1: Run your first scenario](../tutorials/01-first-privacy-scenario.md).
+- **See a privacy leak caught:** [Tutorial 2: Catch a privacy leak](../tutorials/02-catch-a-privacy-leak.md).
 - **Add it to CI:** [How to run `cdx` in CI](run-in-ci.md).
-- **Look up a term:** the [glossary](../reference/glossary.md).
+- **Look up a term:** the [Glossary](../reference/glossary.md).

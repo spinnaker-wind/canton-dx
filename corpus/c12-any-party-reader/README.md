@@ -14,8 +14,8 @@ Alice creates `Note` with Bob as reader. The scenario expects Bob to see `C12:No
 
 ## The planted failure
 
-`cdx test` reads the ledger as one reader user per party, and each reader user must hold exactly `CanReadAs` for its own party. `--plant-any-party-reader Carol` is a test option that gives Carol's reader user wider rights (`CanReadAsAnyParty`). `cdx test` then refuses to trust Carol's reads: it reports `OBSERVER-RIGHTS`, exits 5, and writes no report. This keeps a visibility result from being based on a read that could see more than the party itself. 
-> **Unlisted test-only flag (project decision):** `--plant-any-party-reader` is an unlisted test-harness fault-injection flag, intentionally omitted from `cdx help test`. It is **not** a supported user interface and exists solely to test the `OBSERVER-RIGHTS` refusal guard.
+`cdx test` reads the ledger as one reader user per party, and each reader user must hold exactly `CanReadAs` for its own party. `--plant-any-party-reader Carol` is a hidden test-only flag that gives Carol's reader user wider rights (`CanReadAsAnyParty`). `cdx test` then refuses to trust Carol's reads: it reports `OBSERVER-RIGHTS`, exits 5, and writes no report. This keeps a visibility result from being based on a read that could see more than the party itself. 
+> **Test-only flag:** `--plant-any-party-reader` is a hidden test-only flag, intentionally omitted from `cdx help test`. It is **not** a supported user interface and exists solely to test the `OBSERVER-RIGHTS` refusal guard.
 
 Run it from the root of a repository clone with `cdx` on your `PATH` (`cdx test` builds the Daml project itself):
 

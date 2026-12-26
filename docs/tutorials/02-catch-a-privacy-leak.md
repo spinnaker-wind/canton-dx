@@ -1,6 +1,6 @@
 # Tutorial 2: Catch a privacy leak
 
-**Who this is for / You will need.** You have finished [Tutorial 1](01-first-privacy-scenario.md) and want to see a privacy check fail when the model leaks. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), `cdx` on Linux x86-64 (for example the [v0.2.0 release binary](../installation.md#install-from-the-v020-release), on your `PATH`), and a checkout of `canton-dx`, because the vault example is in the repository and not in the release archive. The repository is public, so the clone needs no GitHub account:
+**Who this is for / You will need.** You have finished [Tutorial 1](01-first-privacy-scenario.md) and want to see a privacy check fail when the model leaks. You need the tools from the [Installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), `cdx` on Linux x86-64 (for example the [v0.2.0 release binary](../installation.md#install-from-the-v020-release), on your `PATH`), and a checkout of `canton-dx`, because the vault example is in the repository and not in the release archive. The repository is public, so the clone needs no GitHub account:
 
     git clone https://github.com/spinnaker-wind/canton-dx.git
     cd canton-dx
@@ -10,7 +10,7 @@ Start in the root of that checkout, with `cdx` on your `PATH`.
 
 By the end of this tutorial you will have run a privacy test that passes, introduced a one-line leak into a copy of the model, and watched the same test fail and name exactly what leaked. That is the core loop `cdx` is built for: state who must never see what, then let CI tell you when a change breaks it.
 
-You will use the `vault-starter-privacy` example, a deliberately tiny vault with one operator, one borrower, and one funder. It is not a lending protocol; it exists to show the privacy properties a vault needs.
+You will use the `vault-starter-privacy` example, a deliberately tiny vault with one operator, one borrower, and one funder. It is deliberately minimal, built to show privacy properties rather than real lending.
 
 ## 1. Read the two privacy promises
 
@@ -33,7 +33,7 @@ invariants:
 
 Notice that each invariant is named in reports by its position in this list, so keep the order as it is. INV-2 counts any way the funder could see a position, including being informed of the event that created it.
 
-Two design details make INV-2 true today. First, `BorrowPosition` has the borrower and the operator as signatories and no observers, and the `funders` list it stores is only data: naming a party in a field does not let that party see the contract. Second, `Market.Borrow`, the choice that creates the position, is non-consuming. The funder is an observer of `Market`, and a consuming exercise would inform the market's observers and so let the funder witness the new position. Because `Borrow` is non-consuming, the funder is not informed.
+Two design details make INV-2 hold. First, `BorrowPosition` has the borrower and the operator as signatories and no observers, and the `funders` list it stores is only data: naming a party in a field does not let that party see the contract. Second, `Market.Borrow`, the choice that creates the position, is non-consuming. The funder is an observer of `Market`, and a consuming exercise would inform the market's observers and so let the funder witness the new position. Because `Borrow` is non-consuming, the funder is not informed.
 
 ## 2. Run the example as it ships
 
@@ -83,7 +83,7 @@ In the copy, `BorrowPosition` now reads:
     observer funders
 ```
 
-Notice the new second line. Every funder is now an observer, and so a stakeholder, of each `BorrowPosition`, which means the funder can see it. INV-2 must now fail.
+Notice the new second line. The funder is now an observer, and so a stakeholder, of every `BorrowPosition`, so it can see them. INV-2 must now fail.
 
 ## 4. Run the mutated copy
 
@@ -107,7 +107,7 @@ cdx: test: 4 step(s): 4 pass, 0 fail, 0 inconclusive, 0 skipped
 exit 1
 ```
 
-And the report shows why:
+The exit code and the report show why:
 
 - `echo "exit $?"` prints exactly `1`.
 - In `out/mutant.json`, the one failing assertion is `invariants[1].never`, with reason `OBSERVED-PRESENT`: the funder's read contained a `BorrowPosition` create.
@@ -180,12 +180,10 @@ cd "$HOME"
 rm -rf "$work"
 ```
 
-## What a passing run does not prove
-
-A passing run is a regression test for the Daml model in the scenario you tested, not an audit. [What `cdx` does not claim](../what-cdx-does-not-claim.md) sets out the full scope.
+For what a passing run does and does not show, see [What `cdx` does not claim](../what-cdx-does-not-claim.md).
 
 ## Where to go next
 
-- **Debug a failure:** [Tutorial 3: debug a failing run](03-debug-a-failing-run.md)
-- **Run this in CI:** [How to run `cdx test` in CI](../how-to/run-in-ci.md)
+- **Debug a failure:** [Tutorial 3: Debug a failing run](03-debug-a-failing-run.md)
+- **Run this in CI:** [How to run cdx in CI](../how-to/run-in-ci.md)
 - **Understand visibility:** [How `cdx` decides visibility](../concepts/how-cdx-decides-visibility.md)

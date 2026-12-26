@@ -7,17 +7,17 @@ Actions page, because only a maintainer can start the workflow. Reading
 this page needs nothing installed.
 
 **Use this when:** you want the two release archives, their CycloneDX
-SBOMs (software bills of materials) and `SHA256SUMS` built on a GitHub
+SBOMs (software bills of materials), and `SHA256SUMS` built on a GitHub
 runner, instead of building them locally with the release dry-run.
 
 The workflow is `.github/workflows/release.yml`. It is a build-only
-workflow. It creates no tag and no GitHub release, publishes nothing and
+workflow. It creates no tag and no GitHub release, publishes nothing, and
 signs nothing.
 
 ## What the workflow does
 
 A maintainer starts it by hand. It has no other trigger: no push, pull
-request or schedule starts it.
+request, or schedule starts it.
 
 1. It checks out the repository without keeping credentials.
 2. It checks the version input. The version must look like `0.1.0` or
@@ -26,15 +26,6 @@ request or schedule starts it.
    `0.1.0` as its default value, so it must be changed to the version
    being built. When `tooling/release-dry-run.sh` is run locally without
    `--version`, it uses `0.0.0-dryrun`.
-
-   Every release archive must be built with the exact Go version pinned in
-   `tooling/versions.env` (Go 1.27.5 for v0.2.0). The workflow installs that
-   pinned toolchain, and `release-dry-run.sh` checks the first line of
-   `go version -m` of each built binary against `GO_VERSION`. It fails, and
-   writes no release files, if a binary was built with any other Go version.
-   This check was added after v0.1.1, whose published binary was built with
-   Go 1.27.3 and therefore does not reproduce from its tag.
-
 3. It installs the pinned Go toolchain and downloads the Go modules, which
    `go.sum` verifies.
 4. It installs the pinned SBOM tool, `cyclonedx-gomod`, and checks its
@@ -42,7 +33,13 @@ request or schedule starts it.
 5. It builds the release files with
    [`tooling/release-dry-run.sh`](../../tooling/release-dry-run.sh), the
    same offline, reproducible script as the release dry-run, with the
-   version input.
+   version input. Every release archive must be built with the exact Go
+   version pinned in `tooling/versions.env` (Go 1.27.5 for v0.2.0);
+   `release-dry-run.sh` checks the first line of `go version -m` of each
+   built binary against `GO_VERSION` and fails without writing release files
+   if any other Go version was used (added after v0.1.1, whose published
+   binary was built with Go 1.27.3 and therefore does not reproduce from its
+   tag).
 6. It checks the result with `--verify-dir`, copies only the five release
    files into a staging directory, and checks that directory again with
    `--verify-dir` and `sha256sum -c SHA256SUMS`.

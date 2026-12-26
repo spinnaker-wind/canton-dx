@@ -1,6 +1,6 @@
 # Reference
 
-**Who this is for / You will need.** Developers looking up exact command flags, scenario syntax, exit codes, JSON schemas, MCP tool signatures, or error catalog entries. The CLI, schema, MCP tool, and error catalog pages in this folder are generated from the `cdx` source tree and checked by tests; the remaining reference pages are written by hand.
+**Who this is for / You will need.** Developers looking up exact command flags, scenario syntax, exit codes, JSON schemas, MCP tool signatures, or error catalog entries. The CLI, schema, MCP tools, and error catalog pages are generated from the `cdx` source code and checked by tests; the remaining reference pages are written by hand.
 
 ## Reference pages
 
@@ -15,7 +15,7 @@
 | [`cdx new`](../cdx-new.md) | Built-in project templates (`basic`, `multi-party`), naming rules, and generated files. |
 | [`cdx dry-run`](../cdx-dry-run.md) | Scenario-step and ad-hoc command dry-runs, input rules, JSON output, and exit codes. |
 | [`cdx explain`](../cdx-explain.md) | Local Canton and Daml ledger error lookup, input modes, and scope boundaries. |
-| [MCP server](../mcp.md) | Read-only stdio MCP server (`cdx mcp`), workspace confinement, policy files, and stderr vocabulary. |
+| [MCP server](../mcp.md) | Read-only MCP server (`cdx mcp`) on standard input and standard output, workspace confinement, policy files, and the messages it writes to standard error. |
 | [MCP tools reference](mcp-tools.md) | Tool titles, read-only annotations, and input schemas served by `cdx mcp`. |
 | [Schema reference](schemas.md) | Property tables, types, and constraints for the scenario, report, and policy JSON Schemas (version 1). |
 | [Error catalog reference](error-catalog.md) | Every built-in Canton and Daml error code, category, cause, remediation step, and signal phrase. |

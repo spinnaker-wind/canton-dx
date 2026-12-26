@@ -23,7 +23,7 @@ python3 -I -B tooling/ci_triage.py jobs.json     # exit 0 nothing suspect, 3 sus
 
 ## 3. govulncheck staleness (`tooling/vuln_staleness.py`)
 
-Looks at the last COMPLETED successful scan of `main` (a `ci.yml` run on `main` from a push, the nightly schedule or a manual dispatch), not at the cron wake. Warns above 26 hours, stale above 36 hours or when there is no such run. Every push to `main` runs `./ci.sh vuln` in the `go` job, so the nightly run is the backstop.
+The tool looks at the last completed, successful scan of `main` (a `ci.yml` run on `main` from a push, the nightly schedule, or a manual dispatch), not at the cron wake. Warns above 26 hours, stale above 36 hours or when there is no such run. Every push to `main` runs `./ci.sh vuln` in the `go` job, so the nightly run is the backstop.
 
 ```sh illustrative
 # runs.json is the body of GET /repos/spinnaker-wind/canton-dx/actions/workflows/ci.yml/runs?branch=main&status=completed&per_page=50
@@ -36,7 +36,7 @@ After the workflow file is on `main`, every completed `ci` run on a pull request
 
 ## 5. Credential preflight (`tooling/cred_preflight.py`)
 
-Run it before a land. It reads the token from one environment variable (default `CDX_GH_TOKEN_ORG`), checks that the credential can read and write Actions and how many days remain, and lists any other `CDX_GH*` variable by name so a dead one can be removed. It never prints the token or anything derived from it.
+Run it before you merge (land) a change. It reads the token from one environment variable (default `CDX_GH_TOKEN_ORG`), checks that the credential can read and write Actions and how many days remain, and lists any other `CDX_GH*` variable by name so a dead one can be removed. It never prints the token or anything derived from it.
 
 ```sh illustrative
 python3 -I -B tooling/cred_preflight.py --repo spinnaker-wind/canton-dx --expect CDX_GH_TOKEN_ORG
@@ -50,11 +50,20 @@ The write probe is a `POST` to `actions/runs/0/cancel`. Run id 0 never exists, s
 `cdx new` writes a Daml project from a built-in template. Its Go tests prove that the files are written, but only the pinned dpm and Daml SDK can prove that what it writes builds and passes. `scaffold-check` closes that gap in the `sdk` job of `ci.yml`, as its last step, after `corpus-golden`:
 
 1. It creates one fresh directory with `mktemp -d` (under `$RUNNER_TEMP`, `$TMPDIR` or `/tmp`). An `EXIT` trap removes it however the step ends, and the step then fails if the directory still exists.
-2. For each template (`basic`, `multi-party`) it runs `cdx new --template <name> ci-<name>` there, then `dpm build`, `dpm test` (at least one test must report passed, as in `corpus-test`) and `cdx test --report <file> scenarios/main.scenario.yaml` **twice** (through `reap_run`, so a defunct child also fails it) inside the generated project, each run on its own fresh sandbox and each writing its normalized report. Both runs must exit 0, both reports must be non-empty, and the two normalized reports must be byte-identical (`cmp`) (two-run determinism requirement). The sandbox runs with authorization off, the default.
+2. For each template (`basic`, `multi-party`) it runs `cdx new --template <name> ci-<name>` there, then `dpm build`, `dpm test` (at least one test must report passed, as in `corpus-test`) and `cdx test --report <file> scenarios/main.scenario.yaml` **twice** (through `reap_run`, so a defunct child also fails it) inside the generated project, each run on its own fresh sandbox and each writing its normalized report. Both runs must exit 0, both reports must be non-empty, and the two normalized reports must be byte-identical when compared with `cmp`. This is the two-run determinism requirement. The sandbox runs with authorization off, the default.
 3. It forces `DPM_AUTO_INSTALL=false` and uses the pinned dpm through `CDX_DPM`. It never sets `JAVA_TOOL_OPTIONS`: the value from the workflow must reach the JVMs, and the step fails if it lacks `-XX:-UseBASE64Intrinsics` (the JDK Base64-intrinsics workaround flag).
 4. Failing twin: it generates one more `basic` project, changes the expected authorizer of the create step from `Alice` to `Bob` (one line, count checked before and after), and runs `cdx test`. The exit status must be exactly 1 (assertion failed). 0 would mean the check cannot fail; 4, 2 or 10 mean a different problem, not the planted assertion.
 
-`scaffold-selftest` needs no dpm, no Java and no sandbox, so it runs in the `go` job and inside `./ci.sh all-go`. It checks `bash -n ci.sh` and, when `shellcheck` is installed, the scaffold block of `ci.sh`; checks that `ci.yml` runs `scaffold-check` in the `sdk` job and has no `pull_request_target`; and then drives the same harness with the real `cdx new` and a stub `dpm` and `cdx test`. Each planted fault must be reported: a twin that exits 0 or 4, a failing `dpm build`, a test run with no passed test, a failing `cdx test` on a good project, a second run whose normalized report differs from the first, a run that writes no report, a missing `-XX:-UseBASE64Intrinsics` flag, and a temporary directory that is left behind. It also fails if a template is added to `cdx new` but not to `SCAFFOLD_TEMPLATES` in `ci.sh`.
+`scaffold-selftest` needs no dpm, no Java and no sandbox, so it runs in the `go` job and inside `./ci.sh all-go`. It checks `bash -n ci.sh` and, when `shellcheck` is installed, the scaffold block of `ci.sh`; checks that `ci.yml` runs `scaffold-check` in the `sdk` job and has no `pull_request_target`; and then drives the same harness with the real `cdx new` and a stub `dpm` and `cdx test`. Each planted fault must be reported:
+
+- a twin that exits 0 or 4,
+- a failing `dpm build`,
+- a test run with no passed test,
+- a failing `cdx test` on a good project,
+- a second run whose normalized report differs from the first,
+- a run that writes no report,
+- a missing `-XX:-UseBASE64Intrinsics` flag, and
+- a temporary directory that is left behind. It also fails if a template is added to `cdx new` but not to `SCAFFOLD_TEMPLATES` in `ci.sh`.
 
 ```sh illustrative
 ./ci.sh scaffold-selftest    # a few seconds, no sandbox, no SDK; ends with: ==> scaffold-selftest PASS
@@ -71,7 +80,7 @@ The write probe is a `POST` to `actions/runs/0/cancel`. Run id 0 never exists, s
 
 ## 8. Live prepare check (`./ci.sh prepare-spike` and `./ci.sh prepare-spike-selftest`)
 
-This check (invoked as `./ci.sh prepare-spike` — the command keeps its original `prepare-spike` name for CI workflow stability even though the check is now a permanent CI gate) verifies that the JSON Ledger API endpoint `POST /v2/interactive-submission/prepare` interprets commands for ordinary local parties on the pinned sandbox (dpm 1.1.3, Daml SDK 3.7.4) and leaves the ledger unchanged. It runs as the last step of the `sdk` job, after the scaffold check.
+This check verifies that the JSON Ledger API endpoint `POST /v2/interactive-submission/prepare` interprets commands for ordinary local parties on the pinned sandbox (dpm 1.1.3, Daml SDK 3.7.4) and leaves the ledger unchanged. It is run as `./ci.sh prepare-spike`; the name is left over from an early experiment and kept so the CI workflow does not change. It runs as the last step of the `sdk` job, after the scaffold check.
 
 How it works:
 
@@ -92,7 +101,7 @@ Exit codes of the script: 0 every assertion held; 1 a safety rule or an asserted
 
 ## 9. Dry-run check (`./ci.sh dry-run-check` and `./ci.sh dry-run-selftest`)
 
-`cdx dry-run` ([cdx dry-run reference](cdx-dry-run.md)) prepares one command on a throw-away sandbox. Its Go tests use fake ledgers and the real prepare answers captured from SDK 3.7.4; they cannot prove that the real participant accepts the request cdx builds, that the default user `cdx` may prepare on the authorization-off sandbox, that the ledger end really stays put, or that two real runs give the same normalized tree. `dry-run-check` proves those four things live. It runs in the existing `sdk` job of `ci.yml` (no new job, no new permission, no new network access, no token), as the step after the live prepare check, and it inherits the job's JDK advisory flag (`-XX:-UseBASE64Intrinsics`, set through `JAVA_TOOL_OPTIONS`).
+`cdx dry-run` ([cdx dry-run reference](cdx-dry-run.md)) prepares one command on a throwaway sandbox. Its Go tests use fake ledgers and the real prepare answers captured from SDK 3.7.4; they cannot prove that the real participant accepts the request cdx builds, that the default user `cdx` may prepare on the authorization-off sandbox, that the ledger end really stays put, or that two real runs give the same normalized tree. `dry-run-check` proves those four things live. It runs in the existing `sdk` job of `ci.yml` (no new job, no new permission, no new network access, no token), as the step after the live prepare check, and it inherits the job's JDK advisory flag (`-XX:-UseBASE64Intrinsics`, set through `JAVA_TOOL_OPTIONS`).
 
 What it does, in one fresh directory made with `mktemp -d` (removed by an `EXIT` trap; the step fails if the directory is still there):
 
@@ -100,12 +109,30 @@ What it does, in one fresh directory made with `mktemp -d` (removed by an `EXIT`
 2. **Per-document assertions.** Each JSON document must have schema `cdx-dry-run/v0`, outcome `interpretable`, a non-empty tree, a 64-hex prepared-transaction hash, exactly the required authorizers above (in the full and the normalized view), a **non-empty `costEstimation` object** (presence and shape only, never a value), and **`ledgerEnd.before` equal to `ledgerEnd.after`**: the ledger end is unchanged across the prepare. The normalized view must hold no ledger party id (no string containing `::`) and no raw contract id.
 3. **Two-run normalized equality.** The `normalized` objects of run 1 and run 2 must be equal as canonical JSON (sorted keys). Party ids, contract ids, the hash, offsets and cost are not in that view, so any difference is a real difference in the interpreted tree.
 4. **One real rejection.** An ad-hoc `cdx dry-run --exercise 00<32 x 0x11> --choice Archive` of a non-suffixed V1 contract id must be answered with a rejection: code `COMMAND_PREPROCESSING_FAILED`, HTTP 400, tree absent, ledger end unchanged. It matches the `interp-fail-contract-not-found` fixture, now through the real cdx path.
-5. **Orphan check.** After the runs, `orphan-check` fails the step if any `dpm`, `canton` or `java` process exists that was not there when the step started. This is the repository-level orphan check that [cdx dry-run reference](cdx-dry-run.md) refers to.
+5. **Orphan check.** After the runs, `orphan-check` fails the step if any `dpm`, `canton`, or `java` process exists that was not there when the step started.
 6. **Failing twin, in the live step.** Using the real documents of the first target, the step plants six faults and requires each to be refused: a ledger end that moved (`after = before + 1`), a wrong outcome, a ledger party id in the normalized view, a missing `costEstimation`, an empty `costEstimation`, and (for equality) an extra authorizer. If any planted copy is accepted, the check could not fail, and the step fails.
 
 `DPM_AUTO_INSTALL` is forced to `false`, the pinned dpm is used through `CDX_DPM`, and `JAVA_TOOL_OPTIONS` is only read: the step fails closed if it lacks `-XX:-UseBASE64Intrinsics`. It takes five sandbox boots (two targets twice, one ad-hoc rejection), and its step timeout is 25 minutes.
 
-`dry-run-selftest` needs no dpm, no Java and no sandbox, so it runs in the `go` job and inside `./ci.sh all-go`. It checks `bash -n ci.sh` and, when `shellcheck` is installed, the dry-run block of `ci.sh`; checks that `ci.yml` runs `dry-run-check` in the `sdk` job and `dry-run-selftest` in the `go` job (with a failing twin: a copy without the step must be caught); **parses `ci.yml` as YAML** with the repository's own YAML library (`go.yaml.in/yaml/v3`, run through a small program written to a temporary directory, no new tool), because the line-grep wiring checks cannot see a syntax error, and a workflow that does not parse makes GitHub start a run with no jobs; the parser must also refuse a copy in which a quoted string is split by a newline; runs the assertion program on hand-written documents (every planted fault, a duplicate JSON key, unreadable input and a usage error must be refused); and then drives the whole harness with the real `cdx new`, a stub `dpm` and a stub `cdx dry-run`. Each planted fault must be reported: a ledger end that moved, a second run that differs, a `cdx dry-run` exit code of 3, a wrong authorizer, a wrong schema, a party id in the normalized view, an empty tree, a wrong rejection code, a wrong outcome, a failing `dpm build`, a missing `-XX:-UseBASE64Intrinsics` flag, and an assertion program that always says yes (the live twin must catch that).
+`dry-run-selftest` needs no dpm, no Java, and no sandbox, so it runs in the `go` job and inside `./ci.sh all-go`. It runs these checks:
+
+- `bash -n ci.sh` and, when `shellcheck` is installed, the dry-run block of `ci.sh`;
+- `ci.yml` wiring: confirms `dry-run-check` runs in `sdk` and `dry-run-selftest` runs in `go` (with a failing twin that drops the step);
+- YAML parsing of `ci.yml` using the repository's own `go.yaml.in/yaml/v3` library (so a syntax error or a quoted string split by a newline is caught before GitHub starts a run with no jobs);
+- the assertion program on hand-written documents (refusing every planted fault, a duplicate JSON key, unreadable input, and a usage error); and
+- the full harness driven with the real `cdx new`, a stub `dpm`, and a stub `cdx dry-run`.
+
+Each planted fault must be reported:
+
+- a ledger end that moved,
+- a second run that differs,
+- a `cdx dry-run` exit code of 3,
+- a wrong authorizer or wrong schema,
+- a party id in the normalized view or an empty tree,
+- a wrong rejection code or wrong outcome,
+- a failing `dpm build`,
+- a missing `-XX:-UseBASE64Intrinsics` flag, and
+- an assertion program that always says yes (caught by the live twin).
 
 ```sh illustrative
 ./ci.sh dry-run-selftest   # a few seconds, no sandbox, no SDK; ends with: ==> dry-run-selftest PASS
@@ -125,7 +152,7 @@ What it does, in one fresh `mktemp -d` directory that an `EXIT` trap removes (re
 3. `cdx test` of `scenarios/divulgence.scenario.yaml` must exit 0 with its four ids passing, and the divulged nested-node assertion (`consuming-borrow.expect.visible[Funder][Divulgence:DivulgedPosition]`) must carry the evidence `derived: witness` and `observed: present`.
 4. **The mutation twin.** `examples/vault-starter-privacy/mutate.sh` makes a temporary mutated copy (one line, `observer funders`, added to `BorrowPosition`). `cdx test` of its main scenario must exit **exactly 1**. Exit 0 would mean the check cannot fail, and exit 2 means the mutant does not build, which proves nothing. Exactly one assertion may fail: `invariants[1].never` with the reason `OBSERVED-PRESENT`, and `invariants[0].never` must pass.
 5. **The divulgence twin.** `scenarios/divulgence-never-twin.scenario.yaml` asserts the opposite of the divulged case and must exit exactly 1, failing only `invariants[0].never` with `OBSERVED-PRESENT`.
-6. `orphan-check` against a baseline taken before the runs, and then a **failing twin of the assertion program**: from copies of the real reports it plants a missing id, an inconclusive assertion, a failing assertion, a mutant report whose failure was turned into a pass, and a failing divulgence assertion; each must be refused, or the step fails with "so it cannot fail".
+6. `orphan-check` against a baseline taken before the runs, and then a **failing twin of the assertion program**: from copies of the real reports it plants a missing id, an inconclusive assertion, a failing assertion, a mutant report whose failure was turned into a pass, and a failing divulgence assertion; each must be refused, or the step fails with a message saying the check cannot fail.
 
 `DPM_AUTO_INSTALL` is forced to `false`, the pinned dpm is used through `CDX_DPM`, and `JAVA_TOOL_OPTIONS` is only read: the step fails closed if it lacks `-XX:-UseBASE64Intrinsics`. It takes four sandbox boots, and its step timeout is 15 minutes. After every `cdx test` run it prints a diagnostic dump of the report (step statuses and each non-pass assertion with its reason), never as a verdict. When a `cdx test` run of example-check or corpus-golden ends with a status the step did not expect, it also prints the end of the sandbox's own log (last 200 lines, then the error and stack-trace lines with context), redacted for anything token-like. The assertions are one Python 3 standard-library program (`python3 -I -B -c`); it refuses duplicate JSON keys, duplicate assertion ids, an empty assertion list and a document that is not `cdx.report.v1`.
 

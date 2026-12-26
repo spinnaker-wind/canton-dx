@@ -141,7 +141,6 @@ var lintOtherFlags = []struct {
 	why   string
 }{
 	{"CONTRIBUTING.md", []string{"--flag"}, "the generic word in the rule text of the flag linter itself"},
-	{"docs/README.md", []string{"--command-id", "--endpoint"}, "index rows that say these remote-lookup flags are refused"},
 	{"docs/README.md", []string{"--ledger-url", "--token-file"}, "the index row of the dpm trace page names these renamed dpm trace flags"},
 	{"docs/how-to/release-workflow.md", []string{"--verify-dir"}, "an option of tooling/release-dry-run.sh, not a cdx flag"},
 	{"docs/cdx-explain.md", []string{"--command-id", "--endpoint", "-endpoint"}, "the page documents that cdx explain refuses these spellings with exit 4"},

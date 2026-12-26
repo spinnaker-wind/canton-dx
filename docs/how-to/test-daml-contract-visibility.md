@@ -55,7 +55,7 @@ cdx test --report out/main.json scenarios/main.scenario.yaml
 echo "exit $?"
 ```
 
-On the [vault example](../../examples/vault-starter-privacy/README.md) (requires a repository clone: `git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.2.0`) as it ships, the run exits `0`:
+On the [vault example](../../examples/vault-starter-privacy/README.md) as it ships, the run exits `0`. (The example is in the repository; clone it as described in [Tutorial 2](../tutorials/02-catch-a-privacy-leak.md).)
 
 ```text
 cdx: test: step "create-market": pass
@@ -72,8 +72,8 @@ When a change breaks a promise, the exit code is `1`, and the report names the a
 |---|---|
 | `0` | Every assertion passed. |
 | `1` | An assertion failed, or the normalized report differs from the `--golden` file. |
-| `6` | Nothing failed, but a result was inconclusive, or no assertion ran. |
-| `2` | Environment: dpm, the JDK, the sandbox, or a report write, a `dpm build` that could not start, or a missing Daml SDK. |
+| `6` | Nothing failed, but a result was inconclusive. |
+| `2` | Environment problem: dpm, the JDK, the sandbox, or a report write failed; a `dpm build` could not start; or the Daml SDK is missing. |
 | `4` | Invalid input, or a `dpm build` that failed, for example because the Daml does not compile. |
 | `5` | Policy denied: a reader user holds more than `CanReadAs` for its own party. |
 | `10` | Internal error: a bug in `cdx` itself. |
@@ -134,20 +134,18 @@ The JUnit file gets one test case per step, named by its step id, followed by on
   </testcase>
 ```
 
-`cdx test` exits non-zero on a failed assertion (`1`) and on an inconclusive result (`6`), so the job fails on its own. Do not add `|| true` or `continue-on-error` to the step. Upload `out/` as a build artifact with `if: always()` so the report is kept when the run fails, and keep `out/` out of version control.
+`cdx test` exits non-zero on a failed assertion (`1`) and on an inconclusive result (`6`), so the job fails on its own. In GitHub Actions, do not add `|| true` or `continue-on-error` to the step. Upload `out/` as a build artifact with `if: always()` so the report is kept when the run fails, and keep `out/` out of version control.
 
 Path rules for `--report` and `--junit`: the directory must exist, and the two flags must name different files. See [Output paths](../output-paths.md) and [How to run `cdx` in CI](run-in-ci.md).
 
 ## 6. Prove your checks can fail
 
-A visibility check is only useful if it fails when the model leaks. Before you rely on a new assertion, break the promise on purpose in a copy of the project, for example by adding an observer, and confirm that `cdx test` exits exactly `1` and names the assertion you expect. [Tutorial 2: catch a privacy leak](../tutorials/02-catch-a-privacy-leak.md) does this with the vault example.
+A visibility check is only useful if it fails when the model leaks. Before you rely on a new assertion, break the promise on purpose in a copy of the project, for example by adding an observer, and confirm that `cdx test` exits exactly `1` and names the assertion you expect. [Tutorial 2: Catch a privacy leak](../tutorials/02-catch-a-privacy-leak.md) does this with the vault example.
 
-## What a passing run does not prove
-
-A passing run is a regression test for the Daml model in the scenario you tested, not an audit. [What `cdx` does not claim](../what-cdx-does-not-claim.md) sets out the full scope.
+For what a passing run does and does not show, see [What `cdx` does not claim](../what-cdx-does-not-claim.md).
 
 ## Where to go next
 
-- **Debug a failure:** [Tutorial 3: debug a failing run](../tutorials/03-debug-a-failing-run.md)
+- **Debug a failure:** [Tutorial 3: Debug a failing run](../tutorials/03-debug-a-failing-run.md)
 - **Full CI setup:** [How to run `cdx` in CI](run-in-ci.md)
-- **Look up a key:** [Scenario file format](../scenario-format.md) and the [command-line reference](../reference/cli.md)
+- **Look up a key:** [Scenario file format](../scenario-format.md) and the [`cdx` command-line reference](../reference/cli.md)
