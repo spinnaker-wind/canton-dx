@@ -22,7 +22,7 @@
 #   0. Print the commit SHA and tree under test. If QS_EXPECT_SHA (40 hex) is set,
 #      fail unless HEAD is exactly that commit. Fail unless the checkout is clean.
 #   1. Extract the fenced code blocks of docs/quickstart.md (`sh` and `text`
-#      fences only), keyed by the step number of the "## N. ..." heading they sit
+#      fences only), keyed by the step number of the "## N. ..." or "### N. ..." heading they sit
 #      under. FAIL CLOSED if the set of blocks is not exactly the set this script
 #      knows (a doc change then needs a matching change here, on purpose).
 #   2. Start from a BARE environment (`env -i`): no Go, no JDK, no dpm, no
@@ -553,10 +553,10 @@ fi
 # 1. Extract the fenced blocks of the doc
 # ---------------------------------------------------------------------------
 # One file per block: s<step>-sh<n>.sh or s<step>-text<n>.txt, where <step> is
-# the number in the "## N. Title" heading above the fence (0 = before step 1,
+# the number in the "## N. Title" or "### N. Title" heading above the fence (0 = before step 1,
 # "x" = a heading without a number, such as "Recorded run").
 AWK_PROGRAM='
-  /^## [0-9]+\. / { match($0, /[0-9]+/); sec = substr($0, RSTART, RLENGTH); next }
+  /^###? [0-9]+\. / { match($0, /[0-9]+/); sec = substr($0, RSTART, RLENGTH); next }
   /^## /          { sec = "x"; next }
   !infence && /^```(sh|text)$/ {
     infence = 1; lang = substr($0, 4); n[sec, lang]++
