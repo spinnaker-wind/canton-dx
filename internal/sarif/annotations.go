@@ -22,6 +22,16 @@ import (
 // untrusted text can never inject a second workflow command or alter
 // command parameters.
 func FormatGitHubAnnotations(rep artifact.Report, scenarioPath string) string {
+	return FormatGitHubAnnotationsWithFindings(rep, scenarioPath, nil)
+}
+
+// FormatGitHubAnnotationsWithFindings is FormatGitHubAnnotations plus
+// one annotation per extra finding, after the assertion and teardown
+// annotations. The file= path is the plain relative path: unlike the
+// SARIF URI it is not percent-encoded, because GitHub workflow
+// commands take the path itself (only the workflow-command escapes
+// for %, CR, LF, ':' and ',' are applied).
+func FormatGitHubAnnotationsWithFindings(rep artifact.Report, scenarioPath string, extra []Finding) string {
 	uri := normalizeURI(scenarioPath)
 	var b strings.Builder
 
@@ -48,13 +58,23 @@ func FormatGitHubAnnotations(rep artifact.Report, scenarioPath string) string {
 	if td := sanitize.String(strings.TrimSpace(rep.Teardown)); td != "" {
 		emit("teardown", "fail", td, "")
 	}
+	for _, f := range extra {
+		emit(f.ID, f.Outcome, f.Reason, f.Location)
+	}
 	return b.String()
 }
 
 // WriteGitHubAnnotations writes FormatGitHubAnnotations(rep, scenarioPath)
 // to w. When there are no non-passing assertions, nothing is written.
 func WriteGitHubAnnotations(w io.Writer, rep artifact.Report, scenarioPath string) error {
-	s := FormatGitHubAnnotations(rep, scenarioPath)
+	return WriteGitHubAnnotationsWithFindings(w, rep, scenarioPath, nil)
+}
+
+// WriteGitHubAnnotationsWithFindings writes
+// FormatGitHubAnnotationsWithFindings to w, and writes nothing when
+// there is no annotation.
+func WriteGitHubAnnotationsWithFindings(w io.Writer, rep artifact.Report, scenarioPath string, extra []Finding) error {
+	s := FormatGitHubAnnotationsWithFindings(rep, scenarioPath, extra)
 	if s == "" {
 		return nil
 	}

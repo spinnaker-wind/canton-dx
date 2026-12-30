@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -125,7 +126,31 @@ type Region struct {
 // SARIF results, so a passing run yields an empty results array and
 // zero code-scanning alerts.
 func Build(rep artifact.Report, scenarioPath string) Log {
-	uri := normalizeURI(scenarioPath)
+	return BuildWithFindings(rep, scenarioPath, nil)
+}
+
+// Finding is one extra SARIF result that is not an assertion in the
+// report. cdx test uses it for a --golden mismatch, which is decided
+// after the report is written and is therefore not in
+// rep.Assertions. Outcome uses the report outcome words: "fail"
+// becomes a SARIF error and "inconclusive" a SARIF warning.
+type Finding struct {
+	ID       string
+	Outcome  string
+	Reason   string
+	Location string
+}
+
+// BuildWithFindings is Build plus extra findings, appended after the
+// assertion and teardown results in the order given.
+func BuildWithFindings(rep artifact.Report, scenarioPath string, extra []Finding) Log {
+	// plain is the normalized relative path. Fingerprints are computed
+	// from it so percent-encoding the URI does not change them.
+	plain := normalizeURI(scenarioPath)
+	// uri is the SARIF artifactLocation.uri: each path segment is
+	// percent-encoded, so spaces, '#', '?', and '%' in a file name
+	// cannot make the URI ambiguous. '/' separators stay literal.
+	uri := encodeURIPath(plain)
 	rulesByID := map[string]Rule{}
 	results := []Result{}
 
@@ -148,7 +173,7 @@ func Build(rep artifact.Report, scenarioPath string) Log {
 				},
 			}},
 			PartialFingerprints: map[string]string{
-				"cdxAssertionId/v1": fingerprint(uri, id),
+				"cdxAssertionId/v1": fingerprint(plain, id),
 			},
 		})
 	}
@@ -158,6 +183,9 @@ func Build(rep artifact.Report, scenarioPath string) Log {
 	}
 	if td := sanitize.String(strings.TrimSpace(rep.Teardown)); td != "" {
 		addResult("teardown", "fail", td, "")
+	}
+	for _, f := range extra {
+		addResult(f.ID, f.Outcome, f.Reason, f.Location)
 	}
 
 	ruleIDs := make([]string, 0, len(rulesByID))
@@ -208,7 +236,13 @@ func Build(rep artifact.Report, scenarioPath string) Log {
 // Marshal encodes rep as indented, deterministic SARIF 2.1.0 JSON with
 // a trailing newline, enforcing MaxBytes.
 func Marshal(rep artifact.Report, scenarioPath string) ([]byte, error) {
-	doc := Build(rep, scenarioPath)
+	return MarshalWithFindings(rep, scenarioPath, nil)
+}
+
+// MarshalWithFindings encodes BuildWithFindings as SARIF 2.1.0 JSON,
+// with the same format and size cap as Marshal.
+func MarshalWithFindings(rep artifact.Report, scenarioPath string, extra []Finding) ([]byte, error) {
+	doc := BuildWithFindings(rep, scenarioPath, extra)
 	b, err := json.MarshalIndent(doc, "", "  ")
 	if err != nil {
 		return nil, fmt.Errorf("sarif: marshal: %w", err)
@@ -325,6 +359,20 @@ func normalizeURI(scenarioPath string) string {
 		return "scenario.yaml"
 	}
 	return clean
+}
+
+// encodeURIPath percent-encodes each '/'-separated segment of a
+// relative path for use as a SARIF artifact URI. url.PathEscape leaves
+// the RFC 3986 unreserved characters and the sub-delimiters other than
+// '&', '+', and '=' as they are, and encodes everything else, including
+// space, '#', '?', '%', and non-ASCII bytes. A literal '%' is encoded
+// as %25, so an encoded URI can be decoded back to the original path.
+func encodeURIPath(p string) string {
+	segs := strings.Split(p, "/")
+	for i, seg := range segs {
+		segs[i] = url.PathEscape(seg)
+	}
+	return strings.Join(segs, "/")
 }
 
 // parseLine extracts a positive 1-based line number from location, or

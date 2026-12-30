@@ -4,6 +4,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -361,38 +362,71 @@ func runTest(ctx context.Context, p testPipeline, scenarioPath string, stderr io
 			return testFail(stderr, int(exitcode.Resolve(append(codes, code)...)), err)
 		}
 	}
-	sarifURI := sarifScenarioURI(scenarioPath, rel)
-	if p.sarifPath != "" {
-		if code, err := writeSarif(p.sarifPath, rep.Document, sarifURI, p.writeSarif); err != nil {
-			return testFail(stderr, int(exitcode.Resolve(append(codes, code)...)), err)
-		}
-	}
-	if p.githubAnnotations {
-		_ = sarif.WriteGitHubAnnotations(stderr, rep.Document, sarifURI)
-	}
 	// outcomes are the assertion outcomes, in report order.
 	var outcomes []exitcode.Outcome
 	for _, a := range rep.Document.Assertions {
 		outcomes = append(outcomes, exitcode.Outcome(a.Outcome))
 	}
+	// The golden compare runs before SARIF and annotations are
+	// written, so a mismatch or a failed compare is reported there
+	// too. Its stderr lines are printed after the summary, as before.
+	// goldenFindings are extra SARIF results and annotations for the
+	// golden outcome; goldenErr is a failed compare, returned after
+	// the SARIF file and annotations are written.
+	var goldenFindings []sarif.Finding
+	var goldenErr error
+	goldenErrCode := exitcode.Environment
+	goldenMismatch := false
 	if golden != nil {
 		// got is the run's report exactly as --report writes it,
 		// including the run-level teardown code when teardown failed,
 		// so a golden that expects a clean teardown fails the compare.
 		got, err := normalizedBytes(rep.Document)
 		if err != nil {
-			code := exitcode.Environment
 			if errors.Is(err, safeio.ErrTooLarge) {
-				code = exitcode.InvalidInput
+				goldenErrCode = exitcode.InvalidInput
 			}
-			return testFail(stderr, int(exitcode.Resolve(append(codes, code)...)), fmt.Errorf("could not normalize the report for the golden compare: %s", sanitize.String(err.Error())))
-		}
-		// A mismatch is one more failed assertion: exit 1, which
-		// outranks an inconclusive result but loses to a teardown
-		// failure (exit 2) already in codes (exitcode.Precedence).
-		if !sayGoldenResult(stderr, p.goldenPath, golden, got) {
+			goldenErr = fmt.Errorf("could not normalize the report for the golden compare: %s", sanitize.String(err.Error()))
+			goldenFindings = append(goldenFindings, sarif.Finding{ID: "golden", Outcome: "fail", Reason: "GOLDEN-COMPARE-FAILED"})
+		} else if bytes.Equal(golden, got) {
+			goldenMismatch = false
+		} else {
+			goldenMismatch = true
+			// A mismatch is one more failed assertion: exit 1, which
+			// outranks an inconclusive result but loses to a teardown
+			// failure (exit 2) already in codes (exitcode.Precedence).
 			outcomes = append(outcomes, exitcode.OutcomeFail)
+			goldenFindings = append(goldenFindings, sarif.Finding{ID: "golden", Outcome: "fail", Reason: "GOLDEN-MISMATCH"})
 		}
+	}
+	sarifURI := sarifScenarioURI(scenarioPath, rel)
+	// located is the report with scenario line numbers filled in for
+	// SARIF and annotations only; the JSON report and golden bytes are
+	// unchanged. If the scenario cannot be read again, results point
+	// at line 1.
+	located := rep.Document
+	if p.sarifPath != "" || p.githubAnnotations {
+		if src, err := os.ReadFile(scenarioPath); err == nil {
+			located = sarif.LocateLines(rep.Document, src)
+		}
+	}
+	if p.sarifPath != "" {
+		if code, err := writeSarifFindings(p.sarifPath, located, sarifURI, goldenFindings, p.writeSarif); err != nil {
+			return testFail(stderr, int(exitcode.Resolve(append(codes, code)...)), err)
+		}
+	}
+	if p.githubAnnotations {
+		_ = sarif.WriteGitHubAnnotationsWithFindings(stderr, located, sarifURI, goldenFindings)
+	}
+	if golden != nil {
+		if goldenErr != nil {
+			return testFail(stderr, int(exitcode.Resolve(append(codes, goldenErrCode)...)), goldenErr)
+		}
+		got := golden
+		if goldenMismatch {
+			got, _ = normalizedBytes(rep.Document)
+		}
+		sayGoldenResult(stderr, p.goldenPath, golden, got)
 	}
 	return int(exitcode.Resolve(append(codes, exitcode.FromOutcomes(outcomes))...))
 }
