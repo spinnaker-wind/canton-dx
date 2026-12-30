@@ -151,6 +151,9 @@ func fakeDPM(mode string, args []string) int {
 		}
 		return 2
 	}
+	if mode == "log-file-inspect" {
+		fmt.Fprintln(os.Stderr, "log-file-name: "+flags["--log-file-name"])
+	}
 	if mode == "env-names" || mode == "auth-inspect" {
 		// names holds every child environment key so tests can verify allowlist isolation.
 		var names []string

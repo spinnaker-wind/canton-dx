@@ -7,7 +7,10 @@
 // Each sandbox gets an explicit, disjoint block of six ports, passed
 // as --ledger-api-port, --admin-api-port, --sequencer-public-port,
 // --sequencer-admin-port, --mediator-admin-port and --json-api-port,
-// plus --canton-port-file. Readiness means the port file parses and
+// plus --canton-port-file and --log-file-name (both inside the
+// per-sandbox 0700 temp directory so Canton's rolling logback appender
+// never collides on <Dir>/log/canton.log across runs or UTC midnight).
+// Readiness means the port file parses and
 // names the requested ledgerApi port. The process runs in its own
 // session (setsid); its pgid must equal its pid before any
 // process-group signal is sent. If that check fails, teardown signals

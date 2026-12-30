@@ -87,15 +87,16 @@ var rejectionStatus = map[string]bool{"400": true, "409": true}
 
 // rejectionCode lists the Canton error codes that, on a 400 or 409,
 // mean the ledger evaluated the command and rejected it: Daml
-// authorization, Daml interpretation, contract-key, and inactive
-// contract errors. Any other code is inconclusive, such as
-// DUPLICATE_COMMAND, LEDGER_TIME_OUTSIDE_BOUNDS, INVALID_TOKEN, the
-// request-format codes (INVALID_ARGUMENT, INVALID_FIELD,
-// MISSING_FIELD, COMMAND_PREPROCESSING_FAILED, and
+// authorization, contention (locked contracts), Daml interpretation,
+// contract-key, and inactive contract errors. Any other code is
+// inconclusive, such as DUPLICATE_COMMAND, LEDGER_TIME_OUTSIDE_BOUNDS,
+// INVALID_TOKEN, the request-format codes (INVALID_ARGUMENT,
+// INVALID_FIELD, MISSING_FIELD, COMMAND_PREPROCESSING_FAILED, and
 // DAML_INTERPRETER_INVALID_ARGUMENT), and unknown codes, except the
 // auth codes in hardCode.
 var rejectionCode = map[string]bool{
 	"DAML_AUTHORIZATION_ERROR":       true,
+	"LOCAL_VERDICT_LOCKED_CONTRACTS": true,
 	"DAML_INTERPRETATION_ERROR":      true,
 	"UNHANDLED_EXCEPTION":            true,
 	"INTERPRETATION_USER_ERROR":      true,

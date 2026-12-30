@@ -520,16 +520,23 @@ func rootsOf(events []ledgerEvent, symbols map[string]string) []evaluate.RootAct
 
 // categoryOfCode maps a Canton error code of a rejection to the
 // scenario fails category (scenario.FailCategories). The table holds
-// only codes whose category is certain; any other code gives "", which
-// the evaluator reports as CATEGORY-UNKNOWN (inconclusive), never as a
-// guessed pass or fail. CONTRACT_NOT_FOUND is the 404 answer of D-4.
+// only codes whose category is certain and agrees with the built-in
+// error catalog (internal/errcatalog/catalog.yaml) for every ledger
+// rejection code: LOCAL_VERDICT_LOCKED_CONTRACTS maps to contention,
+// CONTRACT_NOT_FOUND (the 404 answer of D-4) maps to not_found, and
+// CONTRACT_NOT_ACTIVE maps to interpretation alongside the other Daml
+// interpretation rejections. Any other code gives "", which the
+// evaluator reports as CATEGORY-UNKNOWN (inconclusive), never as a
+// guessed pass or fail.
 func categoryOfCode(code string) string {
 	switch code {
 	case "DAML_AUTHORIZATION_ERROR":
 		return "authorization"
-	case "CONTRACT_NOT_FOUND", "CONTRACT_NOT_ACTIVE":
+	case "LOCAL_VERDICT_LOCKED_CONTRACTS":
+		return "contention"
+	case "CONTRACT_NOT_FOUND":
 		return "not_found"
-	case "DAML_INTERPRETATION_ERROR", "UNHANDLED_EXCEPTION", "INTERPRETATION_USER_ERROR", "TEMPLATE_PRECONDITION_VIOLATED":
+	case "CONTRACT_NOT_ACTIVE", "DAML_INTERPRETATION_ERROR", "UNHANDLED_EXCEPTION", "INTERPRETATION_USER_ERROR", "TEMPLATE_PRECONDITION_VIOLATED":
 		return "interpretation"
 	}
 	return ""

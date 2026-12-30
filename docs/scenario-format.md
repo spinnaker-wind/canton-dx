@@ -138,7 +138,7 @@ any of these keys:
 | `visible` | A non-empty mapping from a party name to a non-empty list of templates | Each party must see a contract of each listed template after this step. |
 | `not_visible` | The same shape | Each party must **not** see a contract of each listed template after this step. |
 | `authorizers` | A mapping with `exactly` or `includes`: a non-empty list of party names | The parties whose authority the step's root action requires: for a create, its signatories; for an exercise, its acting parties. `exactly` means the set equals the list; `includes` means the set contains the list. Give one of the two, not both. |
-| `fails` | A mapping with `category` | The step must be rejected by the ledger. The schema accepts `authorization`, `contention`, `not_found`, and `interpretation`. Note: in `cdx test` today, no ledger error code maps to `contention`, so `category: contention` cannot pass; see [Troubleshooting: Ledger error codes](troubleshooting.md#5-ledger-error-codes). |
+| `fails` | A mapping with `category` | The step must be rejected by the ledger. The schema accepts `authorization`, `contention`, `not_found`, and `interpretation`; see [Troubleshooting: Ledger error codes](troubleshooting.md#5-ledger-error-codes) for the mapped ledger rejection codes. |
 
 Party names are written as in `parties` (`Alice`), not as in `args`
 (`$Alice`). A template is written `Module:Template` or
@@ -201,13 +201,14 @@ evidence. Any fail is exit 1; otherwise any inconclusive is exit 6.
 
 A step with a `fails` assertion is run as an expected failure, and its ledger
 error code is mapped to a category using `cdx test`'s built-in mapping:
-`DAML_AUTHORIZATION_ERROR` maps to `authorization`; `CONTRACT_NOT_FOUND` and
-`CONTRACT_NOT_ACTIVE` map to `not_found` (note that `cdx explain` classifies
-`CONTRACT_NOT_ACTIVE` under `interpretation`); and `DAML_INTERPRETATION_ERROR`,
-`UNHANDLED_EXCEPTION`, `INTERPRETATION_USER_ERROR`, and
-`TEMPLATE_PRECONDITION_VIOLATED` map to `interpretation`. No error code
-currently maps to `contention`, and any unmapped rejection code produces an
-inconclusive result (`CATEGORY-UNKNOWN`, exit 6). See
+`DAML_AUTHORIZATION_ERROR` maps to `authorization`;
+`LOCAL_VERDICT_LOCKED_CONTRACTS` maps to `contention`;
+`CONTRACT_NOT_FOUND` maps to `not_found`; and `CONTRACT_NOT_ACTIVE`,
+`DAML_INTERPRETATION_ERROR`, `UNHANDLED_EXCEPTION`,
+`INTERPRETATION_USER_ERROR`, and `TEMPLATE_PRECONDITION_VIOLATED` map to
+`interpretation`. Every rejection code in the built-in `cdx explain` catalog
+maps to the same category in `expect.fails`. Any unmapped rejection code
+produces an inconclusive result (`CATEGORY-UNKNOWN`, exit 6). See
 [Troubleshooting: Ledger error codes](troubleshooting.md#5-ledger-error-codes)
 for both tables side by side.
 

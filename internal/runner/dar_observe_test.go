@@ -328,6 +328,8 @@ func TestSubmitErrorsFromLedgerClient(t *testing.T) {
 		{"HTTP 400 TEMPLATE_PRECONDITION_VIOLATED", answer(http.StatusBadRequest, coded("TEMPLATE_PRECONDITION_VIOLATED")), true, 0},
 		{"HTTP 409 CONTRACT_NOT_ACTIVE", answer(http.StatusConflict, coded("CONTRACT_NOT_ACTIVE")), true, 0},
 		{"HTTP 400 CONTRACT_NOT_ACTIVE", answer(http.StatusBadRequest, coded("CONTRACT_NOT_ACTIVE")), true, 0},
+		{"HTTP 409 LOCAL_VERDICT_LOCKED_CONTRACTS", answer(http.StatusConflict, coded("LOCAL_VERDICT_LOCKED_CONTRACTS")), true, 0},
+		{"HTTP 400 LOCAL_VERDICT_LOCKED_CONTRACTS", answer(http.StatusBadRequest, coded("LOCAL_VERDICT_LOCKED_CONTRACTS")), true, 0},
 		{"HTTP 409 DUPLICATE_CONTRACT_KEY", answer(http.StatusConflict, coded("DUPLICATE_CONTRACT_KEY")), true, 0},
 		{"HTTP 409 INCONSISTENT_CONTRACT_KEY", answer(http.StatusConflict, coded("INCONSISTENT_CONTRACT_KEY")), true, 0},
 		{"HTTP 400 INVALID_TOKEN", answer(http.StatusBadRequest, coded("INVALID_TOKEN")), false, 0},
@@ -350,6 +352,7 @@ func TestSubmitErrorsFromLedgerClient(t *testing.T) {
 		{"HTTP 429", answer(http.StatusTooManyRequests, auth), false, 0},
 		{"HTTP 404", answer(http.StatusNotFound, auth), false, 0},
 		{"HTTP 404 CONTRACT_NOT_ACTIVE", answer(http.StatusNotFound, coded("CONTRACT_NOT_ACTIVE")), false, 0},
+		{"HTTP 404 LOCAL_VERDICT_LOCKED_CONTRACTS", answer(http.StatusNotFound, coded("LOCAL_VERDICT_LOCKED_CONTRACTS")), false, 0},
 		{"HTTP 404 CONTRACT_KEY_NOT_FOUND", answer(http.StatusNotFound, coded("CONTRACT_KEY_NOT_FOUND")), false, 0},
 		// D-4 (issue #292 slice 2): a 404 with exactly CONTRACT_NOT_FOUND is a
 		// ledger rejection (category not_found), so the expected failure passes.

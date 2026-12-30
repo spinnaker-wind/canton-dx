@@ -145,17 +145,15 @@ For a step with `expect.fails`, `cdx test` maps the ledger's rejection code to a
 | Ledger rejection code | `expect.fails` category |
 |---|---|
 | `DAML_AUTHORIZATION_ERROR` | `authorization` |
+| `LOCAL_VERDICT_LOCKED_CONTRACTS` | `contention` |
 | `CONTRACT_NOT_FOUND` | `not_found` |
-| `CONTRACT_NOT_ACTIVE` | `not_found` |
+| `CONTRACT_NOT_ACTIVE` | `interpretation` |
 | `DAML_INTERPRETATION_ERROR` | `interpretation` |
 | `UNHANDLED_EXCEPTION` | `interpretation` |
 | `INTERPRETATION_USER_ERROR` | `interpretation` |
 | `TEMPLATE_PRECONDITION_VIOLATED` | `interpretation` |
 
-Notice two differences between the tables:
-
-- **`CONTRACT_NOT_ACTIVE`:** `cdx explain` lists it under `interpretation`, whereas `expect.fails` groups both missing (`CONTRACT_NOT_FOUND`) and archived (`CONTRACT_NOT_ACTIVE`) contracts under `not_found`.
-- **`contention`:** Although the scenario schema accepts `category: contention`, **no ledger error code currently maps to `contention`** in `cdx test`, so `expect.fails: { category: contention }` cannot pass today.
+Every ledger rejection code in the `cdx explain` catalog maps to the same category in `expect.fails`. (`UNAUTHENTICATED` and `PERMISSION_DENIED` are authentication/configuration failures, so on a step with `expect.fails` they produce a hard failure rather than a passing rejection; `PACKAGE_SELECTION_FAILED` and `PACKAGE_NOT_FOUND` are environment errors.)
 
 A rejected step whose code is outside the `expect.fails` table gives `CATEGORY-UNKNOWN`, which is inconclusive (exit `6`). Two other codes are not counted as ledger rejections at all: `DAML_FAILURE`, which a failed `assertMsg`, a violated `ensure` clause, or a numeric overflow can return, and `LOCAL_VERDICT_INACTIVE_CONTRACTS`, which a command on an archived contract can return. For a step with `expect.fails`, the report then marks `<step>.fails` inconclusive and quotes the ledger answer, including `code=DAML_FAILURE` or `code=LOCAL_VERDICT_INACTIVE_CONTRACTS`, and marks `<step>.expect.fails` inconclusive with `STEP-NOT-RUN`. The run exits `6`, and the report does not say `CATEGORY-UNKNOWN` for these two codes. Test those negative paths with Daml Script instead.
 

@@ -169,13 +169,17 @@ type Config struct {
 
 // Sandbox is a started, ready `dpm sandbox` whose pgid equals its pid.
 type Sandbox struct {
-	cfg                     Config
-	cmd                     *exec.Cmd
-	pid                     int
-	leaderStart             uint64 // /proc starttime recorded at launch, used by sweep and the wait fallback
-	verified                bool   // only then is any group signal sent
-	work, portFile, logPath string
-	authPath, authEnvKey    string // generated HOCON file path and child secret env name
+	cfg         Config
+	cmd         *exec.Cmd
+	pid         int
+	leaderStart uint64 // /proc starttime recorded at launch, used by sweep and the wait fallback
+	verified    bool   // only then is any group signal sent
+	// work is the per-sandbox 0700 temp dir; portFile, logPath (process
+	// stdout/stderr), and cantonLogPath (Canton's own --log-file-name)
+	// all live inside work so concurrent or back-to-back sandboxes
+	// never collide on <Dir>/log/canton.log across UTC midnight rollovers.
+	work, portFile, logPath, cantonLogPath string
+	authPath, authEnvKey                   string // generated HOCON file path and child secret env name
 	// authSecret returns the ephemeral HMAC key for tail redaction and for
 	// the child environment built at exec time. The bytes live in the
 	// closure, not in a struct field, so fmt cannot print them while
@@ -313,7 +317,8 @@ func startOnce(ctx context.Context, cfg Config) (*Sandbox, error) {
 		}
 	}
 	s := &Sandbox{cfg: cfg, work: work, portFile: filepath.Join(work, "canton-ports.json"),
-		logPath: filepath.Join(work, "sandbox.log"), authPath: authPath, authEnvKey: authEnvKey,
+		logPath: filepath.Join(work, "sandbox.log"), cantonLogPath: filepath.Join(work, "canton.log"),
+		authPath: authPath, authEnvKey: authEnvKey,
 		exited: make(chan struct{}), stopped: make(chan struct{})}
 	if cfg.Auth != nil {
 		// held is a private copy of the HMAC key. It is not stored on s.cfg,
@@ -404,7 +409,12 @@ func (s *Sandbox) launch(release func()) error {
 		release()
 		return fmt.Errorf("%w: %v", ErrConfig, err)
 	}
-	args := append(append([]string{"sandbox"}, s.cfg.Ports.flags()...), "--canton-port-file", s.portFile)
+	// Pass --log-file-name pointing inside the per-sandbox temp dir so
+	// Canton's logback rolling file appender never writes to or rolls
+	// over <Dir>/log/canton.log.YYYY-MM-DD.gz in the shared project dir.
+	args := append(append([]string{"sandbox"}, s.cfg.Ports.flags()...),
+		"--canton-port-file", s.portFile,
+		"--log-file-name", s.cantonLogPath)
 	if s.authPath != "" {
 		args = append(args, "-c", s.authPath)
 	}

@@ -131,10 +131,11 @@
 // *ledger.StatusError with errors.As: a rejection is an HTTP 400 or 409
 // answer whose body decoded as a ledger error (a non-empty Code) with a
 // code meaning the ledger evaluated and rejected the command:
-// DAML_AUTHORIZATION_ERROR, DAML_INTERPRETATION_ERROR,
-// UNHANDLED_EXCEPTION, INTERPRETATION_USER_ERROR,
-// TEMPLATE_PRECONDITION_VIOLATED, DUPLICATE_CONTRACT_KEY,
-// INCONSISTENT_CONTRACT_KEY, or CONTRACT_NOT_ACTIVE. An error that is
+// DAML_AUTHORIZATION_ERROR, LOCAL_VERDICT_LOCKED_CONTRACTS,
+// DAML_INTERPRETATION_ERROR, UNHANDLED_EXCEPTION,
+// INTERPRETATION_USER_ERROR, TEMPLATE_PRECONDITION_VIOLATED,
+// DUPLICATE_CONTRACT_KEY, INCONSISTENT_CONTRACT_KEY, or
+// CONTRACT_NOT_ACTIVE. An error that is
 // not a *ledger.StatusError never counts, whatever its text. On a step
 // marked Fails, a 3xx, a 401 or
 // 403 whatever its body, UNAUTHENTICATED or PERMISSION_DENIED on a 400

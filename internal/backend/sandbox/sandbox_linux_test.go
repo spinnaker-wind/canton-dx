@@ -1014,3 +1014,69 @@ func TestDeniedPrefixDigestsMatchLiteralPrefixes(t *testing.T) {
 		}
 	}
 }
+
+// TestCantonLogFileIsolatedInTempDir verifies that Start passes
+// --log-file-name pointing inside each sandbox's own per-sandbox temp
+// directory (never inside Config.Dir), so consecutive or concurrent
+// sandboxes in the same Daml project directory cannot collide on
+// <Dir>/log/canton.log.YYYY-MM-DD.gz across UTC midnight rollovers.
+func TestCantonLogFileIsolatedInTempDir(t *testing.T) {
+	t.Parallel()
+	// Create a sentinel rotated log file in the project directory to
+	// simulate a prior day's logback rollover artifact.
+	projectDir := t.TempDir()
+	logDir := filepath.Join(projectDir, "log")
+	if err := os.MkdirAll(logDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	sentinel := filepath.Join(logDir, "canton.log.2026-12-26.gz")
+	if err := os.WriteFile(sentinel, []byte("sentinel"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	tempParent := t.TempDir()
+
+	extractLogFlag := func(t *testing.T, logPath string) string {
+		t.Helper()
+		b, err := os.ReadFile(logPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, line := range strings.Split(string(b), "\n") {
+			if v, ok := strings.CutPrefix(line, "log-file-name: "); ok {
+				return v
+			}
+		}
+		t.Fatalf("log-file-name not recorded in %s:\n%s", logPath, string(b))
+		return ""
+	}
+
+	var seen []string
+	for i := 0; i < 2; i++ {
+		cfg := testConfig(t, "logiso", "log-file-inspect")
+		cfg.Dir = projectDir
+		cfg.TempDir = tempParent
+		s := startOK(t, cfg)
+		got := extractLogFlag(t, s.logPath)
+		work := s.work
+		if err := s.Stop(); err != nil {
+			t.Fatal(err)
+		}
+		want := filepath.Join(work, "canton.log")
+		if got != want {
+			t.Errorf("run %d: --log-file-name = %q, want %q", i, got, want)
+		}
+		if !strings.HasPrefix(got, tempParent+string(filepath.Separator)) {
+			t.Errorf("run %d: --log-file-name %q is outside TempDir %q", i, got, tempParent)
+		}
+		if strings.HasPrefix(got, projectDir+string(filepath.Separator)) {
+			t.Errorf("run %d: --log-file-name %q must not be inside project Dir %q", i, got, projectDir)
+		}
+		seen = append(seen, got)
+	}
+	if seen[0] == seen[1] {
+		t.Errorf("consecutive sandboxes reused the same --log-file-name %q", seen[0])
+	}
+	if b, err := os.ReadFile(sentinel); err != nil || string(b) != "sentinel" {
+		t.Errorf("sentinel %s was altered: err=%v body=%q", sentinel, err, string(b))
+	}
+}

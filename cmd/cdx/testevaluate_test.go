@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/spinnaker-wind/canton-dx/internal/artifact"
+	"github.com/spinnaker-wind/canton-dx/internal/errcatalog"
 	"github.com/spinnaker-wind/canton-dx/internal/evaluate"
 	"github.com/spinnaker-wind/canton-dx/internal/exitcode"
 	"github.com/spinnaker-wind/canton-dx/internal/prepared"
@@ -183,13 +184,45 @@ func TestRejectedAndNotRunSteps(t *testing.T) {
 
 // TestCategoryOfCode pins the code-to-category table.
 func TestCategoryOfCode(t *testing.T) {
-	for code, want := range map[string]string{"DAML_AUTHORIZATION_ERROR": "authorization", "CONTRACT_NOT_FOUND": "not_found", "CONTRACT_NOT_ACTIVE": "not_found",
-		"DAML_INTERPRETATION_ERROR": "interpretation", "DUPLICATE_CONTRACT_KEY": "", "": ""} {
+	for code, want := range map[string]string{
+		"DAML_AUTHORIZATION_ERROR":       "authorization",
+		"LOCAL_VERDICT_LOCKED_CONTRACTS": "contention",
+		"CONTRACT_NOT_FOUND":             "not_found",
+		"CONTRACT_NOT_ACTIVE":            "interpretation",
+		"DAML_INTERPRETATION_ERROR":      "interpretation",
+		"UNHANDLED_EXCEPTION":            "interpretation",
+		"INTERPRETATION_USER_ERROR":      "interpretation",
+		"TEMPLATE_PRECONDITION_VIOLATED": "interpretation",
+		"DUPLICATE_CONTRACT_KEY":         "",
+		"":                               "",
+	} {
 		if got := categoryOfCode(code); got != want {
 			t.Errorf("categoryOfCode(%q) = %q, want %q", code, got, want)
 		}
 		if want != "" && !slices.Contains(scenario.FailCategories(), want) {
 			t.Errorf("%q is not a scenario fails category", want)
+		}
+	}
+}
+
+// TestCategoryOfCodeMatchesErrCatalog verifies that every ledger
+// rejection code in the built-in cdx explain catalog maps to the same
+// category in expect.fails, so the two tables cannot drift apart.
+func TestCategoryOfCodeMatchesErrCatalog(t *testing.T) {
+	cat, err := errcatalog.Embedded()
+	if err != nil {
+		t.Fatalf("errcatalog.Embedded: %v", err)
+	}
+	// hardAuthCodes are authentication/configuration failures that the
+	// runner treats as hard failures on expect.fails steps, not rejections.
+	hardAuthCodes := map[string]bool{"UNAUTHENTICATED": true, "PERMISSION_DENIED": true}
+	for _, e := range cat.Entries() {
+		catName := string(e.Category)
+		if hardAuthCodes[e.Code] || !slices.Contains(scenario.FailCategories(), catName) {
+			continue
+		}
+		if got := categoryOfCode(e.Code); got != catName {
+			t.Errorf("catalog code %s has category %q, but categoryOfCode(%q) = %q", e.Code, catName, e.Code, got)
 		}
 	}
 }
