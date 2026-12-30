@@ -66,6 +66,8 @@ into the next release. There are no maintained older release branches.
 | Version | Supported |
 |---|---|
 | `v0.3.0` (latest release) | yes |
+| `v0.2.1` | no |
+| `v0.2.0` | no |
 | `v0.1.3` | no |
 | `v0.1.2` | no |
 | `v0.1.1` | no |

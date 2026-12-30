@@ -12,7 +12,7 @@ This roadmap is organized by theme (`Now`, `Next`, and `Later`) rather than by f
 
 ## Next (`v0.3.x`: drop-in CI and supply-chain trust)
 
-- **Drop-in GitHub Action:** A first-party GitHub Action backed by the GHCR container image, verified end to end on GitHub-hosted `ubuntu-24.04` runners for both passing and failing runs.
+- **Drop-in GitHub Action:** Plan to build a first-party GitHub Action backed by the GHCR container image. Before shipping it, we will verify it end to end on GitHub-hosted `ubuntu-24.04` runners for both passing and failing runs.
 - **CI and container hardening:** Add automated container smoke testing to CI, and harden the reproducibility of the container build.
 - **Signed releases, verified macOS, and a Homebrew tap:** Add Sigstore (`cosign`) signing for release archives and `SHA256SUMS` (matching the GHCR build provenance), verify the `darwin/arm64` binaries on Apple Silicon hardware, and publish a Homebrew tap for one-command macOS installs.
 

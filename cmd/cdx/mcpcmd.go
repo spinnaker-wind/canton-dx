@@ -132,7 +132,7 @@ existing directory, or the process could not be confined (see below);
 operand, a missing or rejected policy file, MCPGODEBUG set, an oversized
 message, a protocol error); 10 internal error.
 
-Confinement: on Linux/amd64 the server limits itself with an operating-system
+Confinement: on Linux x86-64 the server limits itself with an operating-system
 filter (seccomp) before it reads any input, and refuses to start (exit 2) if
 it cannot. On other Linux architectures it refuses to start (exit 2). On
 macOS and Windows there is no such filter: it says so on standard error

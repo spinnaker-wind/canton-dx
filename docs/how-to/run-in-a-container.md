@@ -167,6 +167,6 @@ Use a dedicated named volume, or a dedicated host directory created for this pur
 | Linux x86-64 | Supported. |
 | macOS Apple Silicon | Can run the `linux/amd64` image under a container tool that emulates x86-64. Not tested or claimed. |
 | Windows | WSL 2 with a Linux x86-64 distribution and a container engine. Native Windows containers are not supported. |
-| Linux arm64 | No image. |
+| Linux ARM64 | No image. |
 
 See also [Distribution and the module path](../distribution.md).

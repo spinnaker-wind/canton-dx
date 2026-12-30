@@ -1,6 +1,6 @@
 # Examples
 
-**Who this is for / You will need.** Developers who want a runnable Daml project demonstrating `cdx test` and `cdx matrix` on a small multi-party model. Follow the [Installation guide](../docs/installation.md#install-from-the-v020-release) first to install `cdx` and the pinned toolchain, then clone the repository to run the examples.
+**Who this is for / You will need.** Developers who want a runnable Daml project demonstrating `cdx test` and `cdx matrix` on a small multi-party model. Follow the [Installation guide](../docs/installation.md#install-from-the-v030-release) first to install `cdx` and the pinned toolchain, then clone the repository to run the examples.
 
 ## Included examples
 
