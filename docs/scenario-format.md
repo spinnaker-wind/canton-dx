@@ -105,7 +105,7 @@ Each step has an `id`, an `actAs` list, and exactly one of `create` or
 | Key | Value |
 |---|---|
 | `contract` | The contract to exercise, usually a selector such as `"$create-note.created[C01:ObservedNote]"`. |
-| `choice` | The choice name. |
+| `choice` | The template choice name. An `exercise` step cannot name a Daml interface choice directly (the schema has no `interface` field); to exercise an interface choice, call a template choice that exercises it inside its body, noting that interface visibility semantics remain inconclusive (`UNVERIFIED-SEMANTICS:C-06`). |
 | `args` | A mapping of the choice's arguments to values. Use `{}` when there are none. |
 
 ### `disclose`
@@ -202,7 +202,7 @@ evidence. Any fail is exit 1; otherwise any inconclusive is exit 6.
 A step with a `fails` assertion is run as an expected failure, and its ledger
 error code is mapped to a category using `cdx test`'s built-in mapping:
 `DAML_AUTHORIZATION_ERROR` maps to `authorization`;
-`LOCAL_VERDICT_LOCKED_CONTRACTS` maps to `contention`;
+`LOCAL_VERDICT_LOCKED_CONTRACTS` maps to `contention` (because `cdx test` submits steps sequentially and waits for each step to commit or reject before the next, a sequential scenario cannot normally trigger `LOCAL_VERDICT_LOCKED_CONTRACTS` on its own; the mapping exists for parity with `cdx explain` and concurrent contention rejections);
 `CONTRACT_NOT_FOUND` maps to `not_found`; and `CONTRACT_NOT_ACTIVE`,
 `DAML_INTERPRETATION_ERROR`, `UNHANDLED_EXCEPTION`,
 `INTERPRETATION_USER_ERROR`, and `TEMPLATE_PRECONDITION_VIOLATED` map to

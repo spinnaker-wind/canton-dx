@@ -22,7 +22,7 @@ On Linux x86-64, the server also limits itself with an operating-system filter (
 
 ## 2. Get `cdx` and check the usage line
 
-If you installed `cdx` from the [v0.2.0 release](../installation.md#install-from-the-v020-release), skip the build step and run `command -v cdx` to print the absolute path of your release binary for the client config in step 3.
+If you installed `cdx` from the [v0.3.0 release](../installation.md#install-from-the-v030-release), skip the build step and run `command -v cdx` to print the absolute path of your release binary for the client config in step 3.
 
 From the repository root, build the binary:
 

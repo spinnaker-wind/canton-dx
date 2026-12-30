@@ -12,7 +12,7 @@ This index lists every user-facing and contributor page under `docs/`, other tha
 |---|---|
 | [Two-minute read-only tour](tour.md) | Captured-output walkthrough showing how `cdx` catches a planted privacy leak in `vault-starter-privacy`, with no install needed. |
 | [About canton-dx](about.md) | What "DX" stands for, how `cdx` is run, naming trivia, and the design ideas behind the tool. |
-| [Installation](installation.md) | Install `cdx` from the v0.2.0 release (download, checksum check, unpack, `cdx version`), or install the pinned Go, JDK, dpm, and Daml SDK toolchain on Linux x86-64 and build `cdx` from source. |
+| [Installation](installation.md) | Install `cdx` from the v0.3.0 release (download, checksum check, unpack, `cdx version`), or install the pinned Go, JDK, dpm, and Daml SDK toolchain on Linux x86-64 and build `cdx` from source. |
 | [Quickstart: run cdx test, cdx matrix, and cdx dry-run](quickstart.md) | Scaffold a starter project with `cdx new --template multi-party demo`, run its scenario with `cdx test`, print the visibility matrix with `cdx matrix`, and preview a step with `cdx dry-run`. |
 | [What cdx does not claim](what-cdx-does-not-claim.md) | Exact scope of a `cdx` result: what a passing run shows, what it does not show, per-command limits, platforms, and releases. |
 
@@ -40,7 +40,7 @@ This index lists every user-facing and contributor page under `docs/`, other tha
 | [How to test Daml contract visibility before shipping](how-to/test-daml-contract-visibility.md) | State per-step `visible` and `not_visible` expectations and scenario-wide `never` invariants, run `cdx test` with `--report` and `--junit`, inspect `cdx matrix`, and prove the checks can fail. |
 | [How to start a Daml project with cdx new](how-to/new-project.md) | Install `cdx`, create a project in an empty directory, choose a template, and build and run the generated scenario. |
 | [How to run cdx in CI](how-to/run-in-ci.md) | Use `--report`, `--junit`, and `--golden`, read JUnit XML, fail the job on exit code, and save reports as a GitHub Actions artifact. |
-| [How to run cdx in a container](how-to/run-in-a-container.md) | Run `cdx` from the published `v0.2.0` GHCR `linux/amd64` image: one-time SDK volume setup, mounted project runs, host-user mode, and CI usage. |
+| [How to run cdx in a container](how-to/run-in-a-container.md) | Run `cdx` from the published `v0.3.0` GHCR `linux/amd64` image: one-time SDK volume setup, mounted project runs, host-user mode, and CI usage. |
 | [How to dry-run one scenario step with cdx dry-run](how-to/dry-run-a-step.md) | Prepare one scenario step or ad-hoc command without committing, inspect text or JSON output, and read exit codes. |
 | [How to explain a ledger error with cdx explain](how-to/explain-an-error.md) | Look up a ledger error by code, saved file, or standard input, interpret unknown codes, and handle exit 4. |
 | [How to connect an MCP client to cdx mcp](how-to/mcp-client.md) | Configure an MCP client with absolute paths, `--workspace`, optional `--policy`, the five read-only tools, and platform confinement. |
@@ -74,7 +74,7 @@ This index lists every user-facing and contributor page under `docs/`, other tha
 
 | Page | Description |
 |---|---|
-| [Distribution and the module path](distribution.md) | Installing from the v0.2.0 release or GHCR container image, release archive layout (third-party license texts, CycloneDX SBOMs, `SHA256SUMS`), verification, and the Go module path. |
+| [Distribution and the module path](distribution.md) | Installing from the v0.3.0 release or GHCR container image, release archive layout (third-party license texts, CycloneDX SBOMs, `SHA256SUMS`), verification, and the Go module path. |
 | [Roadmap](roadmap.md) | Planned work by theme (Now, Next, and Later), with no fixed dates: adoption and supply-chain features, multi-participant scenarios, and ARM architecture support. |
 | [How to add a corpus case](how-to/corpus-cases.md) | Directory layout, `daml.yaml`, model, Daml Script test, case README, scenario file, and golden for a new conformance corpus case. |
 | [How to build release files with the release workflow](how-to/release-workflow.md) | Manual build-only release workflow that builds archives, CycloneDX SBOMs, and `SHA256SUMS` as a 7-day workflow artifact without publishing. |

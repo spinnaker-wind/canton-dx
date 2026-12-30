@@ -129,7 +129,7 @@ Ledger error codes come from Canton or Daml when the ledger rejects a command. T
 | `PERMISSION_DENIED` | `authorization` |
 | `DAML_AUTHORIZATION_ERROR` | `authorization` |
 | `CONTRACT_NOT_FOUND` | `not_found` |
-| `LOCAL_VERDICT_LOCKED_CONTRACTS` | `contention` |
+| `LOCAL_VERDICT_LOCKED_CONTRACTS` | `contention` (note: sequential `cdx test` scenarios cannot normally trigger lock contention on their own) |
 | `CONTRACT_NOT_ACTIVE` | `interpretation` |
 | `TEMPLATE_PRECONDITION_VIOLATED` | `interpretation` |
 | `UNHANDLED_EXCEPTION` | `interpretation` |

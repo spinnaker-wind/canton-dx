@@ -5,7 +5,7 @@ passing `cdx test` run, a `cdx matrix` table, a `cdx dry-run` answer, or an
 MCP tool result) and wants to know what it does and does not prove. You
 need nothing installed to read this page.
 
-`cdx` is alpha. The current release is `v0.2.0`, and no part of `cdx` is
+`cdx` is alpha. The current release is `v0.3.0`, and no part of `cdx` is
 stable or supported yet. This page collects the limits that the other
 pages state one by one, so that a result is not read as more than it is.
 
@@ -63,7 +63,7 @@ built and checked, not run, in CI. See [Distribution and the module path](distri
 
 The release dry-run script publishes nothing; it only writes local
 archives. Releases are published separately on GitHub, and the current
-one is `v0.2.0`. Interfaces may still change without notice. See
+one is `v0.3.0`. Interfaces may still change without notice. See
 [Distribution and the module path](distribution.md).
 
 ## Related

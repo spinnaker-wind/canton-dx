@@ -3,7 +3,7 @@
 <!-- Generated file. Do not edit by hand. -->
 
 > cdx is a local privacy test runner for Daml and Canton.
-> It is alpha: the CLI, scenario format, and report schema may still change before v1.0.0. The current release is v0.2.0.
+> It is alpha: the CLI, scenario format, and report schema may still change before v1.0.0. The current release is v0.3.0.
 
 Links are absolute URLs of the documentation site, https://spinnaker-wind.github.io/canton-dx/,
 so they work from this file in the repository and from the copy published at
@@ -15,7 +15,7 @@ See https://spinnaker-wind.github.io/canton-dx/docs/what-cdx-does-not-claim/ for
 - [canton-dx](https://spinnaker-wind.github.io/canton-dx/): Homepage: overview of canton-dx, Quickstart and Install entry points, the two-minute tour, a before-and-after leak-catch example, and links to tutorials, how-to guides, reference pages, and the glossary.
 - [Two-minute read-only tour](https://spinnaker-wind.github.io/canton-dx/docs/tour/): Captured-output walkthrough showing how `cdx` catches a planted privacy leak in `vault-starter-privacy`, with no install needed.
 - [About canton-dx](https://spinnaker-wind.github.io/canton-dx/docs/about/): What "DX" stands for, how `cdx` is run, naming trivia, and the design ideas behind the tool.
-- [Installation](https://spinnaker-wind.github.io/canton-dx/docs/installation/): Install `cdx` from the v0.2.0 release (download, checksum check, unpack, `cdx version`), or install the pinned Go, JDK, dpm, and Daml SDK toolchain on Linux x86-64 and build `cdx` from source.
+- [Installation](https://spinnaker-wind.github.io/canton-dx/docs/installation/): Install `cdx` from the v0.3.0 release (download, checksum check, unpack, `cdx version`), or install the pinned Go, JDK, dpm, and Daml SDK toolchain on Linux x86-64 and build `cdx` from source.
 - [Quickstart: run cdx test, cdx matrix, and cdx dry-run](https://spinnaker-wind.github.io/canton-dx/docs/quickstart/): Scaffold a starter project with `cdx new --template multi-party demo`, run its scenario with `cdx test`, print the visibility matrix with `cdx matrix`, and preview a step with `cdx dry-run`.
 
 ## Tutorials
@@ -34,7 +34,7 @@ See https://spinnaker-wind.github.io/canton-dx/docs/what-cdx-does-not-claim/ for
 - [How to explain a ledger error with cdx explain](https://spinnaker-wind.github.io/canton-dx/docs/how-to/explain-an-error/): Look up a ledger error by code, saved file, or standard input, interpret unknown codes, and handle exit 4.
 - [How to connect an MCP client to cdx mcp](https://spinnaker-wind.github.io/canton-dx/docs/how-to/mcp-client/): Configure an MCP client with absolute paths, `--workspace`, optional `--policy`, the five read-only tools, and platform confinement.
 - [How to start a Daml project with cdx new](https://spinnaker-wind.github.io/canton-dx/docs/how-to/new-project/): Install `cdx`, create a project in an empty directory, choose a template, and build and run the generated scenario.
-- [How to run cdx in a container](https://spinnaker-wind.github.io/canton-dx/docs/how-to/run-in-a-container/): Run `cdx` from the published `v0.2.0` GHCR `linux/amd64` image: one-time SDK volume setup, mounted project runs, host-user mode, and CI usage.
+- [How to run cdx in a container](https://spinnaker-wind.github.io/canton-dx/docs/how-to/run-in-a-container/): Run `cdx` from the published `v0.3.0` GHCR `linux/amd64` image: one-time SDK volume setup, mounted project runs, host-user mode, and CI usage.
 - [How to run cdx in CI](https://spinnaker-wind.github.io/canton-dx/docs/how-to/run-in-ci/): Use `--report`, `--junit`, and `--golden`, read JUnit XML, fail the job on exit code, and save reports as a GitHub Actions artifact.
 - [How to test Daml contract visibility before shipping](https://spinnaker-wind.github.io/canton-dx/docs/how-to/test-daml-contract-visibility/): State per-step `visible` and `not_visible` expectations and scenario-wide `never` invariants, run `cdx test` with `--report` and `--junit`, inspect `cdx matrix`, and prove the checks can fail.
 
@@ -87,7 +87,7 @@ See https://spinnaker-wind.github.io/canton-dx/docs/what-cdx-does-not-claim/ for
 - [Security policy](https://spinnaker-wind.github.io/canton-dx/security/): How to report a security vulnerability privately.
 - [Documentation](https://spinnaker-wind.github.io/canton-dx/docs/): Documentation index: entry points for users, operators, and contributors.
 - [CI and process hardening tools](https://spinnaker-wind.github.io/canton-dx/docs/ci-process-hardening/): Operator guide to `./ci.sh` checks: reap self-test, `runner_id 0` triage, govulncheck staleness, `ci-handoff`, credential preflight, scaffold check, dry-run check, and example check.
-- [Distribution and the module path](https://spinnaker-wind.github.io/canton-dx/docs/distribution/): Installing from the v0.2.0 release or GHCR container image, release archive layout (third-party license texts, CycloneDX SBOMs, `SHA256SUMS`), verification, and the Go module path.
+- [Distribution and the module path](https://spinnaker-wind.github.io/canton-dx/docs/distribution/): Installing from the v0.3.0 release or GHCR container image, release archive layout (third-party license texts, CycloneDX SBOMs, `SHA256SUMS`), verification, and the Go module path.
 - [The error catalog](https://spinnaker-wind.github.io/canton-dx/docs/error-catalog/): Curated catalog of 10 Canton and Daml error codes behind `cdx explain`, strict loader limits, lookup library, and how to add an entry.
 - [How to add a corpus case](https://spinnaker-wind.github.io/canton-dx/docs/how-to/corpus-cases/): Directory layout, `daml.yaml`, model, Daml Script test, case README, scenario file, and golden for a new conformance corpus case.
 - [How to build release files with the release workflow](https://spinnaker-wind.github.io/canton-dx/docs/how-to/release-workflow/): Manual build-only release workflow that builds archives, CycloneDX SBOMs, and `SHA256SUMS` as a 7-day workflow artifact without publishing.
