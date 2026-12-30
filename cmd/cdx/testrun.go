@@ -26,6 +26,7 @@ import (
 	"github.com/spinnaker-wind/canton-dx/internal/runner"
 	"github.com/spinnaker-wind/canton-dx/internal/safeio"
 	"github.com/spinnaker-wind/canton-dx/internal/sanitize"
+	"github.com/spinnaker-wind/canton-dx/internal/sarif"
 	"github.com/spinnaker-wind/canton-dx/internal/scenario"
 )
 
@@ -91,6 +92,17 @@ type testPipeline struct {
 	// writeJUnit writes the suite to junitPath. A nil value means
 	// junit.WriteFile; tests replace it.
 	writeJUnit func(path string, s junit.Suite) error
+	// sarifPath is the file the SARIF 2.1.0 log is written to after a
+	// run that produced a report. Empty means no SARIF file. It comes
+	// only from the operator's --sarif flag (testsarif.go).
+	sarifPath string
+	// writeSarif writes the SARIF log to sarifPath. A nil value means
+	// sarif.WriteFile; tests replace it.
+	writeSarif func(path string, r artifact.Report, scenarioPath string) error
+	// githubAnnotations, when true, prints escaped GitHub Actions
+	// workflow-command annotations (::error / ::warning) to stderr for
+	// failed or inconclusive assertions and teardown failures.
+	githubAnnotations bool
 	// writeReport writes the normalized report to reportPath. A nil
 	// value means artifact.WriteNormalizedFile; tests replace it.
 	writeReport func(path string, r artifact.Report) error
@@ -175,6 +187,11 @@ func runTest(ctx context.Context, p testPipeline, scenarioPath string, stderr io
 	}
 	if p.junitPath != "" {
 		if code, err := checkJUnitPath(p.junitPath, scenarioPath, p.reportPath, p.goldenPath); err != nil {
+			return testFail(stderr, code, err)
+		}
+	}
+	if p.sarifPath != "" {
+		if code, err := checkSarifPath(p.sarifPath, scenarioPath, p.reportPath, p.junitPath, p.goldenPath); err != nil {
 			return testFail(stderr, code, err)
 		}
 	}
@@ -343,6 +360,15 @@ func runTest(ctx context.Context, p testPipeline, scenarioPath string, stderr io
 		if code, err := writeJUnit(p.junitPath, rep.Suite, p.writeJUnit); err != nil {
 			return testFail(stderr, int(exitcode.Resolve(append(codes, code)...)), err)
 		}
+	}
+	sarifURI := sarifScenarioURI(scenarioPath, rel)
+	if p.sarifPath != "" {
+		if code, err := writeSarif(p.sarifPath, rep.Document, sarifURI, p.writeSarif); err != nil {
+			return testFail(stderr, int(exitcode.Resolve(append(codes, code)...)), err)
+		}
+	}
+	if p.githubAnnotations {
+		_ = sarif.WriteGitHubAnnotations(stderr, rep.Document, sarifURI)
 	}
 	// outcomes are the assertion outcomes, in report order.
 	var outcomes []exitcode.Outcome

@@ -72,7 +72,7 @@ Examples:
 ### Usage
 
 ```text
-usage: cdx test [--report PATH] [--junit PATH] [--golden PATH] SCENARIO
+usage: cdx test [FLAGS] SCENARIO
 ```
 
 ### Description
@@ -89,6 +89,7 @@ Examples:
   cdx test corpus/c01-create-observers/c01-create-observers.scenario.yaml
   cdx test --report out.json corpus/c01-create-observers/c01-create-observers.scenario.yaml
   cdx test --junit out.xml corpus/c01-create-observers/c01-create-observers.scenario.yaml
+  cdx test --sarif out.sarif --github-annotations corpus/c01-create-observers/c01-create-observers.scenario.yaml
   cdx test --golden corpus/c01-create-observers/c01-create-observers.normalized.golden.json corpus/c01-create-observers/c01-create-observers.scenario.yaml
 ```
 
@@ -98,6 +99,8 @@ Examples:
 |---|---|---|---|---|
 | `--report` | - | `string` | - | write the normalized report (JSON) to this path |
 | `--junit` | - | `string` | - | write the JUnit XML to this path |
+| `--sarif` | - | `string` | - | write the SARIF 2.1.0 log (JSON) to this path |
+| `--github-annotations` | - | - | - | emit GitHub Actions annotations on stderr |
 | `--golden` | - | `string` | - | compare the normalized report with this golden file |
 | `--help` | `-h` | - | - | show this help |
 
@@ -112,10 +115,22 @@ directory, a symbolic link, another non-regular file, or SCENARIO itself
 opened, that is exit 2.
 
 --junit PATH follows the same rules as --report and cannot be the
---report or --golden file. The XML has one test case per step, named by
-its step id, followed by one test case per assertion, named by its
-assertion id. The flag adds a file only: exit codes and the report are
+--report, --sarif, or --golden file. The XML has one test case per step,
+named by its step id, followed by one test case per assertion, named by
+its assertion id. The flag adds a file only: exit codes and the report
+are the same.
+
+--sarif PATH follows the same rules as --report and cannot be the
+--report, --junit, or --golden file. It writes a SARIF 2.1.0 log with
+one result per failed (level error) or inconclusive (level warning)
+assertion and any teardown failure; a passing run writes an empty
+results list. The flag adds a file only: exit codes and the report are
 the same.
+
+--github-annotations prints one escaped GitHub Actions workflow command
+(::error or ::warning) to standard error for each failed or inconclusive
+assertion and any teardown failure. It changes no exit code and no
+report byte.
 
 --golden PATH names a committed normalized golden. After the run, the
 normalized report (the bytes --report writes) is compared with it byte

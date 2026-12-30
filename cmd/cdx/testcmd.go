@@ -19,7 +19,7 @@ import (
 // runVersion does for its own help. It names both flags the command
 // has. Changing this text changes what users see, so the help test
 // in testcmd_test.go must change with it.
-const testHelp = `usage: cdx test [--report PATH] [--junit PATH] [--golden PATH] SCENARIO
+const testHelp = `usage: cdx test [FLAGS] SCENARIO
 
 Build the Daml project that holds SCENARIO, start one local sandbox, run
 the scenario against it, and exit with the result (0 ok, 1 an assertion
@@ -32,11 +32,14 @@ Examples:
   cdx test corpus/c01-create-observers/c01-create-observers.scenario.yaml
   cdx test --report out.json corpus/c01-create-observers/c01-create-observers.scenario.yaml
   cdx test --junit out.xml corpus/c01-create-observers/c01-create-observers.scenario.yaml
+  cdx test --sarif out.sarif --github-annotations corpus/c01-create-observers/c01-create-observers.scenario.yaml
   cdx test --golden corpus/c01-create-observers/c01-create-observers.normalized.golden.json corpus/c01-create-observers/c01-create-observers.scenario.yaml
 
 Flags:
   --report string   write the normalized report (JSON) to this path
   --junit string    write the JUnit XML to this path
+  --sarif string    write the SARIF 2.1.0 log (JSON) to this path
+  --github-annotations  emit GitHub Actions annotations on stderr
   --golden string   compare the normalized report with this golden file
   -h, --help        show this help
 
@@ -48,10 +51,22 @@ directory, a symbolic link, another non-regular file, or SCENARIO itself
 opened, that is exit 2.
 
 --junit PATH follows the same rules as --report and cannot be the
---report or --golden file. The XML has one test case per step, named by
-its step id, followed by one test case per assertion, named by its
-assertion id. The flag adds a file only: exit codes and the report are
+--report, --sarif, or --golden file. The XML has one test case per step,
+named by its step id, followed by one test case per assertion, named by
+its assertion id. The flag adds a file only: exit codes and the report
+are the same.
+
+--sarif PATH follows the same rules as --report and cannot be the
+--report, --junit, or --golden file. It writes a SARIF 2.1.0 log with
+one result per failed (level error) or inconclusive (level warning)
+assertion and any teardown failure; a passing run writes an empty
+results list. The flag adds a file only: exit codes and the report are
 the same.
+
+--github-annotations prints one escaped GitHub Actions workflow command
+(::error or ::warning) to standard error for each failed or inconclusive
+assertion and any teardown failure. It changes no exit code and no
+report byte.
 
 --golden PATH names a committed normalized golden. After the run, the
 normalized report (the bytes --report writes) is compared with it byte
@@ -89,6 +104,12 @@ func runTestCmd(args []string, stdout, stderr io.Writer) int {
 	// junit is the value of --junit: the path the JUnit XML is written to.
 	// Empty means no JUnit file is written.
 	junit := flags.String("junit", "", "write the JUnit XML to this path")
+	// sarifPath is the value of --sarif: the path the SARIF 2.1.0 log is
+	// written to. Empty means no SARIF file is written.
+	sarifPath := flags.String("sarif", "", "write the SARIF 2.1.0 log (JSON) to this path")
+	// githubAnnotations emits escaped GitHub Actions workflow commands
+	// (::error / ::warning) to stderr for non-passing assertions.
+	githubAnnotations := flags.Bool("github-annotations", false, "emit GitHub Actions workflow-command annotations on stderr")
 	// golden is the value of --golden: the committed normalized golden
 	// the run's report is compared with. Empty means no compare.
 	golden := flags.String("golden", "", "compare the normalized report with this golden file")
@@ -102,10 +123,11 @@ func runTestCmd(args []string, stdout, stderr io.Writer) int {
 	// reportSet and goldenSet are true when --report or --golden was
 	// given at all, so that an explicit empty value can be refused
 	// instead of silently meaning "not given".
-	reportSet, junitSet, goldenSet := false, false, false
+	reportSet, junitSet, sarifSet, goldenSet := false, false, false, false
 	flags.Visit(func(f *flag.Flag) {
 		reportSet = reportSet || f.Name == "report"
 		junitSet = junitSet || f.Name == "junit"
+		sarifSet = sarifSet || f.Name == "sarif"
 		goldenSet = goldenSet || f.Name == "golden"
 	})
 	// oe is the option error, set only when err is an *optionError.
@@ -121,6 +143,8 @@ func runTestCmd(args []string, stdout, stderr io.Writer) int {
 		return usageError(stderr, "cdx: test: option \"--report\" needs a path, not \"\".\n"+testHint)
 	case junitSet && *junit == "":
 		return usageError(stderr, "cdx: test: option \"--junit\" needs a path, not \"\".\n"+testHint)
+	case sarifSet && *sarifPath == "":
+		return usageError(stderr, "cdx: test: option \"--sarif\" needs a path, not \"\".\n"+testHint)
 	case goldenSet && *golden == "":
 		return usageError(stderr, "cdx: test: option \"--golden\" needs a path, not \"\".\n"+testHint)
 	case len(operands) == 0:
@@ -131,7 +155,7 @@ func runTestCmd(args []string, stdout, stderr io.Writer) int {
 	// p is the production pipeline with the report and golden paths
 	// from the command line.
 	p := osTestPipeline
-	p.reportPath, p.junitPath, p.goldenPath = *report, *junit, *golden
+	p.reportPath, p.junitPath, p.sarifPath, p.githubAnnotations, p.goldenPath = *report, *junit, *sarifPath, *githubAnnotations, *golden
 	if *plant != "" {
 		p.observe = plantingObserver(*plant)
 	}
