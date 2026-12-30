@@ -56,12 +56,19 @@ func sarifWording(err error) error {
 	return errors.New(strings.Replace(m, "different path for --report.", "different path for --sarif.", 1))
 }
 
-// writeSarif writes rep as SARIF 2.1.0 to path with w, or sarif.WriteFile
-// when w is nil. It returns the exit code the failure carries (2, or 4
-// for a file over the size cap) and the error line, or 0 and nil.
-func writeSarif(path string, rep artifact.Report, scenarioPath string, w func(string, artifact.Report, string) error) (exitcode.Code, error) {
+// writeSarifFindings writes rep as SARIF 2.1.0 to path, plus extra findings (a --golden
+// mismatch or a failed golden compare). A caller-supplied writer w
+// (tests) receives the report unchanged; extra findings are then not
+// rendered, so tests that inject a writer check paths, not content.
+func writeSarifFindings(path string, rep artifact.Report, scenarioPath string, extra []sarif.Finding, w func(string, artifact.Report, string) error) (exitcode.Code, error) {
 	if w == nil {
-		w = sarif.WriteFile
+		w = func(path string, rep artifact.Report, scenarioPath string) error {
+			b, err := sarif.MarshalWithFindings(rep, scenarioPath, extra)
+			if err != nil {
+				return err
+			}
+			return safeio.WriteFile(path, b)
+		}
 	}
 	if err := w(path, rep, scenarioPath); err != nil {
 		code := exitcode.Environment
