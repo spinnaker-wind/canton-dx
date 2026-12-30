@@ -268,7 +268,11 @@ review and edit it before relying on it. The file is created with
 mode 0644, like the files cdx new writes.
 
 cdx init also refuses (exit 4) an output path that contains a ..
-segment or lies under a symbolic-link directory. It rejects an
+segment, or a relative output path that passes through a
+symbolic-link directory below the working directory. For an absolute
+output path, cdx init does not check parent directories, so paths
+under /tmp and /var on macOS work. Existing files and symbolic links
+at the output path are never overwritten. cdx init rejects an
 archive whose names, modules, or interfaces exceed its decoding
 limits (exit 4), and omits a package version that is not a short
 alphanumeric version string.

@@ -215,24 +215,44 @@ func RenderScenarioDetailed(sum *Summary, darRelPath string, opts Options) (*Ren
 
 // ErrInvalidOutputPath indicates an --out path that cdx init refuses
 // before writing: empty, ".", "..", a directory path, a path with a
-// ".." segment, or a path under a symbolic-link directory.
+// ".." segment, or a relative path through a symbolic-link directory
+// below the working directory.
 var ErrInvalidOutputPath = errors.New("darinit: invalid output path")
 
-// refuseSymlinkParent returns ErrInvalidOutputPath if dir or any
-// existing ancestor of dir is a symbolic link.
+// refuseSymlinkParent returns ErrInvalidOutputPath if the relative
+// directory dir, or any directory between it and the working directory,
+// is a symbolic link. It checks each component from the working
+// directory downward and never checks the working directory itself or
+// anything above it, because the user may have started cdx in a
+// directory reached through a symbolic link.
+//
+// Absolute paths are not walked. On macOS, /tmp and /var are themselves
+// symbolic links, so walking every ancestor would refuse ordinary output
+// paths such as /tmp/starter.scenario.yaml. The caller names an absolute
+// location explicitly, and O_EXCL in WriteScenario still refuses to
+// write through or overwrite any existing destination, including a
+// symbolic link at the destination itself.
 func refuseSymlinkParent(dir string) error {
-	cur := filepath.Clean(dir)
-	for {
+	if filepath.IsAbs(dir) {
+		return nil
+	}
+	// cur accumulates the components checked so far, starting empty
+	// at the working directory.
+	cur := ""
+	for _, seg := range strings.Split(filepath.ToSlash(dir), "/") {
+		// Empty components and "." do not name a directory below the
+		// working directory. WriteScenario already rejects "..".
+		if seg == "" || seg == "." {
+			continue
+		}
+		// Append this component so Lstat examines the next directory.
+		cur = filepath.Join(cur, seg)
 		fi, err := os.Lstat(cur)
 		if err == nil && fi.Mode()&os.ModeSymlink != 0 {
 			return fmt.Errorf("%w: directory %q is a symbolic link", ErrInvalidOutputPath, safeio.DisplayPath(cur))
 		}
-		parent := filepath.Dir(cur)
-		if parent == cur {
-			return nil
-		}
-		cur = parent
 	}
+	return nil
 }
 
 // hasControlOrSeparator reports whether s contains a control character
@@ -259,8 +279,8 @@ func WriteScenario(outPath string, data []byte) error {
 			return fmt.Errorf("%w: output path %q must not contain \"..\"", ErrInvalidOutputPath, safeio.DisplayPath(outPath))
 		}
 	}
-	// Refuse an output path whose parent directory, or any directory
-	// above it, is a symbolic link, so the file is created where the
+	// For a relative output path, refuse a symbolic-link directory
+	// below the working directory, so the file is created where the
 	// path says and not somewhere the link points.
 	if err := refuseSymlinkParent(filepath.Dir(outPath)); err != nil {
 		return err

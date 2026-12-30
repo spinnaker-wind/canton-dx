@@ -17,5 +17,8 @@
 //     choice, and field identifier against a safe ASCII allowlist so
 //     untrusted DAR bytes cannot inject YAML structure or control chars.
 //   - Scenario file creation uses O_CREATE|O_EXCL (mode 0644, matching cdx new) and
-//     refuses symlinks, directories, or pre-existing files.
+//     refuses symlinks, directories, or pre-existing files. Relative
+//     output paths are also refused if a directory below the working
+//     directory is a symbolic link; absolute output paths do not check
+//     parent directories.
 package darinit

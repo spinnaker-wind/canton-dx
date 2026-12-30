@@ -149,11 +149,90 @@ func TestWriteScenarioRefusesDotDotAndSymlinkParent(t *testing.T) {
 	if err := os.Symlink(real, link); err != nil {
 		t.Fatal(err)
 	}
-	err = WriteScenario(filepath.Join(link, "y.scenario.yaml"), []byte("x"))
-	if !errors.Is(err, ErrInvalidOutputPath) {
-		t.Errorf("symlink parent: err = %v, want ErrInvalidOutputPath", err)
+	// Relative paths are checked component by component below the
+	// working directory, including a symlinked directory that is not
+	// the immediate parent and a dangling symbolic link.
+	if err := os.Mkdir(filepath.Join(real, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(dir, "missing"), filepath.Join(dir, "dangling")); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	for _, out := range []string{"link/y.scenario.yaml", "./link/y.scenario.yaml", "link/sub/y.scenario.yaml", "dangling/y.scenario.yaml"} {
+		err = WriteScenario(out, []byte("x"))
+		if !errors.Is(err, ErrInvalidOutputPath) {
+			t.Errorf("symlink parent %q: err = %v, want ErrInvalidOutputPath", out, err)
+		}
 	}
 	if _, err := os.Lstat(filepath.Join(real, "y.scenario.yaml")); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("file was created through the symlink")
+	}
+}
+
+// TestWriteScenarioAllowsAbsoluteAndWorkingDirectorySymlinks checks that
+// cdx init can write to an absolute path through a symbolic-link
+// directory, as with /tmp and /var on macOS, and to a relative path when
+// the working directory itself is reached through a symbolic link.
+// Existing destinations, including symbolic links, are never overwritten.
+func TestWriteScenarioAllowsAbsoluteAndWorkingDirectorySymlinks(t *testing.T) {
+	// base holds the real directory and the symbolic link to it.
+	base := t.TempDir()
+	real := filepath.Join(base, "real")
+	if err := os.Mkdir(real, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(base, "link")
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+
+	// An absolute path under the symbolic link succeeds.
+	abs := filepath.Join(link, "absolute.scenario.yaml")
+	if err := WriteScenario(abs, []byte("original")); err != nil {
+		t.Fatalf("absolute path: %v", err)
+	}
+	// Repeating the write must leave the original content unchanged.
+	if err := WriteScenario(abs, []byte("replacement")); !errors.Is(err, ErrExists) {
+		t.Errorf("absolute existing file: err = %v, want ErrExists", err)
+	}
+	got, err := os.ReadFile(filepath.Join(real, "absolute.scenario.yaml"))
+	if err != nil || string(got) != "original" {
+		t.Errorf("absolute output = %q, %v; want original", got, err)
+	}
+
+	// A destination that is itself a dangling symbolic link is refused.
+	target := filepath.Join(base, "target.scenario.yaml")
+	destLink := filepath.Join(link, "dest.scenario.yaml")
+	if err := os.Symlink(target, destLink); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteScenario(destLink, []byte("x")); !errors.Is(err, ErrExists) {
+		t.Errorf("absolute destination symlink: err = %v, want ErrExists", err)
+	}
+	if _, err := os.Lstat(target); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("destination symlink target was created: %v", err)
+	}
+
+	// Absolute paths still reject ".." segments.
+	if err := WriteScenario(link+"/../dot.scenario.yaml", []byte("x")); !errors.Is(err, ErrInvalidOutputPath) {
+		t.Errorf("absolute dot-dot: err = %v, want ErrInvalidOutputPath", err)
+	}
+
+	// When the working directory is reached through a symbolic link,
+	// relative output inside it is allowed.
+	t.Chdir(link)
+	if err := os.Mkdir("sub", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, out := range []string{"relative.scenario.yaml", "./sub/relative.scenario.yaml"} {
+		if err := WriteScenario(out, []byte("relative")); err != nil {
+			t.Errorf("relative path %q: %v", out, err)
+		}
+	}
+	for _, out := range []string{"relative.scenario.yaml", "sub/relative.scenario.yaml"} {
+		if _, err := os.Stat(filepath.Join(real, out)); err != nil {
+			t.Errorf("relative output %q missing: %v", out, err)
+		}
 	}
 }
