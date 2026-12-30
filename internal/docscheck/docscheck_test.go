@@ -228,6 +228,7 @@ commands:
   test      run a scenario file against a fresh local sandbox (--report PATH)
   matrix    print a scenario's visibility matrix, party x step x template (--derived)
   new       create a new Daml project from a template (--template basic|multi-party)
+  init      scaffold a starter privacy scenario from a compiled .dar (--out PATH)
   explain   explain a Canton or Daml ledger error from the built-in catalog
   dry-run   prepare one command on a fresh local sandbox, without committing it (--step ID)
   mcp       start a read-only MCP server for AI agents on standard input and output (--workspace DIR)

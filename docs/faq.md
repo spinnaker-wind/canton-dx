@@ -18,7 +18,7 @@ Not in this release. The name `cdx` was chosen so that it can later work as a `d
 
 ## Does `cdx` run on macOS or Windows?
 
-Running scenarios needs Linux x86-64 (`linux/amd64`). `cdx test`, `cdx matrix`, and `cdx dry-run` start a local `dpm sandbox`, and the sandbox lifecycle is implemented for Linux only. On macOS Apple Silicon you can download the prebuilt `darwin_arm64` binary from the [v0.2.0 release](installation.md#install-from-the-v020-release) (or build from source) to run `cdx new`, `cdx explain`, `cdx mcp`, and `cdx version`, but not the sandbox-backed commands; use a Linux x86-64 virtual machine or container for those. On Windows, use WSL 2 with a Linux x86-64 distribution. See [Platform compatibility](installation.md#platform-compatibility).
+Running scenarios needs Linux x86-64 (`linux/amd64`). `cdx test`, `cdx matrix`, and `cdx dry-run` start a local `dpm sandbox`, and the sandbox lifecycle is implemented for Linux only. On macOS Apple Silicon you can download the prebuilt `darwin_arm64` binary from the [v0.2.0 release](installation.md#install-from-the-v020-release) (or build from source) to run `cdx new`, `cdx init`, `cdx explain`, `cdx mcp`, and `cdx version`, but not the sandbox-backed commands; use a Linux x86-64 virtual machine or container for those. On Windows, use WSL 2 with a Linux x86-64 distribution. See [Platform compatibility](installation.md#platform-compatibility).
 
 ## What does a passing run prove?
 

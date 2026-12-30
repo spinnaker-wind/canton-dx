@@ -149,7 +149,7 @@ var lintOtherFlags = []struct {
 	{"docs/how-to/dry-run-a-step.md", []string{"--endpoint"}, "the how-to says cdx dry-run refuses --endpoint with exit 4"},
 	{"docs/cdx-dry-run.md", []string{"-XX"}, "a JVM option of the sandbox (-XX:-UseBASE64Intrinsics)"},
 	{"docs/ci-process-hardening.md", []string{"-XX"}, "a JVM option of the sandbox (-XX:-UseBASE64Intrinsics)"},
-	{"docs/ci-process-hardening.md", []string{"--out", "-mod", "-skip"}, "options of the spike preparation tool and of go test"},
+	{"docs/ci-process-hardening.md", []string{"-mod", "-skip"}, "options of the spike preparation tool and of go test"},
 	{"docs/dpm-trace-interop.md", []string{"--access-token-file", "--ledger-url", "--participant-url", "--submitter", "--token-file"}, "dpm and Daml tool options that the page compares cdx with"},
 	{"docs/distribution.md", []string{"-X", "-trimpath"}, "go build and linker options"},
 	{"docs/cdx-new.md", []string{"--target"}, "the Daml compiler option set in daml.yaml"},

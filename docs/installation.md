@@ -60,7 +60,7 @@ into a directory that is already on it, such as `$HOME/.local/bin`.
 
 **4. For `cdx test`, `cdx matrix` and `cdx dry-run`, also install the pinned
 tools.** These commands build your Daml project and start a local
-`dpm sandbox`, so they need the JDK, dpm and the Daml SDK. `cdx new`,
+`dpm sandbox`, so they need the JDK, dpm and the Daml SDK. `cdx new`, `cdx init`,
 `cdx explain`, `cdx mcp` and `cdx version` need none of them. The pinned
 versions are JDK 21 (Eclipse Temurin 21.0.13.1+2), dpm 1.1.3, and Daml SDK 3.7.4.
 First create the tools directory that `./ci.sh` installs into:
@@ -73,7 +73,7 @@ run steps 3 to 5 of [Build from source](#build-from-source) to install the pinne
 Daml SDK with checksum checks. Step 2 (Go) and step 6 (the source build) are not
 needed when you use the release binary. Then continue with the [Quickstart](quickstart.md).
 
-**macOS Apple Silicon.** The `darwin_arm64` binary runs `cdx new`,
+**macOS Apple Silicon.** The `darwin_arm64` binary runs `cdx new`, `cdx init`,
 `cdx explain`, `cdx mcp`, and `cdx version`. It cannot run `cdx test`,
 `cdx matrix`, or `cdx dry-run`, because the sandbox lifecycle is implemented
 for Linux only and refuses to start a sandbox on other systems. For those
@@ -81,7 +81,7 @@ commands use Linux x86-64, for example in a Linux virtual machine or container.
 
 ## Platform compatibility
 
-| Platform | `cdx new`, `cdx explain`, `cdx mcp`, `cdx version` | `cdx test`, `cdx matrix`, `cdx dry-run` | Notes |
+| Platform | `cdx new`, `cdx init`, `cdx explain`, `cdx mcp`, `cdx version` | `cdx test`, `cdx matrix`, `cdx dry-run` | Notes |
 |---|---|---|---|
 | Linux x86-64 (`linux/amd64`) | Supported | Supported | Primary development and CI platform; full local Canton sandbox support. |
 | macOS Apple Silicon (`darwin/arm64`) | Supported (release binary or build from source) | Not supported | Sandbox-backed commands require Linux x86-64 (use a Linux x86-64 VM or container). |

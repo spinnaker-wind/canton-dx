@@ -21,6 +21,7 @@ usage: cdx <command> [flags]
 | [`test`](#cdx-test) | run a scenario file against a fresh local sandbox (--report PATH) |
 | [`matrix`](#cdx-matrix) | print a scenario's visibility matrix, party x step x template (--derived) |
 | [`new`](#cdx-new) | create a new Daml project from a template (--template basic\|multi-party) |
+| [`init`](#cdx-init) | scaffold a starter privacy scenario from a compiled .dar (--out PATH) |
 | [`explain`](#cdx-explain) | explain a Canton or Daml ledger error from the built-in catalog |
 | [`dry-run`](#cdx-dry-run) | prepare one command on a fresh local sandbox, without committing it (--step ID) |
 | [`mcp`](#cdx-mcp) | start a read-only MCP server for AI agents on standard input and output (--workspace DIR) |
@@ -222,6 +223,51 @@ Examples:
 | `--no-git` | - | - | - | accepted and ignored: cdx new never runs git init |
 | `--help` | `-h` | - | - | show this help |
 
+## cdx init
+
+### Usage
+
+```text
+usage: cdx init [--out PATH] [--name NAME] DAR
+```
+
+### Description
+
+```text
+Inspect a compiled Daml archive (.dar) and write a starter privacy
+scenario YAML file without overwriting any existing file.
+
+Examples:
+  cdx init .daml/dist/demo-0.1.0.dar
+  cdx init --out scenarios/starter.scenario.yaml .daml/dist/demo-0.1.0.dar
+```
+
+### Flags
+
+| Flag | Shorthand | Type or value | Default | Description |
+|---|---|---|---|---|
+| `--out` | - | `string` | - | output scenario path (default &lt;pkg&gt;.scenario.yaml) |
+| `--name` | - | `string` | - | override the generated scenario name |
+| `--help` | `-h` | - | - | show this help |
+
+### Notes
+
+```text
+DAR must be an existing regular .dar file inside the workspace. If the
+output file already exists, cdx init refuses to overwrite it (exit 4).
+
+cdx init reads only the DAR's main package. It writes one create step
+for one template whose fields are Party, Text, Int, Bool, Numeric,
+Date, Time, Unit, Optional, or List, and fills those fields with
+starter values (for example "1.0" and 2026-01-01). Templates with
+record, enum, variant, or ContractId fields are skipped and named on
+stderr. If every template is skipped, cdx init writes nothing and
+exits 4. It does not read ensure clauses, signatory expressions, or
+interface choices, so the starter scenario can still fail cdx test;
+review and edit it before relying on it. The file is created with
+mode 0644, like the files cdx new writes.
+```
+
 ## cdx explain
 
 ### Usage
@@ -414,6 +460,7 @@ commands:
   test      run a scenario file against a fresh local sandbox (--report PATH)
   matrix    print a scenario's visibility matrix, party x step x template (--derived)
   new       create a new Daml project from a template (--template basic|multi-party)
+  init      scaffold a starter privacy scenario from a compiled .dar (--out PATH)
   explain   explain a Canton or Daml ledger error from the built-in catalog
   dry-run   prepare one command on a fresh local sandbox, without committing it (--step ID)
   mcp       start a read-only MCP server for AI agents on standard input and output (--workspace DIR)
