@@ -6,7 +6,7 @@
 // overwriting an existing file.
 //
 // Security and resource limits:
-//   - Archive size is bounded by runmodel.MaxDARBytes.
+//   - Archive size is bounded by darinit.MaxDARBytes.
 //   - ZIP entry count is bounded by MaxZipEntries; entries containing
 //     path traversal segments (".."), absolute paths, or NUL bytes are
 //     refused.

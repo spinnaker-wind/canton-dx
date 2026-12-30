@@ -102,7 +102,7 @@ func RenderScenarioDetailed(sum *Summary, darRelPath string, opts Options) (*Ren
 		return nil, ErrNoTemplates
 	}
 	darRel := filepath.ToSlash(strings.TrimSpace(darRelPath))
-	if darRel == "" || strings.HasPrefix(darRel, "/") || strings.Contains(darRel, "..") || strings.ContainsAny(darRel, "\r\n\"'") {
+	if darRel == "" || strings.HasPrefix(darRel, "/") || strings.Contains(darRel, "..") || strings.ContainsAny(darRel, "\r\n") || hasControlOrSeparator(darRel) {
 		return nil, fmt.Errorf("%w: invalid workspace-relative DAR path %q", ErrInvalidDAR, sanitize.String(darRelPath))
 	}
 
@@ -213,17 +213,57 @@ func RenderScenarioDetailed(sum *Summary, darRelPath string, opts Options) (*Ren
 	}, nil
 }
 
+// ErrInvalidOutputPath indicates an --out path that cdx init refuses
+// before writing: empty, ".", "..", a directory path, a path with a
+// ".." segment, or a path under a symbolic-link directory.
+var ErrInvalidOutputPath = errors.New("darinit: invalid output path")
+
+// refuseSymlinkParent returns ErrInvalidOutputPath if dir or any
+// existing ancestor of dir is a symbolic link.
+func refuseSymlinkParent(dir string) error {
+	cur := filepath.Clean(dir)
+	for {
+		fi, err := os.Lstat(cur)
+		if err == nil && fi.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("%w: directory %q is a symbolic link", ErrInvalidOutputPath, safeio.DisplayPath(cur))
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return nil
+		}
+		cur = parent
+	}
+}
+
+// hasControlOrSeparator reports whether s contains a control character
+// or a Unicode line or paragraph separator, which must not reach the
+// generated comment or YAML.
+func hasControlOrSeparator(s string) bool {
+	for _, r := range s {
+		if r < 0x20 || r == 0x7f || r == 0x85 || r == 0x2028 || r == 0x2029 {
+			return true
+		}
+	}
+	return false
+}
+
 func WriteScenario(outPath string, data []byte) error {
 	if outPath == "" || outPath == "." || outPath == ".." {
-		return fmt.Errorf("darinit: invalid output path %q", safeio.DisplayPath(outPath))
+		return fmt.Errorf("%w: %q", ErrInvalidOutputPath, safeio.DisplayPath(outPath))
 	}
 	if strings.HasSuffix(outPath, "/") || strings.HasSuffix(outPath, string(filepath.Separator)) {
-		return fmt.Errorf("darinit: output path %q must be a file, not a directory", safeio.DisplayPath(outPath))
+		return fmt.Errorf("%w: %q must be a file, not a directory", ErrInvalidOutputPath, safeio.DisplayPath(outPath))
 	}
 	for _, seg := range strings.Split(filepath.ToSlash(outPath), "/") {
 		if seg == ".." {
-			return fmt.Errorf("darinit: output path %q must not contain \"..\"", safeio.DisplayPath(outPath))
+			return fmt.Errorf("%w: output path %q must not contain \"..\"", ErrInvalidOutputPath, safeio.DisplayPath(outPath))
 		}
+	}
+	// Refuse an output path whose parent directory, or any directory
+	// above it, is a symbolic link, so the file is created where the
+	// path says and not somewhere the link points.
+	if err := refuseSymlinkParent(filepath.Dir(outPath)); err != nil {
+		return err
 	}
 	if _, err := os.Lstat(outPath); err == nil {
 		return fmt.Errorf("%w: %s", ErrExists, safeio.DisplayPath(outPath))

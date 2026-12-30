@@ -253,7 +253,7 @@ Examples:
 ### Notes
 
 ```text
-DAR must be an existing regular .dar file inside the workspace. If the
+DAR must be an existing regular .dar file. If the
 output file already exists, cdx init refuses to overwrite it (exit 4).
 
 cdx init reads only the DAR's main package. It writes one create step

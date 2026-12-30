@@ -31,6 +31,30 @@ const (
 	MaxChoicesPerTemplate = 128
 	MaxInternedEntries    = 100000
 	maxTypeDepth          = 8
+	// MaxDottedNameSegments caps how many interned-string references one
+	// interned dotted name may contain. Module, template, and interface
+	// names are dotted identifiers, so 64 segments is far above any real
+	// name.
+	MaxDottedNameSegments = 64
+	// MaxDottedNameBytes caps the expanded length of one interned dotted
+	// name (segment bytes plus the '.' separators). Without it, one dotted
+	// name can repeat one large interned string hundreds of thousands of
+	// times and expand to gigabytes from a tiny archive.
+	MaxDottedNameBytes = 1024
+	// MaxExpandedNameBytes is the aggregate budget for expanded dotted-name
+	// bytes across the whole package, so many names each just under
+	// MaxDottedNameBytes cannot add up to a large allocation.
+	MaxExpandedNameBytes = 4 << 20
+	// MaxIdentifierBytes caps any single interned string used as a name
+	// before it is matched against identPattern, which itself has no
+	// length limit.
+	MaxIdentifierBytes = 1024
+	// MaxModules caps the number of modules decoded from one package.
+	MaxModules = 4096
+	// MaxInterfaces caps the number of interfaces kept from one package.
+	// Each interface is rendered as "Module:Interface", so without a cap
+	// many tiny entries that name one long module repeat that module name.
+	MaxInterfaces = 1024
 )
 
 var (
@@ -46,6 +70,11 @@ var (
 var (
 	identPattern   = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_']*(\.[A-Za-z_][A-Za-z0-9_']*)*$`)
 	pkgNamePattern = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+	// pkgVersionPattern allowlists the package version written into the
+	// generated comment "# Package: name (version)". Anything else,
+	// including newlines, is dropped so a crafted version cannot end the
+	// comment and inject YAML lines or workflow commands.
+	pkgVersionPattern = regexp.MustCompile("^[0-9A-Za-z][0-9A-Za-z._+-]{0,63}$")
 )
 
 type FieldKind string
@@ -348,6 +377,9 @@ type pkgTables struct {
 	strings       []string
 	dottedNames   []string
 	internedTypes [][]byte
+	// expandedBytes counts expanded dotted-name bytes so far, checked
+	// against MaxExpandedNameBytes.
+	expandedBytes int
 }
 
 func (t *pkgTables) str(idx uint64) string {
@@ -430,9 +462,17 @@ func decodePackage(b []byte, isLF2 bool) (*Summary, error) {
 		}
 	}
 
+	if len(rawModules) > MaxModules {
+		return nil, fmt.Errorf("%w: modules exceeds limit", ErrInvalidDAR)
+	}
+
 	tables.dottedNames = make([]string, len(rawDotted))
 	for i, rd := range rawDotted {
-		tables.dottedNames[i] = decodeInternedDottedName(rd, tables)
+		dn, err := decodeInternedDottedName(rd, tables)
+		if err != nil {
+			return nil, err
+		}
+		tables.dottedNames[i] = dn
 	}
 
 	sum := &Summary{}
@@ -441,7 +481,9 @@ func decodePackage(b []byte, isLF2 bool) (*Summary, error) {
 		if pkgNamePattern.MatchString(name) {
 			sum.PackageName = name
 		}
-		sum.PackageVersion = sanitize.String(ver)
+		if pkgVersionPattern.MatchString(ver) {
+			sum.PackageVersion = ver
+		}
 	}
 
 	for _, rm := range rawModules {
@@ -455,13 +497,37 @@ func decodePackage(b []byte, isLF2 bool) (*Summary, error) {
 			}
 			sum.Templates = append(sum.Templates, t)
 		}
-		sum.Interfaces = append(sum.Interfaces, ifaces...)
+		for _, in := range ifaces {
+			if len(sum.Interfaces) >= MaxInterfaces {
+				return nil, fmt.Errorf("%w: interfaces exceeds limit", ErrInvalidDAR)
+			}
+			sum.Interfaces = append(sum.Interfaces, in)
+		}
 	}
 	return sum, nil
 }
 
-func decodeInternedDottedName(b []byte, tables *pkgTables) string {
+// decodeInternedDottedName expands one interned dotted name. It returns
+// ErrInvalidDAR when the name has more than MaxDottedNameSegments
+// segments, expands past MaxDottedNameBytes, or would push the package
+// total past MaxExpandedNameBytes. The check happens before each segment
+// is kept, so no oversized string is ever built.
+func decodeInternedDottedName(b []byte, tables *pkgTables) (string, error) {
 	var segs []string
+	expanded := 0
+	add := func(idx uint64) error {
+		seg := tables.str(idx)
+		n := len(seg)
+		if len(segs) > 0 {
+			n++ // the '.' separator
+		}
+		if len(segs)+1 > MaxDottedNameSegments || expanded+n > MaxDottedNameBytes {
+			return fmt.Errorf("%w: interned dotted name exceeds expansion limit", ErrInvalidDAR)
+		}
+		expanded += n
+		segs = append(segs, seg)
+		return nil
+	}
 	for len(b) > 0 {
 		num, typ, n := protowire.ConsumeTag(b)
 		if n < 0 {
@@ -473,7 +539,9 @@ func decodeInternedDottedName(b []byte, tables *pkgTables) string {
 			if m < 0 {
 				break
 			}
-			segs = append(segs, tables.str(v))
+			if err := add(v); err != nil {
+				return "", err
+			}
 			b = b[m:]
 		} else if num == 1 && typ == protowire.BytesType {
 			packed, m := protowire.ConsumeBytes(b)
@@ -485,7 +553,9 @@ func decodeInternedDottedName(b []byte, tables *pkgTables) string {
 				if k < 0 {
 					break
 				}
-				segs = append(segs, tables.str(v))
+				if err := add(v); err != nil {
+					return "", err
+				}
 				packed = packed[k:]
 			}
 			b = b[m:]
@@ -497,7 +567,11 @@ func decodeInternedDottedName(b []byte, tables *pkgTables) string {
 			b = b[m:]
 		}
 	}
-	return strings.Join(segs, ".")
+	if tables.expandedBytes+expanded > MaxExpandedNameBytes {
+		return "", fmt.Errorf("%w: expanded interned dotted names exceed total limit", ErrInvalidDAR)
+	}
+	tables.expandedBytes += expanded
+	return strings.Join(segs, "."), nil
 }
 
 func decodeMetadata(b []byte, tables *pkgTables) (string, string) {
@@ -599,7 +673,7 @@ func decodeModule(b []byte, tables *pkgTables) ([]Template, []string, error) {
 	}
 
 	modName := tables.dname(modNameIdx)
-	if !identPattern.MatchString(modName) {
+	if len(modName) > MaxIdentifierBytes || !identPattern.MatchString(modName) {
 		return nil, nil, nil
 	}
 
@@ -614,7 +688,7 @@ func decodeModule(b []byte, tables *pkgTables) ([]Template, []string, error) {
 	var tmpls []Template
 	for _, rt := range rawTemplates {
 		tname, choices := decodeDefTemplate(rt, tables)
-		if !identPattern.MatchString(tname) {
+		if len(tname) > MaxIdentifierBytes || !identPattern.MatchString(tname) {
 			continue
 		}
 		tmpls = append(tmpls, Template{
@@ -628,7 +702,10 @@ func decodeModule(b []byte, tables *pkgTables) ([]Template, []string, error) {
 	var ifaces []string
 	for _, ri := range rawInterfaces {
 		iname := decodeDefInterfaceName(ri, tables)
-		if identPattern.MatchString(iname) {
+		if len(iname) <= MaxIdentifierBytes && identPattern.MatchString(iname) {
+			if len(ifaces) >= MaxInterfaces {
+				return nil, nil, fmt.Errorf("%w: interfaces exceeds limit", ErrInvalidDAR)
+			}
 			ifaces = append(ifaces, modName+":"+iname)
 		}
 	}
@@ -678,7 +755,7 @@ func decodeDefDataType(b []byte, tables *pkgTables) (string, []Field) {
 		return "", nil
 	}
 	name := tables.dname(nameIdx)
-	if !identPattern.MatchString(name) {
+	if len(name) > MaxIdentifierBytes || !identPattern.MatchString(name) {
 		return "", nil
 	}
 	var fields []Field
@@ -743,7 +820,7 @@ func decodeFieldWithType(b []byte, tables *pkgTables) (Field, bool) {
 		}
 	}
 	fname := tables.str(nameIdx)
-	if !identPattern.MatchString(fname) {
+	if len(fname) > MaxIdentifierBytes || !identPattern.MatchString(fname) {
 		return Field{}, false
 	}
 	return Field{Name: fname, Kind: classifyType(typeBytes, tables, 0)}, true
@@ -973,7 +1050,7 @@ func decodeChoiceName(b []byte, tables *pkgTables) string {
 		return ""
 	}
 	name := tables.str(idx)
-	if !identPattern.MatchString(name) {
+	if len(name) > MaxIdentifierBytes || !identPattern.MatchString(name) {
 		return ""
 	}
 	return name

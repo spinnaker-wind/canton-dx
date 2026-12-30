@@ -33,7 +33,7 @@ Flags:
   --name string   override the generated scenario name
   -h, --help      show this help
 
-DAR must be an existing regular .dar file inside the workspace. If the
+DAR must be an existing regular .dar file. If the
 output file already exists, cdx init refuses to overwrite it (exit 4).
 
 cdx init reads only the DAR's main package. It writes one create step
@@ -96,7 +96,7 @@ func runInitCmd(args []string, stdout, stderr io.Writer) int {
 		return usageError(stderr, fmt.Sprintf("cdx: init: %s", sanitize.String(err.Error())))
 	}
 	if err := darinit.WriteScenario(outPath, res.YAML); err != nil {
-		if errors.Is(err, darinit.ErrExists) {
+		if errors.Is(err, darinit.ErrExists) || errors.Is(err, darinit.ErrInvalidOutputPath) {
 			return usageError(stderr, fmt.Sprintf("cdx: init: %s. Choose a different --out path.", sanitize.String(err.Error())))
 		}
 		return testFail(stderr, int(exitcode.Environment), fmt.Errorf("init: could not write %q: %s", safeio.DisplayPath(outPath), sanitize.String(err.Error())))
