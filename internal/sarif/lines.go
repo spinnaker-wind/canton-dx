@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/spinnaker-wind/canton-dx/internal/artifact"
 )
@@ -175,7 +177,7 @@ func visibleLine(lines []string, start, end int, kind, party, template string) i
 		}
 		// The template may be on the party line (flow style) or on
 		// following list lines indented deeper than the party.
-		if template != "" && strings.Contains(t, template) {
+		if containsTemplate(t, template) {
 			return j + 1
 		}
 		pIndent := indentOf(lines[j])
@@ -186,13 +188,69 @@ func visibleLine(lines []string, start, end int, kind, party, template string) i
 			if indentOf(lines[m]) <= pIndent {
 				break
 			}
-			if template != "" && strings.Contains(lines[m], template) {
+			if containsTemplate(lines[m], template) {
 				return m + 1
 			}
 		}
 		return j + 1
 	}
 	return k + 1
+}
+
+// containsTemplate reports whether line contains template as a complete
+// reference. The characters immediately before and after the match must
+// not continue an identifier, so "M:T" does not match "M:TT", "XM:T",
+// "M:T.Sub", or the package-qualified "pkg:M:T". An empty template never
+// matches. Single quotes delimit YAML strings; a single quote following
+// an unquoted template is a Daml identifier prime and therefore continues
+// the identifier.
+func containsTemplate(line, template string) bool {
+	if template == "" {
+		return false
+	}
+	// offset is where the next search starts; it advances past each
+	// occurrence that is only part of a longer identifier.
+	for offset := 0; offset <= len(line)-len(template); {
+		// i is the position of the next textual occurrence within the
+		// remaining part of the line.
+		i := strings.Index(line[offset:], template)
+		if i < 0 {
+			return false
+		}
+		start := offset + i
+		end := start + len(template)
+		offset = start + 1
+
+		// left and right are true when the corresponding side of the
+		// occurrence is the edge of the line or a delimiter.
+		left, right := true, true
+		quoted := false
+		if start > 0 {
+			before, _ := utf8.DecodeLastRuneInString(line[:start])
+			left = !isTemplateIdentRune(before)
+			quoted = before == '\''
+		}
+		if end < len(line) {
+			after, _ := utf8.DecodeRuneInString(line[end:])
+			right = !isTemplateIdentRune(after)
+			if after == '\'' && !quoted {
+				right = false
+			}
+		}
+		if left && right {
+			return true
+		}
+	}
+	return false
+}
+
+// isTemplateIdentRune reports whether r can be part of a template
+// reference: letters, digits, combining marks, underscore, dot, colon
+// (separating package, module, and template), hyphen, and the package
+// name marker '#'.
+func isTemplateIdentRune(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r) ||
+		r == '_' || r == '.' || r == ':' || r == '-' || r == '#'
 }
 
 // nthInvariant returns the 1-based line of the n-th "- never:" item

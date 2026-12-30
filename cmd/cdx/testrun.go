@@ -230,7 +230,16 @@ func runTest(ctx context.Context, p testPipeline, scenarioPath string, stderr io
 	// rel is the scenario path inside the project; findProjectDir
 	// walked up from its directory, so it never starts with "..".
 	rel, _ := filepath.Rel(proj, abs)
-	doc, err := scenario.LoadFile(proj, rel, p.loader)
+	// Capture the scenario bytes from the one confined, size-capped
+	// read when SARIF or annotations need line numbers. A nil loader
+	// is passed through unchanged so LoadFile still reports it.
+	loader := p.loader
+	var captured *capturingScenarioLoader
+	if p.loader != nil && (p.sarifPath != "" || p.githubAnnotations) {
+		captured = &capturingScenarioLoader{Loader: p.loader}
+		loader = captured
+	}
+	doc, err := scenario.LoadFile(proj, rel, loader)
 	if errors.Is(err, scenario.ErrNilLoader) {
 		return testFail(stderr, 10, errNoLoader)
 	} else if err != nil {
@@ -402,13 +411,11 @@ func runTest(ctx context.Context, p testPipeline, scenarioPath string, stderr io
 	sarifURI := sarifScenarioURI(scenarioPath, rel)
 	// located is the report with scenario line numbers filled in for
 	// SARIF and annotations only; the JSON report and golden bytes are
-	// unchanged. If the scenario cannot be read again, results point
-	// at line 1.
+	// unchanged. It uses the bytes captured at load time and does not
+	// reread the file, so later edits cannot change the line numbers.
 	located := rep.Document
-	if p.sarifPath != "" || p.githubAnnotations {
-		if src, err := os.ReadFile(scenarioPath); err == nil {
-			located = sarif.LocateLines(rep.Document, src)
-		}
+	if captured != nil && captured.src != nil {
+		located = sarif.LocateLines(rep.Document, captured.src)
 	}
 	if p.sarifPath != "" {
 		if code, err := writeSarifFindings(p.sarifPath, located, sarifURI, goldenFindings, p.writeSarif); err != nil {

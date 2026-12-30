@@ -87,7 +87,7 @@ Notice that the step lines of that run all still read `pass`. An invariant belon
 
 SARIF `artifactLocation.uri` values percent-encode each path segment, so a scenario file name with a space, `#`, `?`, or `%` stays unambiguous. Annotation `file=` paths are not percent-encoded.
 
-Results point at the scenario line of the step, `expect` entry, or invariant named by the assertion id when `cdx` can find it by scanning the scenario text. When it cannot, for example for `run.ledger-end`, a golden mismatch, or an unusual layout, the result points at line 1.
+Results point at the scenario line of the step, `expect` entry, or invariant named by the assertion id when `cdx` can find it by scanning the scenario text. `cdx` uses the scenario text it loaded at the start of the run, so editing the file during the run does not change these lines. A template matches only as a complete name. When it cannot, for example for `run.ledger-end`, a golden mismatch, or an unusual layout, the result points at line 1.
 
 Exit `3` is not returned by `cdx test`. An unexpected ledger rejection is a failed assertion, exit `1`. There is no option to downgrade an inconclusive result. See [`cdx test` exit codes and precedence](../cdx-test-exit-codes.md).
 
