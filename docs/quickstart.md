@@ -30,7 +30,7 @@ cdx test scenarios/main.scenario.yaml
 echo $?
 ```
 
-`cdx test` builds the Daml package, boots one throw-away local sandbox, runs
+`cdx test` builds the Daml package, boots one throwaway local sandbox, runs
 the steps (`create-proposal` and `accept`), checks every visibility and
 authorizer assertion, and stops the sandbox. Progress goes to standard error:
 one line per step (`pass`, `fail`, `inconclusive`, or `skipped`) and one

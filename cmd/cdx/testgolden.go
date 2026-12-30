@@ -89,7 +89,7 @@ const maxGoldenLCSCells = 4_000_000
 // The first result is the golden bytes. The second is the exit code
 // for an error: 4 (invalid input) when the path or the file is the
 // problem (missing, refused, too large, empty, or the same file as
-// --report), 2 (environment) when the file system fails a valid path
+// --report), 2 (environment) when the filesystem fails a valid path
 // (for example permission denied or an I/O error). The error names the
 // path through safeio.DisplayPath and ends with what to do.
 func readGolden(path, reportPath string) ([]byte, int, error) {

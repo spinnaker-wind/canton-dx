@@ -30,7 +30,7 @@ cdx dry-run corpus/c02-choice-observers/c02-choice-observers.scenario.yaml --ste
 echo "exit $?"
 ```
 
-`cdx dry-run` builds the project, boots one throw-away local sandbox,
+`cdx dry-run` builds the project, boots one throwaway local sandbox,
 runs every step before `ping` for real on that sandbox only, and prepares
 `ping` without submitting it. No later step runs. It prints the outcome,
 the acting parties, the required authorizers, the prepared-transaction

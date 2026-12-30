@@ -10,7 +10,7 @@ package main
 // The runner (internal/runner) calls runner.Deps.Preparer once per step,
 // right before it submits the step, with the very same
 // ledger.SubmitRequest. sandboxPreparer turns that request into one
-// PrepareSubmission on the same throw-away sandbox, reusing the cdx
+// PrepareSubmission on the same throwaway sandbox, reusing the cdx
 // dry-run building blocks so the safety rules are the same ones:
 //
 //   - dryrun.Reencode re-validates the runner-encoded command (one create

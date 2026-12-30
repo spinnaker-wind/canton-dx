@@ -4,7 +4,7 @@
 package main
 
 // dryruncmd.go: "cdx dry-run" (issue #74, M3 plan slice S8). It prepares
-// ONE Daml command on a throw-away LOCAL sandbox (loopback only, auth
+// ONE Daml command on a throwaway LOCAL sandbox (loopback only, auth
 // off, J4S flag forced by internal/backend/sandbox) and prints the
 // interpreted tree, the required authorizers and the cost estimation.
 // It never executes or submits the prepared transaction. The engine is
@@ -55,13 +55,13 @@ const dryRunHelp = `usage: cdx dry-run SCENARIO --step ID [--expect-success] [--
        cdx dry-run --dar PATH --act-as PARTY [--party PARTY] --create TEMPLATE [--args JSON|@FILE] [flags]
        cdx dry-run --dar PATH --act-as PARTY [--party PARTY] --exercise CONTRACT_ID --choice CHOICE [--template TEMPLATE] [--args JSON|@FILE] [flags]
 
-Prepare one Daml command on a throw-away local sandbox and show what the
+Prepare one Daml command on a throwaway local sandbox and show what the
 ledger would do, without committing it: the interpreted transaction tree,
 the parties whose authority the root action needs, and the participant's
 cost estimate. Nothing is executed or submitted. The ledger end is read
 before and after the prepare call and must not change.
 
-Scenario form: the steps before --step ID run for real on the throw-away
+Scenario form: the steps before --step ID run for real on the throwaway
 sandbox (so the step can use their contracts); step ID is prepared, not
 submitted, and no later step runs.
 

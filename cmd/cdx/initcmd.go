@@ -46,6 +46,12 @@ exits 4. It does not read ensure clauses, signatory expressions, or
 interface choices, so the starter scenario can still fail cdx test;
 review and edit it before relying on it. The file is created with
 mode 0644, like the files cdx new writes.
+
+cdx init also refuses (exit 4) an output path that contains a ..
+segment or lies under a symbolic-link directory. It rejects an
+archive whose names, modules, or interfaces exceed its decoding
+limits (exit 4), and omits a package version that is not a short
+alphanumeric version string.
 `
 
 const initHint = `Run "cdx init --help" for options.`

@@ -12,7 +12,7 @@ but it does not stop a fence from changing what it runs. -->
 **Who this is for / You will need.** Anyone who wants `cdx` on their machine.
 The first section installs the v0.3.0 release binary. The rest of the
 page is for developers who build `cdx` from source, or who need the pinned JDK,
-`dpm` and Daml SDK toolchain for `cdx test`, `cdx matrix` and `cdx dry-run`.
+`dpm` and Daml SDK toolchain for `cdx test`, `cdx matrix`, and `cdx dry-run`.
 You need network access to GitHub and, for the SDK, to the Daml SDK registry.
 
 <a id="install-from-the-v013-release"></a>
@@ -24,7 +24,7 @@ This is the quickest way to get `cdx`. The [v0.3.0 release](https://github.com/s
 has prebuilt binaries for Linux x86-64 and macOS Apple
 Silicon. You do not need Go, and you do not need a GitHub account: the release
 files download anonymously. The release archive holds the `cdx` binary, the
-licence files and `versions.env`. It does not hold the examples or the corpus,
+license files and `versions.env`. It does not hold the examples or the corpus,
 so pages that use `examples/` or `corpus/` say how to get a checkout.
 
 You need `curl` and `tar`, plus `sha256sum` (Linux) or `shasum` (macOS).
@@ -59,7 +59,7 @@ The last command must print:
 To run `cdx` by name, put the unpacked directory on your `PATH`, or copy `cdx`
 into a directory that is already on it, such as `$HOME/.local/bin`.
 
-**4. For `cdx test`, `cdx matrix` and `cdx dry-run`, also install the pinned
+**4. For `cdx test`, `cdx matrix`, and `cdx dry-run`, also install the pinned
 tools.** These commands build your Daml project and start a local
 `dpm sandbox`, so they need the JDK, dpm, and the Daml SDK. `cdx new`, `cdx init`,
 `cdx explain`, `cdx mcp`, and `cdx version` need none of them. The pinned
@@ -93,7 +93,7 @@ commands use Linux x86-64, for example in a Linux virtual machine or container.
 You need these system tools on Linux x86-64: `git`, `curl`, CA certificates for
 HTTPS (`ca-certificates` on Debian and Ubuntu), and `python3`. A minimal Ubuntu
 24.04, such as the official `ubuntu:24.04` container image or a minimal server
-install, does not include `git`, `curl`, `ca-certificates` or `python3`. On
+install, does not include `git`, `curl`, `ca-certificates`, or `python3`. On
 Ubuntu or Debian, install them before step 1 with
 `sudo apt-get update && sudo apt-get install -y git curl ca-certificates python3`.
 `python3` is used by `./ci.sh sdk-postcheck` in step 4, which runs a short
@@ -101,7 +101,7 @@ Python program from the standard library (`json`) to read the SDK manifests.
 `./ci.sh sdk-precheck` also uses `python3` when the registry answers with an
 authentication challenge. The other commands below use tools that a minimal
 Ubuntu 24.04 already has, such as `tar`, `gzip`, `sha256sum`, `awk`, `grep`,
-`sed`, `find` and `ps`.
+`sed`, `find`, and `ps`.
 
 ## Pinned toolchain
 
@@ -259,7 +259,7 @@ Once `cdx version` prints that line, continue to the [Quickstart](quickstart.md)
 This is a historical record of one earlier run. It is not a statement of the
 current pins: the pinned Go is now 1.27.5 (see [Pinned toolchain](#pinned-toolchain)), and this
 record predates that pin and has not been repeated on Go 1.27.5. The run used a
-clean checkout of this repository, JDK 21.0.13.1, dpm 1.1.3 and SDK 3.7.4
+clean checkout of this repository, JDK 21.0.13.1, dpm 1.1.3, and SDK 3.7.4
 already installed in a shared toolchain directory, and a Go 1.27.3 that was
 already on the machine (the pinned Go was not installed for it). The build step ran as written, and all corpus cases of that time exited 0 with
 `--golden`, each with the "matches the golden file" line. In step 3,
@@ -268,7 +268,7 @@ already on the machine (the pinned Go was not installed for it). The build step 
 time, `sdk-precheck` with `DPM_REGISTRY` unset stopped with the "must be" message
 shown above; `ci.sh` now uses the pinned registry in that case. The pinned JDK and Go
 download URLs answer over HTTPS with the strict `curl` flags. The downloads
-themselves (the Go and JDK tarballs, `./ci.sh dpm-cli` and `./ci.sh sdk-install`)
+themselves (the Go and JDK tarballs, `./ci.sh dpm-cli`, and `./ci.sh sdk-install`)
 were not repeated in this run, because the toolchain was already installed.
 
 </details>

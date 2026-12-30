@@ -139,7 +139,7 @@
 //
 // # Untrusted text in test messages
 //
-// Command-line, environment, file-system and scenario text can carry
+// Command-line, environment, filesystem, and scenario text can carry
 // terminal control or bidirectional characters, so a "cdx test"
 // message cleans it before printing. safeio.DisplayPath is applied,
 // and the result printed with %q, to: the second operand and an

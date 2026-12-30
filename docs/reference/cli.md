@@ -266,6 +266,12 @@ exits 4. It does not read ensure clauses, signatory expressions, or
 interface choices, so the starter scenario can still fail cdx test;
 review and edit it before relying on it. The file is created with
 mode 0644, like the files cdx new writes.
+
+cdx init also refuses (exit 4) an output path that contains a ..
+segment or lies under a symbolic-link directory. It rejects an
+archive whose names, modules, or interfaces exceed its decoding
+limits (exit 4), and omits a package version that is not a short
+alphanumeric version string.
 ```
 
 ## cdx explain
@@ -337,13 +343,13 @@ usage: cdx dry-run SCENARIO --step ID [--expect-success] [--format text|json]
 ### Description
 
 ```text
-Prepare one Daml command on a throw-away local sandbox and show what the
+Prepare one Daml command on a throwaway local sandbox and show what the
 ledger would do, without committing it: the interpreted transaction tree,
 the parties whose authority the root action needs, and the participant's
 cost estimate. Nothing is executed or submitted. The ledger end is read
 before and after the prepare call and must not change.
 
-Scenario form: the steps before --step ID run for real on the throw-away
+Scenario form: the steps before --step ID run for real on the throwaway
 sandbox (so the step can use their contracts); step ID is prepared, not
 submitted, and no later step runs.
 

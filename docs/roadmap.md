@@ -6,7 +6,7 @@ This roadmap is organized by theme (`Now`, `Next`, and `Later`) rather than by f
 
 ## Now (`v0.3.0`: zero-friction scaffolding, SARIF, and aligned rejections)
 
-- **Scenario scaffolding from a `.dar` (shipped in `v0.3.0`):** `cdx init` inspects a compiled `.dar` defensively and writes a starter privacy scenario and party skeleton without overwriting existing files.
+- **Scenario scaffolding from a `.dar` (shipped in `v0.3.0`):** `cdx init` inspects a compiled `.dar` defensively and writes a starter privacy scenario and party skeleton without overwriting existing files; templates with record, enum, variant, or ContractId fields are skipped.
 - **GitHub SARIF 2.1.0 output and PR annotations (shipped in `v0.3.0`):** `cdx test --sarif PATH` and `--github-annotations` emit SARIF 2.1.0 for GitHub code scanning and escaped inline pull-request annotations alongside JUnit XML and normalized JSON.
 - **Aligned `expect.fails` mapping and sandbox log isolation (shipped in `v0.3.0`):** `LOCAL_VERDICT_LOCKED_CONTRACTS` maps to `contention`, `CONTRACT_NOT_ACTIVE` aligns with `cdx explain` (`interpretation`), and sandbox runs isolate Canton's rolling log file per run.
 
