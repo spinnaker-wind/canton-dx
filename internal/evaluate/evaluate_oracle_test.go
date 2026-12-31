@@ -56,11 +56,16 @@ func plain(t testing.TB) *Derived {
 	return mustDerive(t, iou, derive.Node{ID: "c", Kind: derive.KindCreate, Signatories: L("Alice"), Observers: L("Bob")})
 }
 
-// rolledBack: Alice's exercise holds a rollback around the Iou create.
+// rolledBack: Alice's exercise holds a non-effectful rollback around a
+// lookup by key of the Iou whose maintainers are Alice and Bob, as when a
+// try block looks a contract up by key, throws, and is caught. The Canton
+// ledger rejects a rollback that undoes a create or an exercise
+// (DAML_EFFECTFUL_ROLLBACK_ERROR), so the fixture holds no rolled-back
+// create. Bob witnesses the Iou only through the rolled-back lookup.
 func rolledBack(t testing.TB) *Derived {
 	return mustDerive(t, iou, derive.Node{ID: "e", Kind: derive.KindExercise, Signatories: L("Alice"), Actors: L("Alice"),
 		Children: []derive.Node{{ID: "rb", Kind: derive.KindRollback, Children: []derive.Node{
-			{ID: "c", Kind: derive.KindCreate, Signatories: L("Alice"), Observers: L("Bob")}}}}})
+			{ID: "k", Kind: derive.KindLookupByKey, KeyMaintainers: L("Alice", "Bob")}}}}})
 }
 
 // divulged: Alice's exercise with choice observer Bob creates the Iou

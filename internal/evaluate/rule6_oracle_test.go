@@ -25,12 +25,12 @@ import (
 	"github.com/spinnaker-wind/canton-dx/internal/scenario"
 )
 
-// ifaceInRollback is an interface exercise with a rollback inside it:
-// the create is affected by two open cases, C-06 and C-08.
+// ifaceInRollback is an interface exercise with a non-effectful rollback
+// inside it: the lookup by key is affected by C-06, C-07 and C-08.
 func ifaceInRollback(t testing.TB) *Derived {
 	return mustDerive(t, iou, derive.Node{ID: "e", Kind: derive.KindExercise, Interface: true, Signatories: L("Alice"), Actors: L("Alice"),
 		Children: []derive.Node{{ID: "rb", Kind: derive.KindRollback, Children: []derive.Node{
-			{ID: "c", Kind: derive.KindCreate, Signatories: L("Alice"), Observers: L("Bob")}}}}})
+			{ID: "k", Kind: derive.KindLookupByKey, KeyMaintainers: L("Alice", "Bob")}}}}})
 }
 
 // bobAbsentDivulged is a divulged commit where Bob's complete read holds
