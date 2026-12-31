@@ -120,6 +120,8 @@ type Node struct {
 	Interface bool
 	// KeyMaintainers are the maintainers of a looked-up key (lookup).
 	KeyMaintainers []string
+	// ByKey says the contract was resolved by key (fetch, exercise).
+	ByKey bool
 	// Children are the nested nodes, in order (exercise, rollback).
 	Children []Node
 }

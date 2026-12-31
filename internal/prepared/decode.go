@@ -93,6 +93,7 @@ type Node struct {
 	ChoiceObservers []string
 	KeyMaintainers  []string
 	InRollback      bool // inside a Rollback subtree: not a committed effect
+	ByKey           bool // Fetch or Exercise resolved its contract by key (fetchByKey, exerciseByKey)
 	Children        []*Node
 }
 
