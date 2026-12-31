@@ -27,7 +27,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, a/arm64-release, a/arm64-multiarch-image]
+    branches: [main, a/arm64-release, a/arm64-multiarch-image, a/arm64-mcp-seccomp]
   workflow_dispatch:
 
 permissions:
