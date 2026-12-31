@@ -52,7 +52,24 @@ type builder struct {
 
 // subst replaces type variables using env.
 func subst(n *typeNode, env map[string]*typeNode, depth int) *typeNode {
+	budget := MaxStructuredTypeNodes
+	return substBudget(n, env, depth, &budget)
+}
+
+// substBudget is subst with a shared node budget. When env is empty no type
+// variable can be replaced, so the node is returned unchanged and shared
+// subgraphs stay shared. Otherwise each visited node is counted, and the
+// walk stops with a bad node once the budget is exhausted, so a shared type
+// graph cannot be copied into a tree of unbounded size.
+func substBudget(n *typeNode, env map[string]*typeNode, depth int, budget *int) *typeNode {
 	if n == nil || depth > maxTypeDepth*4 {
+		return &typeNode{bad: true}
+	}
+	if len(env) == 0 {
+		return n
+	}
+	*budget--
+	if *budget < 0 {
 		return &typeNode{bad: true}
 	}
 	if n.form == formVar {
@@ -67,7 +84,7 @@ func subst(n *typeNode, env map[string]*typeNode, depth int) *typeNode {
 	out := *n
 	out.args = make([]*typeNode, len(n.args))
 	for i, a := range n.args {
-		out.args[i] = subst(a, env, depth+1)
+		out.args[i] = substBudget(a, env, depth+1, budget)
 	}
 	return &out
 }
