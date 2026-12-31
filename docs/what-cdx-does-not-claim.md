@@ -52,6 +52,7 @@ clusters.
   sandbox, not on a production deployment, and a different scenario,
   party set, query, or read interval can give a different result.
 - **A decided rollback verdict is about ledger events only (after `v0.3.0`).** Nodes inside a rollback no longer count toward the ledger-model view, and assertions on a template with rolled-back nodes are decided on the committed nodes and the events each party read. Such a verdict says which events of that update a party read. It does not say whether a rolled-back action left any other trace, such as disclosure recorded inside a participant.
+- **Contract-key lookups are inconclusive (after `v0.3.0`).** A committed `Fetch` or `Exercise` resolved by key is treated as a contract-key lookup (C-07), like a `query_by_key` node, and assertions on its template are inconclusive `UNVERIFIED-SEMANTICS:C-07`. `cdx` does not claim who learns of a key lookup, and a lookup that finds nothing is not evidence of absence.
 
 ## Limits of each command
 
