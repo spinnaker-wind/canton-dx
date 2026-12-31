@@ -249,7 +249,7 @@ jobs:
 
       - name: Run the GitHub Action on a passing scenario
         id: action-pass
-        if: ${{ !cancelled( }} && steps.local-image.outcome == 'success')
+        if: ${{ !cancelled() && steps.local-image.outcome == 'success' }}
         uses: ./
         with:
           working-directory: examples/vault-starter-privacy
@@ -260,7 +260,7 @@ jobs:
           github-annotations: "true"
 
       - name: Check the passing Action result
-        if: ${{ !cancelled( }})
+        if: ${{ !cancelled() }}
         env:
           OUTCOME: ${{ steps.action-pass.outcome }}
           EXIT_CODE: ${{ steps.action-pass.outputs.exit-code }}
@@ -271,7 +271,7 @@ jobs:
           python3 -I -B tooling/container-smoke-check.py sarif examples/vault-starter-privacy/out/pass/results.sarif pass runner
 
       - name: Upload SARIF from the passing Action
-        if: ${{ !cancelled( }})
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cdx-action-pass-sarif
@@ -284,7 +284,7 @@ jobs:
       # failing scenario. The following step requires the exact failure.
       - name: Run the GitHub Action on a failing scenario (expected exit 1)
         id: action-fail
-        if: ${{ !cancelled( }} && steps.local-image.outcome == 'success')
+        if: ${{ !cancelled() && steps.local-image.outcome == 'success' }}
         continue-on-error: true
         uses: ./
         with:
@@ -296,7 +296,7 @@ jobs:
           github-annotations: "true"
 
       - name: Check that the failing Action failed as expected
-        if: ${{ !cancelled( }})
+        if: ${{ !cancelled() }}
         env:
           OUTCOME: ${{ steps.action-fail.outcome }}
           EXIT_CODE: ${{ steps.action-fail.outputs.exit-code }}
@@ -307,7 +307,7 @@ jobs:
           python3 -I -B tooling/container-smoke-check.py sarif examples/vault-starter-privacy/out/fail/results.sarif fail runner
 
       - name: Upload SARIF from the failing Action
-        if: ${{ !cancelled( }})
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cdx-action-fail-sarif
@@ -317,7 +317,7 @@ jobs:
           retention-days: 7
 
       - name: Verify checkout ownership and collect Action reports
-        if: ${{ !cancelled( }})
+        if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
           test "$(wc -l < "$RUNNER_TEMP/container-evidence/action-pulls.log")" -eq 2
