@@ -116,6 +116,14 @@ jobs:
         if: success() || failure()
         timeout-minutes: 1
         run: bash tooling/ci-leak-check.sh "go job, after ./ci.sh fmt vet test build" "$RUNNER_TEMP/cdx-procs-before-go-test.txt"
+      # Unit tests for the pre-publish release gate and the change classifier.
+      # These run here, on every event, so that ci.sh, which the Dockerfile
+      # copies into the container image, stays unchanged.
+      - name: Release gate and change-scope tests
+        run: |
+          set -euo pipefail
+          python3 -I -B tooling/release-gate_test.py
+          python3 -I -B tooling/ci-change-scope_test.py
       - name: C-01 two-run golden selftest (no sandbox)
         # Refs: CI-RUNNER-KILLS: step timeout so a hung selftest fails fast and names itself.
         timeout-minutes: 2

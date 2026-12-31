@@ -320,8 +320,6 @@ step_test()  {
   python3 -I -B tooling/vuln_staleness_test.py
   python3 -I -B tooling/ci_handoff_test.py
   python3 -I -B tooling/cred_preflight_test.py
-  python3 -I -B tooling/release-gate_test.py
-  python3 -I -B tooling/ci-change-scope_test.py
   step_sandbox_s4_selftest
 }
 step_build() {
