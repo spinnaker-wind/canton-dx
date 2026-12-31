@@ -714,8 +714,9 @@ const (
 type derivedView struct {
 	// state is one of the derived* constants.
 	state string
-	// cases are the rule 6 cases on any node of the template, plus
-	// C-05 when the party witnesses such a node only via an ancestor.
+	// cases are the rule 6 cases on any committed node of the
+	// template, plus C-05 when the party witnesses such a node only
+	// via an ancestor.
 	cases []string
 }
 
@@ -735,6 +736,15 @@ func (e evaluator) derivedView(d *Derived, party, ref string) derivedView {
 		case matchUnknown:
 			return derivedView{state: derivedAmbiguous}
 		case matchNo:
+			continue
+		}
+		if slices.Contains(nr.Unverified, derive.CaseRollback) {
+			// A node inside a rollback is not a committed effect, so it
+			// is no evidence that the party witnessed the template in
+			// this update, and its rule 6 cases (C-08, and any C-06 or
+			// C-07 inherited inside the rollback) do not apply to the
+			// committed nodes. It was still matched above, so an
+			// unreadable template on it stays AMBIGUOUS-TEMPLATE.
 			continue
 		}
 		for _, c := range nr.Unverified {
