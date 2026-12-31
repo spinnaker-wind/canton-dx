@@ -173,4 +173,8 @@ type Exercise struct {
 	// Args is the choiceArgument object, with the same substitution
 	// rules as Create.Args.
 	Args map[string]any
+	// Interface is the optional interface identifier of a direct
+	// interface exercise, as written in the scenario's exercise
+	// "interface" key. Empty means an ordinary template exercise.
+	Interface string
 }

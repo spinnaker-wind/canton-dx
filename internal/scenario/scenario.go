@@ -1181,3 +1181,8 @@ func checkDAR(root *os.Root, rel string) (os.FileInfo, error) {
 	}
 	return leaf, nil
 }
+
+// ErrInvalidInterface is returned when an exercise step's optional
+// interface identifier is not a legal template reference (the
+// templateRef grammar, at most 256 bytes).
+var ErrInvalidInterface = errors.New("scenario: invalid interface identifier")
