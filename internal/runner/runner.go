@@ -336,6 +336,9 @@ type Deps struct {
 	// so callers must not format Deps either: a value-typed TokenSource
 	// that carries a token prints it under %v, %+v, %s, and %#v.
 	Tokens TokenSource
+	// Participants supplies per-participant seams when Scenario.Participants
+	// is non-empty, keyed by Participant.Name. Nil for single-participant runs.
+	Participants map[string]ParticipantDeps
 	// Timeout bounds the whole run. Zero means DefaultRunTimeout;
 	// negative values are rejected.
 	Timeout time.Duration
@@ -413,6 +416,9 @@ func Run(ctx context.Context, led Ledger, sc Scenario, adminUserID string) (*Rep
 // result: the report is returned with the run-level "run.ledger-end"
 // inconclusive case and assertion (see ledgerEndAssertionID).
 func RunWith(ctx context.Context, led Ledger, sc Scenario, deps Deps) (*Report, error) {
+	if len(sc.Participants) > 0 {
+		return runMultiParticipant(ctx, sc, deps)
+	}
 	// err holds validation or ledger setup failures returned to the caller.
 	if err := checkLedger(led); err != nil {
 		return nil, err

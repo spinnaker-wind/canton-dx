@@ -246,6 +246,9 @@ func runTest(ctx context.Context, p testPipeline, scenarioPath string, stderr io
 		return testFail(stderr, 4, scenarioErr(err))
 	}
 	cfg := lifecycle.Config{DPM: dpm.path, Dir: proj}
+	if len(doc.Participants) > 0 {
+		cfg.ParticipantCount = len(doc.Participants)
+	}
 	bctx, cancel := context.WithTimeout(ctx, p.buildTimeout)
 	err = p.build(bctx, cfg)
 	// cancelled is true when the build's deadline passed or ctx was
@@ -274,19 +277,26 @@ func runTest(ctx context.Context, p testPipeline, scenarioPath string, stderr io
 		// DARs, and submits run as the default user.
 		deps := runner.Deps{Workspace: proj, Uploader: env.Ledger,
 			AdminUserID: ledger.DefaultUserID, ActingUserID: ledger.DefaultUserID}
-		// With an observe seam (always, in production), every committed
-		// step is also read back per party, which fills
-		// steps[i].observed in the report (testobserve.go).
-		if p.observe != nil {
-			if deps.Observer, deps.End, runErr = p.observe(env); runErr != nil {
+		if len(doc.Participants) > 0 {
+			deps.Participants, runErr = buildMultiParticipantDeps(doc.Participants, env, p.observe != nil, p.prepare != nil)
+			if runErr != nil {
 				return runErr
 			}
-		}
-		// With a prepare seam (always, in production), every step's exact
-		// submit request is prepared first, and the decoded prepared
-		// transaction becomes the step's derived view (M3 S10).
-		if p.prepare != nil {
-			deps.Preparer = p.prepare(env)
+		} else {
+			// With an observe seam (always, in production), every committed
+			// step is also read back per party, which fills
+			// steps[i].observed in the report (testobserve.go).
+			if p.observe != nil {
+				if deps.Observer, deps.End, runErr = p.observe(env); runErr != nil {
+					return runErr
+				}
+			}
+			// With a prepare seam (always, in production), every step's exact
+			// submit request is prepared first, and the decoded prepared
+			// transaction becomes the step's derived view (M3 S10).
+			if p.prepare != nil {
+				deps.Preparer = p.prepare(env)
+			}
 		}
 		rep, runErr = p.run(ctx, env.Ledger, runnerScenario(*doc, dars), deps)
 		return runErr
