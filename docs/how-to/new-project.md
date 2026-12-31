@@ -105,6 +105,16 @@ example built from the `multi-party` template is
 | `... already exists in this directory ...` (exit 4) | Something with that name is already there, even an empty directory or a symbolic link. Choose another name, or move or remove the existing one yourself. |
 | an unknown template or option (exit 4) | The templates are `basic` and `multi-party`. Run `cdx new --help` for the options. |
 
+## Start from a compiled DAR with `cdx init`
+
+If you already have a compiled `.dar`, `cdx init DAR` writes a starter
+privacy scenario for one of its templates without overwriting an existing
+file. It fills record, enum, and variant fields with starter values, and a
+ContractId field with a reference to a contract created by an earlier step
+that it adds to the scenario. Review the starter values, including enum
+constructors and variant tags, before you rely on the scenario. See the
+[`cdx init` reference](../reference/cli.md#cdx-init).
+
 ## Related
 
 - [cdx new reference](../cdx-new.md) — name rules, template file listings, and exit codes
