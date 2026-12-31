@@ -73,6 +73,7 @@ func secOversizedResults(lines []string, limit int) []string {
 
 // TestSecResultCap: no result of the sweep is above the cap.
 func TestSecResultCap(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := secCorpusWorkspace(t)
 	home, tmp := secSweepDirs(t)
 	r := secSweep(t, ws, home, tmp)
@@ -114,6 +115,7 @@ func secPaddedPing(n int) string {
 // TestSecInboundCapProcess: on the real binary, 65,535 bytes are accepted
 // and 65,536 bytes end the session with V6 and exit 4.
 func TestSecInboundCapProcess(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := t.TempDir()
 	r := secPlay(t, secSpec{ws: ws}, procInit, procInited, secPaddedPing(65535))
 	if r.code != 0 || r.stderr != "" || len(r.lines) != 2 {
@@ -207,6 +209,7 @@ func (w *lockedWriter) Write(p []byte) (int, error) { return w.b.Write(p) }
 // TestSecInboundMemoryBound: a planted huge line does not raise the peak
 // resident set of the real server past the idle peak plus 16 MiB.
 func TestSecInboundMemoryBound(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	idle, _, _ := secHugeRun(t, 0)
 	if idle == 0 {
 		t.Fatal("could not read the idle peak resident set")
@@ -256,6 +259,7 @@ func secPlayLenient(t *testing.T, spec secSpec, msgs ...string) secResult {
 // CDX-E-MCP-TOO-LARGE error, while the same call without the policy
 // succeeds. This is the process-level size check of the policy limits.
 func TestSecPolicyLoweredOutputCap(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := secWorkspace(t)
 	call := procCall("2", "cdx_get_schema", "{\"name\":\"report.v1\"}", "")
 	plain := secPlay(t, secSpec{ws: ws}, procInit, procInited, call)

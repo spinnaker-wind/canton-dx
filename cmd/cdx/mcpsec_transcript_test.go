@@ -106,6 +106,7 @@ func secStatelessTranscript() []string {
 // TestSecGoldenTranscripts plays both families on the real binary and
 // compares every answer byte for byte with its golden.
 func TestSecGoldenTranscripts(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	for _, c := range []struct {
 		name   string
 		golden string

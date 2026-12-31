@@ -140,6 +140,7 @@ func itoaJSON(n int) string { return jsonNumber2(n) }
 
 // TestSecReadOnlyTreeHash is X3 (a).
 func TestSecReadOnlyTreeHash(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := secCorpusWorkspace(t)
 	home, tmp := secSweepDirs(t)
 	before := secTake(t, ws, home, tmp)
@@ -263,6 +264,7 @@ func secMakeReadOnly(t *testing.T, dir string) func() {
 
 // TestSecReadOnlyBarrier is X3 (b).
 func TestSecReadOnlyBarrier(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := secCorpusWorkspace(t)
 	home, tmp := secSweepDirs(t)
 	restoreWS := secMakeReadOnly(t, ws)

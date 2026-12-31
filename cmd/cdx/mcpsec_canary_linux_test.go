@@ -94,6 +94,7 @@ func secSweepMessages() []string {
 
 // TestSecPathCanaries: no PATH canary ran during the sweep.
 func TestSecPathCanaries(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := secCorpusWorkspace(t)
 	bin, markers := secCanaryDir(t)
 	r := secPlay(t, secSpec{ws: ws, env: []string{"PATH=" + bin + ":/usr/bin:/bin"}}, secSweepMessages()...)
@@ -236,6 +237,7 @@ func secSocketFDs(pid int) (sockets []string, count int, ok bool) {
 // TestSecNoSocketFD samples the descriptors of the live server at several
 // points of the sweep and requires that none is a socket.
 func TestSecNoSocketFD(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := secCorpusWorkspace(t)
 	p := secStart(t, secSpec{ws: ws})
 	samples, seen := 0, 0

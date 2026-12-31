@@ -318,12 +318,14 @@ func secRowProblems(row secRow, line, oracle string) []string {
 // TestSecInjectionCorpus plays every corpus row, each in its own session of
 // the real binary, in the handshake family, and checks the answer.
 func TestSecInjectionCorpus(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	secCorpusRun(t, "")
 }
 
 // TestSecInjectionCorpusStateless plays the same rows in the stateless
 // family.
 func TestSecInjectionCorpusStateless(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	secCorpusRun(t, secMeta)
 }
 

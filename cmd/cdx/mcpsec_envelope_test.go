@@ -23,6 +23,7 @@ import (
 
 // TestSecEnvelopeChannel plays the envelope rows.
 func TestSecEnvelopeChannel(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := secCorpusWorkspace(t)
 	vocab := secVocabulary(t)
 	ghp := secTokens["ghp"]

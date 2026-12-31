@@ -263,6 +263,7 @@ func procToolNames(t *testing.T, line string) []string {
 
 // TestMcpProcessHandshake plays a whole session of the handshake family.
 func TestMcpProcessHandshake(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := t.TempDir()
 	r := procRun(t, nil, []string{"--workspace", ws},
 		procInit, procInited,
@@ -306,6 +307,7 @@ func TestMcpProcessHandshake(t *testing.T) {
 
 // TestMcpProcessStateless plays a whole session of the 2026-07-28 family.
 func TestMcpProcessStateless(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := t.TempDir()
 	r := procRun(t, nil, []string{"--workspace", ws},
 		`{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{`+procMeta+`}}`,

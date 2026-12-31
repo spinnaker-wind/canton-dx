@@ -53,6 +53,7 @@ func secPlant(t *testing.T, line, payload string) string {
 // raw payload of that channel into the real answer, and requires the corpus
 // check to catch it.
 func TestSecInjectionTwins(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := secCorpusWorkspace(t)
 	ghp := secTokens["ghp"]
 	// payload of each channel: what a pass-through handler would echo.
@@ -105,6 +106,7 @@ func TestSecInjectionTwins(t *testing.T) {
 // the token itself instead of invalid-identifier. The corpus check must
 // catch that for the ghp_ and the AKIA identifier cases.
 func TestSecIdentifierScreenTwin(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := secCorpusWorkspace(t)
 	for _, row := range secRows() {
 		// The identifier cases: the catalog token oracle, the scenario

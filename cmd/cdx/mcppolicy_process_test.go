@@ -83,6 +83,7 @@ func TestMcpProcessPolicyRejected(t *testing.T) {
 // TestMcpProcessPolicyNarrowsTools checks that a tools list hides and
 // refuses the tools it leaves out.
 func TestMcpProcessPolicyNarrowsTools(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := t.TempDir()
 	p := policyFile(t, "{\"version\":1,\"tools\":[\"cdx_explain_error\"]}")
 	r := procRun(t, nil, []string{"--workspace", ws, "--policy", p},
@@ -108,6 +109,7 @@ func TestMcpProcessPolicyNarrowsTools(t *testing.T) {
 // TestMcpProcessPolicyLimits checks the lowered output cap, the lowered
 // inbound cap and maxConcurrent 0 on the real binary.
 func TestMcpProcessPolicyLimits(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := t.TempDir()
 	// maxOutputBytes: the explain result is larger than 50 bytes.
 	p := policyFile(t, "{\"version\":1,\"limits\":{\"maxOutputBytes\":50}}")
@@ -163,6 +165,7 @@ func TestMcpProcessPolicyLimits(t *testing.T) {
 // TestMcpProcessPolicyRoots checks that roots restrict file reads to the
 // named sub-directories.
 func TestMcpProcessPolicyRoots(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := t.TempDir()
 	if err := os.Mkdir(filepath.Join(ws, "sub"), 0o700); err != nil {
 		t.Fatal(err)

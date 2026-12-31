@@ -9,7 +9,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **`linux/arm64` release archives (not yet released):** The release dry-run and the build-only release workflow now also build `cdx_<version>_linux_arm64.tar.gz` and its CycloneDX SBOM, list both in `SHA256SUMS`, and check them for reproducibility and the pinned Go version. No `linux/arm64` archive is published yet; these binaries are planned for the next release after `v0.3.0`. On `linux/arm64`, `cdx mcp` still refuses to start because it has no seccomp filter for that architecture.
+- **`linux/arm64` release archives (not yet released):** The release dry-run and the build-only release workflow now also build `cdx_<version>_linux_arm64.tar.gz` and its CycloneDX SBOM, list both in `SHA256SUMS`, and check them for reproducibility and the pinned Go version. No `linux/arm64` archive is published yet; these binaries are planned for the next release after `v0.3.0`. `cdx mcp` is not supported on `linux/arm64`: it refuses to start there, printing `cdx mcp: unsupported platform` and exiting with code `2`, until an `arm64` seccomp filter exists. The process-level `cdx mcp` session tests skip themselves on that platform, and a test checks the refusal and exit code `2`.
 - **`linux/arm64` CI:** A CI job on GitHub-hosted `ubuntu-24.04-arm` runners runs the Go tests and a smoke test of the `linux/arm64` `cdx` binary, and runs the live Daml SDK and sandbox checks with the pinned `linux/arm64` toolchain downloads.
 
 ## [0.3.0] - 2026-12-30

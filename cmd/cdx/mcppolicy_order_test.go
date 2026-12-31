@@ -61,6 +61,7 @@ func TestMcpPolicyReadBeforeConfinement(t *testing.T) {
 // the process is started, the file is then replaced by one that allows every
 // tool, and tools/list still shows only the tool of the policy read at start.
 func TestMcpPolicyReadOnce(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	ws := t.TempDir()
 	p := policyFile(t, "{\"version\":1,\"tools\":[\"cdx_explain_error\"]}")
 	markInheritedCloexec()

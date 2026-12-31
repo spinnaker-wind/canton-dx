@@ -124,6 +124,7 @@ func secAddImport(src, imp string) string {
 // TestSecStdoutStrayByteTwin: a test build whose cdx_get_schema handler
 // prints a stray line to standard output is reported by the stdout check.
 func TestSecStdoutStrayByteTwin(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	src := secAddImport(secPatchedTools(t, "fmt.Println(\"stray\")"), "fmt")
 	bin := secOverlayBinary(t, "internal/mcpserver/tools.go", src)
 	ws := secCorpusWorkspace(t)
@@ -136,6 +137,7 @@ func TestSecStdoutStrayByteTwin(t *testing.T) {
 // TestSecStderrUnlistedLineTwin: a test build whose handler writes an
 // unlisted line to standard error is reported by the vocabulary check.
 func TestSecStderrUnlistedLineTwin(t *testing.T) {
+	skipUnlessMcpSessionSupported(t)
 	src := secAddImport(secPatchedTools(t, "_, _ = os.Stderr.WriteString(\"debug: something\\n\")"), "os")
 	bin := secOverlayBinary(t, "internal/mcpserver/tools.go", src)
 	ws := secCorpusWorkspace(t)
