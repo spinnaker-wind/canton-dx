@@ -9,6 +9,12 @@ name: container-scan
 
 on:
   workflow_dispatch:
+  # workflow_dispatch can only start a workflow whose file is on the default
+  # branch. Until this file lands there, a push to the scan branch starts it,
+  # so the candidate image can be scanned before landing. Pushes to any other
+  # branch, including main, do not start it.
+  push:
+    branches: [a/v030-ci-trivy-scan]
 
 permissions:
   contents: read
