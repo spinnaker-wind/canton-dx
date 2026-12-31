@@ -3,8 +3,8 @@
 #
 # PURPOSE (M6-S8, ADR 0012 section 3 and decision A2)
 #   Build-only release workflow. A maintainer starts it by hand
-#   (workflow_dispatch). It builds the two release archives (linux/amd64 and
-#   darwin/arm64), their CycloneDX SBOMs and SHA256SUMS with the in-repo,
+#   (workflow_dispatch). It builds the three release archives (linux/amd64,
+#   linux/arm64 and darwin/arm64), their CycloneDX SBOMs and SHA256SUMS with the in-repo,
 #   offline and reproducible script tooling/release-dry-run.sh, verifies the
 #   result, and uploads it as an artifact of this workflow run only.
 #
@@ -27,7 +27,7 @@
 #      uploaded, never the checkout or the workspace root. Before the upload a
 #      hygiene gate fails the job if the staging directory is missing, is a
 #      symlink, lies inside the checkout, contains a symlink, a hidden entry, a
-#      subdirectory, a non-regular file, a file that is not one of the five
+#      subdirectory, a non-regular file, a file that is not one of the seven
 #      expected release files, is empty, or lacks SHA256SUMS.
 #   4. permissions: contents: read at the top level only; the checkout does not
 #      persist credentials.
@@ -123,8 +123,8 @@ jobs:
       - name: Install pinned cyclonedx-gomod
         run: ./ci.sh release-dry-run
 
-      # Build into the scratch directory, verify it, then copy only the five
-      # release files (two archives, two SBOMs, SHA256SUMS) into the staging
+      # Build into the scratch directory, verify it, then copy only the seven
+      # release files (three archives, three SBOMs, SHA256SUMS) into the staging
       # directory. The scratch directory also holds modules_*.txt metadata,
       # which is deliberately not staged. The staging directory is verified
       # again after the copy.
@@ -139,8 +139,10 @@ jobs:
           for f in \
             "cdx_${RELEASE_VERSION}_darwin_arm64.tar.gz" \
             "cdx_${RELEASE_VERSION}_linux_amd64.tar.gz" \
+            "cdx_${RELEASE_VERSION}_linux_arm64.tar.gz" \
             "cdx_${RELEASE_VERSION}_darwin_arm64.cdx.json" \
             "cdx_${RELEASE_VERSION}_linux_amd64.cdx.json" \
+            "cdx_${RELEASE_VERSION}_linux_arm64.cdx.json" \
             "SHA256SUMS"; do
             [[ -f "$BUILD_OUT/$f" && ! -L "$BUILD_OUT/$f" ]] || { echo "::error::missing release file $f" >&2; exit 1; }
             cp -- "$BUILD_OUT/$f" "$STAGE/$f"
@@ -172,8 +174,10 @@ jobs:
             "SHA256SUMS"
             "cdx_${RELEASE_VERSION}_darwin_arm64.tar.gz"
             "cdx_${RELEASE_VERSION}_linux_amd64.tar.gz"
+            "cdx_${RELEASE_VERSION}_linux_arm64.tar.gz"
             "cdx_${RELEASE_VERSION}_darwin_arm64.cdx.json"
             "cdx_${RELEASE_VERSION}_linux_amd64.cdx.json"
+            "cdx_${RELEASE_VERSION}_linux_arm64.cdx.json"
           )
           count=0
           while IFS= read -r -d '' entry; do

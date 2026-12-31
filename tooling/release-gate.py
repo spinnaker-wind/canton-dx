@@ -141,7 +141,7 @@ def list_files(d):
 # release assets. The first line is "<path of staged binary>: <go version>".
 # Each independent build stages its binary in a different temporary directory,
 # so only that path is expected to differ between two identical builds.
-MODULES_METADATA_FILE = re.compile(r"modules_(?:linux_amd64|darwin_arm64)\.txt")
+MODULES_METADATA_FILE = re.compile(r"modules_(?:linux_amd64|linux_arm64|darwin_arm64)\.txt")
 MODULES_FIRST_LINE = re.compile(rb"(?P<path>/[^\n]*/cdx): (?P<go>go[^\s]+)")
 
 
@@ -249,7 +249,7 @@ def check_binary_go_version(binary, expected_pin):
 def extract_binaries(release_dir, version, dest):
     dest = Path(dest)
     found = {}
-    for target in ("linux_amd64", "darwin_arm64"):
+    for target in ("linux_amd64", "linux_arm64", "darwin_arm64"):
         archive = Path(release_dir) / ("cdx_%s_%s.tar.gz" % (version, target))
         if not archive.is_file():
             raise CheckFailed("missing release archive %s" % archive)

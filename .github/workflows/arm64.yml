@@ -1,0 +1,163 @@
+# Copyright 2026 The canton-dx Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# linux/arm64 checks on GitHub's hosted ARM64 runner (ubuntu-24.04-arm).
+#
+# PURPOSE
+#   Run the cdx Go test suite natively on linux/arm64, smoke-test the
+#   linux/arm64 cdx binary from the release dry-run (archive contents,
+#   SHA256SUMS, "cdx version"), and run the live Daml SDK and sandbox checks
+#   with the pinned linux/arm64 toolchain downloads that ci.sh selects on
+#   AArch64 hosts (tooling/versions.env *_LINUX_ARM64_* keys).
+#
+# WHAT IT NEVER DOES
+#   * no tag, release, publishing (GHCR, Pages) or signing;
+#   * no secret is read or passed; the token can only read repository contents.
+#
+# SECURITY NOTES
+#   1. Every action is pinned to a full commit SHA and reuses the pins already
+#      used by ci.yml (actions/checkout, actions/setup-java). Tool downloads go
+#      through ci.sh, which checks each pinned sha256 before extraction.
+#   2. permissions: contents: read only; the checkout does not persist credentials.
+#   3. Untrusted tool output (dpm, sandbox, cdx) is fenced with stop-commands,
+#      as in ci.yml, so it cannot emit workflow commands.
+name: arm64
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arm64-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GOTOOLCHAIN: local
+  GOFLAGS: -mod=readonly
+  GOTELEMETRY: "off"
+  JAVA_TOOL_OPTIONS: -XX:-UseBASE64Intrinsics
+  DPM_REGISTRY: europe-docker.pkg.dev/da-images/public
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  arm64:
+    name: linux/arm64 (go tests, release binary smoke, live sandbox)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Assert the runner is linux/arm64
+        run: |
+          set -euo pipefail
+          uname -m
+          [[ "$(uname -s)" == Linux && "$(uname -m)" == aarch64 ]] || { echo "::error::expected an AArch64 Linux runner" >&2; exit 1; }
+
+      - name: Install Go from go.dev (pinned linux/arm64 tarball, sha256-checked)
+        run: ./ci.sh go-install
+
+      - name: Assert Go toolchain and architecture
+        run: |
+          set -euo pipefail
+          ./ci.sh go-assert
+          [[ "$(go env GOARCH)" == arm64 ]] || { echo "::error::Go host architecture is not arm64" >&2; exit 1; }
+
+      - name: gofmt, vet, test, build (native linux/arm64)
+        run: ./ci.sh fmt vet test build
+
+      - name: Release dry-run (builds and verifies the linux/arm64 archive twice)
+        run: ./ci.sh release-dry-run
+
+      - name: Smoke-test the linux/arm64 release binary
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/cdx-arm64-release"
+          rm -rf -- "$out"
+          bash tooling/release-dry-run.sh --version 0.0.0-dryrun --out-dir "$out"
+          bash tooling/release-dry-run.sh --verify-dir "$out" --version 0.0.0-dryrun
+          (cd "$out" && sha256sum -c SHA256SUMS)
+          cat "$out/SHA256SUMS"
+          mkdir -p "$RUNNER_TEMP/cdx-arm64-unpack"
+          tar -xzf "$out/cdx_0.0.0-dryrun_linux_arm64.tar.gz" -C "$RUNNER_TEMP/cdx-arm64-unpack"
+          bin="$RUNNER_TEMP/cdx-arm64-unpack/cdx_0.0.0-dryrun_linux_arm64/cdx"
+          file "$bin" || true
+          go version -m "$bin"
+          go version -m "$bin" | grep -qE $'\tbuild\tGOARCH=arm64$' || { echo "::error::release binary is not GOARCH=arm64" >&2; exit 1; }
+          "$bin" version
+          "$bin" help >/dev/null
+          # cdx mcp has no seccomp filter for linux/arm64 and must refuse to start (exit 2).
+          set +e
+          "$bin" mcp --workspace "$RUNNER_TEMP" </dev/null >mcp.out 2>mcp.err
+          rc=$?
+          set -e
+          cat mcp.err
+          [[ "$rc" == 2 ]] && grep -qF 'cdx mcp: unsupported platform' mcp.err || { echo "::error::expected cdx mcp to refuse linux/arm64 with exit 2, got $rc" >&2; exit 1; }
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21.0.13.1+2"
+          java-package: jdk
+          check-latest: false
+          force-download: true
+          verify-signature: true
+          cache-jdk: false
+          problem-matcher: false
+
+      - name: Assert JDK build and prove JAVA_TOOL_OPTIONS took effect
+        run: ./ci.sh java-assert
+
+      - name: Install dpm CLI (pinned linux/arm64 release, sha256-checked, version asserted)
+        run: ./ci.sh dpm-cli
+
+      - name: Verify pinned SDK digests in the registry (before any install)
+        run: ./ci.sh sdk-precheck
+
+      - name: Install Daml SDK with the verified dpm CLI
+        run: ./ci.sh sdk-install
+
+      - name: Re-verify pinned SDK digests in the registry (after install)
+        run: ./ci.sh sdk-precheck
+
+      - name: Verify installed SDK content (blob hashes, pinned linux/arm64 manifests, active SDK)
+        run: ./ci.sh sdk-postcheck
+
+      - name: Build the M0 smoke Daml package (pinned SDK, no auto-install)
+        timeout-minutes: 10
+        run: ./ci.sh daml-build
+
+      - name: Sandbox smoke test, S4 two-sandbox experiment, and e5 runner hook
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          fence="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          [[ "$fence" =~ ^[0-9a-f]{32}$ ]] || { echo "failed to generate fence token" >&2; exit 1; }
+          exec 2>&1
+          resume() { printf '::%s::\n' "$fence"; }
+          trap resume EXIT
+          printf '::stop-commands::%s\n' "$fence"
+          ./ci.sh sandbox-smoke sandbox-s4 e5-hook
+
+      - name: "Corpus - cdx test --golden twice for all five cases, then orphan check"
+        timeout-minutes: 25
+        run: |
+          set -euo pipefail
+          fence="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          [[ "$fence" =~ ^[0-9a-f]{32}$ ]] || { echo "failed to generate fence token" >&2; exit 1; }
+          exec 2>&1
+          resume() { printf '::%s::\n' "$fence"; }
+          trap resume EXIT
+          printf '::stop-commands::%s\n' "$fence"
+          export DPM_AUTO_INSTALL=false
+          ./ci.sh corpus-golden

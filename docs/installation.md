@@ -87,6 +87,7 @@ commands use Linux x86-64, for example in a Linux virtual machine or container.
 | Linux x86-64 (`linux/amd64`) | Supported | Supported | Primary development and CI platform; full local Canton sandbox support. |
 | macOS Apple Silicon (`darwin/arm64`) | Supported (release binary or build from source) | Not supported | Sandbox-backed commands require Linux x86-64 (use a Linux x86-64 VM or container). |
 | Windows | Not supported | Not supported | Use WSL 2 with a Linux x86-64 distribution. |
+| Linux ARM64 (`linux/arm64`) | Not available yet | Not available yet | No `linux/arm64` release binary is published for `v0.3.0`. `linux/arm64` binaries are planned for the next release after `v0.3.0`; until then, use Linux x86-64 (for example an x86-64 virtual machine or container) or build from source. See the [Roadmap](roadmap.md#arm-architecture-support). |
 
 ## System prerequisites
 

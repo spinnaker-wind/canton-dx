@@ -187,13 +187,29 @@ fetch_verified() {
   printf '%s  %s\n' "$sha" "$out" | sha256sum -c - >&2
 }
 
+# Host CPU architecture, as Go names it: "amd64" on x86-64 hosts and "arm64" on
+# AArch64 hosts. ci.sh selects the pinned toolchain download for this architecture
+# (tooling/versions.env keys *_LINUX_AMD64_* or *_LINUX_ARM64_*). Any other machine
+# fails closed, because no pin exists for it. On x86-64 every selected key, file
+# name and check is exactly the amd64 one used before arm64 support was added.
+host_linux_arch() {
+  local m; m="$(uname -m)"
+  case "$m" in
+    x86_64|amd64) printf 'amd64' ;;
+    aarch64|arm64) printf 'arm64' ;;
+    *) die "unsupported host architecture: $m (ci.sh supports x86-64 and AArch64 Linux)" ;;
+  esac
+}
+
 # Fetch the pinned Go tarball from go.dev, sha256-check it, unpack to $RUNNER_TEMP/go
 # and put its bin on $GITHUB_PATH for later steps (no setup-go, no toolcache).
 step_go_install() {
-  local base="${RUNNER_TEMP:-$TOOLS_DIR}" tgz
-  [[ "$(pin GO_LINUX_AMD64_URL)" == https://go.dev/dl/* ]] || die "GO_LINUX_AMD64_URL must be on https://go.dev/dl/"
-  tgz="$TOOLS_DIR/go.linux-amd64.tar.gz"
-  fetch_verified "$(pin GO_LINUX_AMD64_URL)" "$tgz" "$(pin GO_LINUX_AMD64_SHA256)"
+  local base="${RUNNER_TEMP:-$TOOLS_DIR}" tgz arch key
+  arch="$(host_linux_arch)"
+  key="GO_LINUX_${arch^^}"
+  [[ "$(pin "${key}_URL")" == https://go.dev/dl/* ]] || die "${key}_URL must be on https://go.dev/dl/"
+  tgz="$TOOLS_DIR/go.linux-${arch}.tar.gz"
+  fetch_verified "$(pin "${key}_URL")" "$tgz" "$(pin "${key}_SHA256")"
   rm -rf "${base}/go"
   tar -xzf "$tgz" -C "$base"
   [[ -x "${base}/go/bin/go" ]] || die "go binary not found after extract"
@@ -330,10 +346,11 @@ step_build() {
 
 step_lint() {
   local v; v="$(pin GOLANGCI_LINT_VERSION)"
+  local arch key; arch="$(host_linux_arch)"; key="GOLANGCI_LINT_LINUX_${arch^^}"
   local tgz="$TOOLS_DIR/golangci-lint.tar.gz"
-  fetch_verified "$(pin GOLANGCI_LINT_LINUX_AMD64_URL)" "$tgz" "$(pin GOLANGCI_LINT_LINUX_AMD64_SHA256)"
-  tar -xzf "$tgz" -C "$TOOLS_DIR" "golangci-lint-${v}-linux-amd64/golangci-lint"
-  install -m 0755 "$TOOLS_DIR/golangci-lint-${v}-linux-amd64/golangci-lint" "$TOOLS_DIR/bin/golangci-lint"
+  fetch_verified "$(pin "${key}_URL")" "$tgz" "$(pin "${key}_SHA256")"
+  tar -xzf "$tgz" -C "$TOOLS_DIR" "golangci-lint-${v}-linux-${arch}/golangci-lint"
+  install -m 0755 "$TOOLS_DIR/golangci-lint-${v}-linux-${arch}/golangci-lint" "$TOOLS_DIR/bin/golangci-lint"
   "$TOOLS_DIR/bin/golangci-lint" version | grep -F "version ${v} " >/dev/null || die "golangci-lint is not ${v}"
   "$TOOLS_DIR/bin/golangci-lint" run ./...
 }
@@ -454,7 +471,8 @@ step_dpm_cli() {
   local dir; dir="$(dirname "$(dpm_bin)")"
   mkdir -p "$dir"
   local tgz="$TOOLS_DIR/dpm.tar.gz"
-  fetch_verified "$(pin DPM_LINUX_AMD64_URL)" "$tgz" "$(pin DPM_LINUX_AMD64_SHA256)"
+  local dpm_arch dpm_key; dpm_arch="$(host_linux_arch)"; dpm_key="DPM_LINUX_${dpm_arch^^}"
+  fetch_verified "$(pin "${dpm_key}_URL")" "$tgz" "$(pin "${dpm_key}_SHA256")"
   tar -xzf "$tgz" -C "$dir"
   [[ -x "$(dpm_bin)" ]] || die "dpm binary not found in release tarball"
   assert_dpm_cli
@@ -535,6 +553,9 @@ step_sdk_install() {
 # components, so the proof is content-addressed blobs instead.
 step_sdk_postcheck() {
   local home="${DPM_HOME:-$HOME/.dpm}" blobs ref want n=0 bad=0 f name
+  # Host architecture for the manifest lookup below. On x86-64 it is "amd64",
+  # which selects the same linux/amd64 manifest as before.
+  local sdk_host_arch; sdk_host_arch="$(host_linux_arch)"
   blobs="${home}/cache/oci-layout/blobs/sha256"
   [[ -d "$blobs" ]] || die "dpm oci-layout blob store not found at ${blobs}"
   # (1) Every blob must hash to its own filename.
@@ -553,7 +574,7 @@ step_sdk_postcheck() {
   while IFS=' ' read -r ref want; do
     f="$MANIFEST_DIR/$(manifest_file "$ref")"
     [[ -f "$f" ]] || die "no verified manifest for ${ref}: run sdk-precheck after sdk-install"
-    python3 - "$f" "$want" "$blobs" "$ref" <<'PY' || bad=1
+    python3 - "$f" "$want" "$blobs" "$ref" "$sdk_host_arch" <<'PY' || bad=1
 import json, os, sys
 path, pinned, blobs, ref = sys.argv[1:5]
 doc = json.load(open(path))
@@ -561,15 +582,18 @@ entries = doc.get("manifests")
 if entries is None:
     target = pinned                      # single-platform manifest: the pin itself
 else:
+    # argv[5] is the host architecture (linux/<arch>); absent means amd64, the
+    # historical behaviour. On linux/arm64 the arm64 manifest is required.
+    want_arch = sys.argv[5] if len(sys.argv) > 5 else "amd64"
     amd = [m for m in entries
            if (m.get("platform") or {}).get("os") == "linux"
-           and (m.get("platform") or {}).get("architecture") == "amd64"]
+           and (m.get("platform") or {}).get("architecture") == want_arch]
     if len(amd) == 1:
         target = amd[0]["digest"]
     elif len(entries) == 1:
         target = entries[0]["digest"]    # platform-independent component
     else:
-        print("FAIL %s: no unique linux/amd64 manifest in index" % ref, file=sys.stderr)
+        print("FAIL %s: no unique linux/%s manifest in index" % (ref, want_arch), file=sys.stderr)
         sys.exit(1)
 hexd = target.split(":", 1)[1] if target.startswith("sha256:") else ""
 if len(hexd) != 64 or not os.path.isfile(os.path.join(blobs, hexd)):
@@ -5886,13 +5910,15 @@ cyclonedx_gomod_check_sha256() {
 # Never uses go install, go run, @latest, a package manager or a container image.
 CYCLONEDX_GOMOD_BIN=""
 install_cyclonedx_gomod() {
-  local v url tgz_sha bin_sha tgz bin tmp
+  local v url tgz_sha bin_sha tgz bin tmp arch key
   v="$(pin CYCLONEDX_GOMOD_VERSION)"
-  url="$(pin CYCLONEDX_GOMOD_LINUX_AMD64_URL)"
-  tgz_sha="$(pin CYCLONEDX_GOMOD_LINUX_AMD64_TARBALL_SHA256)"
-  bin_sha="$(pin CYCLONEDX_GOMOD_LINUX_AMD64_BIN_SHA256)"
-  [[ "$url" == "https://github.com/CycloneDX/cyclonedx-gomod/releases/download/v${v}/cyclonedx-gomod_${v}_linux_amd64.tar.gz" ]] || die "cyclonedx-gomod: unexpected download URL for v${v}"
-  tgz="$TOOLS_DIR/cyclonedx-gomod_${v}_linux_amd64.tar.gz"
+  # The SBOM tool runs on the build host, so use the pinned build for this host architecture.
+  arch="$(host_linux_arch)"; key="CYCLONEDX_GOMOD_LINUX_${arch^^}"
+  url="$(pin "${key}_URL")"
+  tgz_sha="$(pin "${key}_TARBALL_SHA256")"
+  bin_sha="$(pin "${key}_BIN_SHA256")"
+  [[ "$url" == "https://github.com/CycloneDX/cyclonedx-gomod/releases/download/v${v}/cyclonedx-gomod_${v}_linux_${arch}.tar.gz" ]] || die "cyclonedx-gomod: unexpected download URL for v${v}"
+  tgz="$TOOLS_DIR/cyclonedx-gomod_${v}_linux_${arch}.tar.gz"
   bin="$TOOLS_DIR/cyclonedx-gomod"
 
   if [[ -e "$tgz" ]] && cyclonedx_gomod_check_sha256 "$tgz" "$tgz_sha" "cached tarball"; then
@@ -5993,8 +6019,8 @@ step_release_dry_run_selftest() {
   # Helper: regenerate SHA256SUMS over the archives and companion SBOMs of a twin.
   _rdr_sums() {
     local dir="$1" v="$2"
-    (cd "$dir" && sha256sum "cdx_${v}_darwin_arm64.tar.gz" "cdx_${v}_linux_amd64.tar.gz" \
-      "cdx_${v}_darwin_arm64.cdx.json" "cdx_${v}_linux_amd64.cdx.json" > SHA256SUMS)
+    (cd "$dir" && sha256sum "cdx_${v}_darwin_arm64.tar.gz" "cdx_${v}_linux_amd64.tar.gz" "cdx_${v}_linux_arm64.tar.gz" \
+      "cdx_${v}_darwin_arm64.cdx.json" "cdx_${v}_linux_amd64.cdx.json" "cdx_${v}_linux_arm64.cdx.json" > SHA256SUMS)
   }
 
   # Helper: rewrite one SBOM JSON file with python3 and refresh SHA256SUMS, so a
@@ -6042,7 +6068,7 @@ PY
   local wrong_ver="9.9.9-wrong"
   mkdir -p "$t2" "$t2_stage"
   local os_arch
-  for os_arch in "darwin_arm64" "linux_amd64"; do
+  for os_arch in "darwin_arm64" "linux_amd64" "linux_arm64"; do
     rm -rf -- "$t2_stage"
     mkdir -p "$t2_stage"
     tar -xzf "${good}/cdx_${ver}_${os_arch}.tar.gz" -C "$t2_stage"
@@ -6050,7 +6076,7 @@ PY
     _rdr_repack "$t2_stage" "cdx_${wrong_ver}_${os_arch}" "${t2}/cdx_${wrong_ver}_${os_arch}.tar.gz"
   done
   # Carry the companion SBOMs under the renamed version so the twin reaches the version check.
-  for os_arch in "darwin_arm64" "linux_amd64"; do
+  for os_arch in "darwin_arm64" "linux_amd64" "linux_arm64"; do
     cp "${good}/cdx_${ver}_${os_arch}.cdx.json" "${t2}/cdx_${wrong_ver}_${os_arch}.cdx.json"
   done
   _rdr_sums "$t2" "$wrong_ver"
@@ -6196,12 +6222,12 @@ PY
   # disabled (curl pointed at an unusable https proxy and no retries), must fail closed.
   local t16="${work}/twin-sbom-bad-tarball-tools"
   mkdir -p "$t16"
-  cp "${TOOLS_DIR}/cyclonedx-gomod_$(pin CYCLONEDX_GOMOD_VERSION)_linux_amd64.tar.gz" "$t16/"
-  printf 'x' >> "$t16/cyclonedx-gomod_$(pin CYCLONEDX_GOMOD_VERSION)_linux_amd64.tar.gz"
+  cp "${TOOLS_DIR}/cyclonedx-gomod_$(pin CYCLONEDX_GOMOD_VERSION)_linux_$(host_linux_arch).tar.gz" "$t16/"
+  printf 'x' >> "$t16/cyclonedx-gomod_$(pin CYCLONEDX_GOMOD_VERSION)_linux_$(host_linux_arch).tar.gz"
   _rdr_expect_fail "M6-S7 bad-tarball-hash" "cyclonedx-gomod: tarball download failed its sha256 check" \
     env TOOLS_DIR="$t16" CDX_TOOLS_DIR="$t16" https_proxy="http://127.0.0.1:9" HTTPS_PROXY="http://127.0.0.1:9" \
     bash -c 'source /dev/stdin; TOOLS_DIR="$1"; install_cyclonedx_gomod' _ "$t16" \
-    < <(declare -f die log pin fetch_verified cyclonedx_gomod_check_sha256 install_cyclonedx_gomod; declare -p PIN)
+    < <(declare -f die log pin fetch_verified cyclonedx_gomod_check_sha256 install_cyclonedx_gomod host_linux_arch; declare -p PIN)
 
   # Twin 17 (M6-S7): flags guard must reject a planted -licenses flag.
   local t17="${work}/twin-sbom-licenses.sh"

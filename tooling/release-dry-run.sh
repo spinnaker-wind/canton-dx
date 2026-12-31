@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Offline, reproducible release dry-run for cdx (ADR 0011: M5-X8, M5-X9, M5-X10).
-# Builds linux/amd64 and darwin/arm64 archives twice into distinct directories
+# Builds darwin/arm64, linux/amd64 and linux/arm64 archives twice into distinct directories
 # outside the repository, bundles third-party module licenses from the local
 # Go module cache, generates and checks SHA256SUMS, verifies archive contents
 # against a strict allowlist, checks "cdx version" and "go version -m", and
@@ -33,7 +33,9 @@ export GOTOOLCHAIN=local
 export GOWORK=off
 export CGO_ENABLED=0
 
-readonly TARGETS=("darwin/arm64" "linux/amd64")
+# Release targets, in build order. linux/arm64 was added after v0.3.0; the
+# published v0.3.0 release does not contain a linux/arm64 archive.
+readonly TARGETS=("darwin/arm64" "linux/amd64" "linux/arm64")
 
 die() {
   printf 'release-dry-run: ERROR: %s\n' "$*" >&2
@@ -171,8 +173,17 @@ load_sbom_tool() {
   [[ -f "$tool" && ! -L "$tool" && -x "$tool" ]] \
     || die "CDX_CYCLONEDX_GOMOD is not a regular executable file: ${tool}"
   command -v python3 >/dev/null 2>&1 || die "python3 is required for the SBOM parity check"
-  SBOM_TOOL_SHA256="$(versions_env_pin CYCLONEDX_GOMOD_LINUX_AMD64_BIN_SHA256)"
-  [[ "$SBOM_TOOL_SHA256" =~ ^[0-9a-f]{64}$ ]] || die "bad CYCLONEDX_GOMOD_LINUX_AMD64_BIN_SHA256 in tooling/versions.env"
+  # The pinned cyclonedx-gomod binary differs per host architecture. Select the
+  # pin for the host that runs this script: linux/amd64 (the release build host)
+  # or linux/arm64. Other hosts fail closed.
+  local sbom_host_arch
+  case "$(uname -m)" in
+    x86_64|amd64) sbom_host_arch="AMD64" ;;
+    aarch64|arm64) sbom_host_arch="ARM64" ;;
+    *) die "unsupported host architecture for the SBOM tool: $(uname -m)" ;;
+  esac
+  SBOM_TOOL_SHA256="$(versions_env_pin "CYCLONEDX_GOMOD_LINUX_${sbom_host_arch}_BIN_SHA256")"
+  [[ "$SBOM_TOOL_SHA256" =~ ^[0-9a-f]{64}$ ]] || die "bad CYCLONEDX_GOMOD_LINUX_${sbom_host_arch}_BIN_SHA256 in tooling/versions.env"
   local got
   got="$(sha256_of "$tool")"
   [[ "$got" == "$SBOM_TOOL_SHA256" ]] \

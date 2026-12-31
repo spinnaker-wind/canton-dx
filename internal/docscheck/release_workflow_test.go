@@ -365,11 +365,13 @@ var releaseFiles = []string{
 	"SHA256SUMS",
 	"cdx_0.1.0_darwin_arm64.tar.gz",
 	"cdx_0.1.0_linux_amd64.tar.gz",
+	"cdx_0.1.0_linux_arm64.tar.gz",
 	"cdx_0.1.0_darwin_arm64.cdx.json",
 	"cdx_0.1.0_linux_amd64.cdx.json",
+	"cdx_0.1.0_linux_arm64.cdx.json",
 }
 
-// makeReleaseStage creates a fresh staging directory with the five expected
+// makeReleaseStage creates a fresh staging directory with the seven expected
 // release files and a separate fake checkout directory.
 func makeReleaseStage(t *testing.T) (stage, workspace string) {
 	t.Helper()
