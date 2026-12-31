@@ -1,0 +1,11 @@
+# Package manifest for the two-participant privacy example scenario.
+sdk-version: 3.7.4
+name: multi-participant-privacy
+source: daml
+version: 0.0.1
+dependencies:
+  - daml-prim
+  - daml-stdlib
+  - daml-script
+build-options:
+  - --target=2.3 # Pins Daml-LF 2.3 output for Canton 3.7.4.
