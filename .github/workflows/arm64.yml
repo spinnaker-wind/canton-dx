@@ -27,7 +27,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, a/arm64-release]
+    branches: [main, a/arm64-release, a/arm64-multiarch-image]
   workflow_dispatch:
 
 permissions:
@@ -101,13 +101,13 @@ jobs:
           go version -m "$bin" | grep -qE $'\tbuild\tGOARCH=arm64$' || { echo "::error::release binary is not GOARCH=arm64" >&2; exit 1; }
           "$bin" version
           "$bin" help >/dev/null
-          # cdx mcp has no seccomp filter for linux/arm64 and must refuse to start (exit 2).
-          set +e
-          "$bin" mcp --workspace "$RUNNER_TEMP" </dev/null >mcp.out 2>mcp.err
-          rc=$?
-          set -e
-          cat mcp.err
-          [[ "$rc" == 2 ]] && grep -qF 'cdx mcp: unsupported platform' mcp.err || { echo "::error::expected cdx mcp to refuse linux/arm64 with exit 2, got $rc" >&2; exit 1; }
+          # Verify the linux/arm64 release binary starts a real confined cdx mcp session.
+          mcp_ws="$RUNNER_TEMP/cdx-arm64-mcp-ws"
+          mkdir -p "$mcp_ws"
+          init_req='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"arm64-smoke","version":"0.0.0"}}}'
+          (printf '%s\n' "$init_req"; sleep 1) | "$bin" mcp --workspace "$mcp_ws" >mcp.out 2>mcp.err
+          [[ ! -s mcp.err ]] || { cat mcp.err >&2; echo "::error::expected empty stderr from confined linux/arm64 cdx mcp session" >&2; exit 1; }
+          grep -qF '"serverInfo"' mcp.out || { cat mcp.out >&2; echo "::error::expected JSON-RPC initialize response with serverInfo from linux/arm64 cdx mcp" >&2; exit 1; }
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:

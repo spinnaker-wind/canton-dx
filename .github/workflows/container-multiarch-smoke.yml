@@ -10,7 +10,7 @@ name: container-multiarch-smoke
 
 on:
   pull_request:
-    branches: [main, a/arm64-release]
+    branches: [main, a/arm64-release, a/arm64-multiarch-image]
   workflow_dispatch:
 
 permissions:

@@ -9,7 +9,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, a/arm64-release]
+    branches: [main, a/arm64-release, a/arm64-multiarch-image]
   workflow_dispatch:
   schedule:
     - cron: "20 6 * * *"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tooling/container-build.sh: build the canton-dx linux/amd64 container image
+# tooling/container-build.sh: build the canton-dx container image (linux/amd64 or linux/arm64)
 # (Option B: cdx, Eclipse Temurin JDK 21 and dpm 1.1.3; no Daml SDK) and export
 # it as a docker image tar, or verify such a tar.
 #
@@ -16,7 +16,7 @@
 #   SHA       full 40-hex commit the release was built from (OCI revision label).
 #   TIME      commit time in ISO 8601 (OCI created label); also SOURCE_DATE_EPOCH.
 #   PATH      destination of the exported docker image tar.
-#   DIR       directory holding cdx_VERSION_linux_amd64.tar.gz and SHA256SUMS.
+#   DIR       directory holding cdx_VERSION_linux_<arch>.tar.gz and SHA256SUMS.
 #             Default: $RUNNER_TEMP/cdx-release-build when RUNNER_TEMP is set,
 #             otherwise ./release if it already holds both files.
 #   NAME      local image name written into the tar. Default: canton-dx:VERSION.
