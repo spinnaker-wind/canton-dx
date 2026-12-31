@@ -13,7 +13,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - **`cdx mcp` seccomp confinement on `linux/arm64` (not yet released):** `cdx mcp` now installs a deny-by-default `AUDIT_ARCH_AARCH64` seccomp-BPF filter on `linux/arm64` with the same confinement guarantees as `linux/amd64` (38 allowed syscalls; `arch_prctl` is absent on AArch64; `clone3` returns `ENOSYS`; default `SECCOMP_RET_KILL_PROCESS`), verified by an independent BPF oracle, committed golden listing, kernel-run denied/write-class/positive tests, and the full process-level MCP security suite on native `ubuntu-24.04-arm` runners. Planned to ship with the `linux/arm64` release archives after `v0.3.0`.
 - **`linux/arm64` CI:** A CI job on GitHub-hosted `ubuntu-24.04-arm` runners runs the Go tests and a smoke test of the `linux/arm64` `cdx` binary, and runs the live Daml SDK and sandbox checks with the pinned `linux/arm64` toolchain downloads.
 
-## [0.3.0] - 2026-12-30
+## [0.3.0] - 2026-12-31
 
 ### Added
 
@@ -29,7 +29,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Known limitations
 
-- **Container vulnerability scan:** The only recorded container vulnerability scan is the 2026-12-25 scan of the `v0.2.0` `linux/amd64` container image; the `v0.3.0` container image has not been scanned. See [Run in a container](docs/how-to/run-in-a-container.md#known-container-cves-v020).
+- **Container vulnerability scan:** The v0.3.0 linux/amd64 container image was scanned on 2026-12-31 (UTC) with Trivy v0.77.0. The scan reported 2 CRITICAL, 108 HIGH, 288 MEDIUM, 205 LOW, and 24 UNKNOWN findings. The cdx binary has 0 CRITICAL and 0 HIGH findings. Debian 12 packages have 2 CRITICAL and 103 HIGH findings with no Debian 12 fix reported. The bundled dpm 1.1.3 has 5 HIGH findings for which no released dpm includes fixes; one of them, CVE-2026-97044, could cause a client-side denial of service if dpm processes a crafted hostname. See [Run in a container](docs/how-to/run-in-a-container.md#known-container-cves-v030).
 
 ## [0.2.1] - 2026-12-27
 
