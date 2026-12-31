@@ -329,10 +329,12 @@ func Build(t *prepared.Tree, cs []Committed, party func(string) string, opt Opti
 				d.ChoiceObservers = names(n.ChoiceObservers)
 			}
 			d.Consuming, d.Interface = n.Consuming, n.InterfaceID != ""
+			d.ByKey = n.ByKey
 		case "fetch":
 			d.Kind = derive.KindFetch
 			d.Signatories, d.Observers = names(n.Signatories), names(observersOf(n))
 			d.Actors = names(n.ActingParties)
+			d.ByKey = n.ByKey
 		case "query_by_key":
 			d.Kind = derive.KindLookupByKey
 			d.KeyMaintainers = names(n.KeyMaintainers)

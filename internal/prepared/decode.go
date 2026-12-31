@@ -352,6 +352,7 @@ func convert(rn *rawNode, inRollback bool) (*Node, error) {
 		n.InterfaceID, n.Choice, n.Consuming = ident(e.GetInterfaceId()), e.GetChoiceId(), e.GetConsuming()
 		n.Signatories, n.Stakeholders, n.ActingParties, n.ChoiceObservers = sorted(e.GetSignatories()), sorted(e.GetStakeholders()), sorted(e.GetActingParties()), sorted(e.GetChoiceObservers())
 		n.KeyMaintainers = sorted(e.GetKey().GetMaintainers())
+		n.ByKey = e.GetByKey()
 		checkVersion(n.LFVersion)
 		errs = append(errs, need(e.GetTemplateId() != nil, rn.id, "template_id"), need(n.Choice != "", rn.id, "choice_id"), need(len(n.Signatories) > 0, rn.id, "signatories"), need(len(n.Stakeholders) > 0, rn.id, "stakeholders"), need(len(n.ActingParties) > 0, rn.id, "acting_parties"))
 	case *txv1.Node_Fetch:
@@ -360,6 +361,7 @@ func convert(rn *rawNode, inRollback bool) (*Node, error) {
 		n.InterfaceID = ident(f.GetInterfaceId())
 		n.Signatories, n.Stakeholders, n.ActingParties = sorted(f.GetSignatories()), sorted(f.GetStakeholders()), sorted(f.GetActingParties())
 		n.KeyMaintainers = sorted(f.GetKey().GetMaintainers())
+		n.ByKey = f.GetByKey()
 		checkVersion(n.LFVersion)
 		errs = append(errs, need(f.GetTemplateId() != nil, rn.id, "template_id"), need(len(n.Signatories) > 0, rn.id, "signatories"), need(len(n.Stakeholders) > 0, rn.id, "stakeholders"), need(len(n.ActingParties) > 0, rn.id, "acting_parties"))
 	case *txv1.Node_Rollback:

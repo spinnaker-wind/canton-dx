@@ -38,8 +38,10 @@ func TestBuildCarriesByKey(t *testing.T) {
 		}
 	}
 	walk(tr.Report.Roots)
-	// Report ids are pre-order: 0 exercise by key, 1 fetch by key, 2 plain fetch, 3 plain exercise.
-	for id, w := range map[string]bool{"0": true, "1": true, "2": false, "3": false} {
+	// A mapped node takes its committed node id; a fetch takes
+	// "p<pre-order index>": 0 exercise by key, p1 fetch by key, p2 plain
+	// fetch, 1 plain exercise.
+	for id, w := range map[string]bool{"0": true, "p1": true, "p2": false, "1": false} {
 		if g, ok := got[id]; !ok || g != w {
 			t.Errorf("report node %s: ByKey = %t (present %t), want %t", id, g, ok, w)
 		}
