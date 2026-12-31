@@ -280,8 +280,8 @@ diagnostics of the entry as observed/derived pairs.
 | D10 | not_visible Bob, Bob not read, derived witness | I `INCOMPLETE-READ:NO_READ`, no diag | no read, nothing to compare |
 | D11 | not_visible Bob, Bob absent, commit not confirmed, derived witness | I `UNCONFIRMED-COMMIT`, no diag | rule 2 (b) |
 | D12 | visible Charlie, Charlie's read timed out but returned the Iou, derived non-witness | P, diag present/non-witness | an event that was returned was seen |
-| D13 | not_visible Charlie, rolled back, Charlie saw the Iou | F `OBSERVED-PRESENT`, no diag | rollback nodes are not compared (C-08) |
-| D14 | visible Bob, rolled back, Bob absent | I `UNVERIFIED-SEMANTICS:C-08`, no diag | rule 6 |
+| D13 | not_visible Charlie, rolled back, Charlie saw the Iou | F `OBSERVED-PRESENT`, diag Charlie present/non-witness | rolled-back nodes are not committed effects, so Charlie is a derived non-witness |
+| D14 | visible Bob, rolled back, Bob absent | F `OBSERVED-ABSENT`, no diag | rolled-back nodes are not committed effects; Bob witnesses no committed Iou node |
 | D15 | visible Bob, divulged, Bob saw it | I `UNVERIFIED-SEMANTICS:C-05`, no diag | rule 6 |
 | D16 | D15 with C-05 verified | P, no diag | verified C-05 is compared like any node: present and witness agree |
 | D17 | visible Bob, divulged, C-05 verified, Bob absent | I `DERIVED-MISMATCH`, diag absent/witness | divulgence that the ledger does not show is a mismatch |
@@ -354,6 +354,8 @@ diagnostics of the entry as observed/derived pairs.
 | M12 | read status `partial` | `ErrInvalidEvidence` | closed vocabulary |
 | M13 | every combination of step status, read status, commit confirmation and derived state | "not visible" exactly when a not_visible assertion passes | the matrix is never more optimistic |
 | M14 | an empty party | `ErrInvalidEvidence` | shape |
+| M15 | Charlie, interface exercise, Charlie absent | I `UNVERIFIED-SEMANTICS:C-06` | rule 6 |
+| D28 | not_visible Charlie, interface exercise, Charlie saw the Iou | F `OBSERVED-PRESENT`, no diag | unverified nodes are not compared (C-06) |
 
 ### 9.5 Unverified semantics (rows U) and empty evaluations (rows E)
 

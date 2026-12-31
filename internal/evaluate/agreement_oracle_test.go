@@ -121,10 +121,14 @@ var agreeRows = []agreeRow{
 	}, outcome: P, diags: []wantDiag{d("s1", "Charlie", "present", "non-witness")}},
 	{id: "D13", in: func(t testing.TB) Input {
 		return Input{Steps: one(notVis("Charlie", "Iou:Iou"), with(committed(rolledBack(t)), func(e *StepEvidence) { e.Reads = reads(ReadComplete, abc, "Alice", "Bob", "Charlie") }))}
-	}, outcome: F, reason: ReasonObservedPresent},
+		// D13: Charlie read an Iou event, which fails the assertion. Charlie
+		// witnesses no committed Iou node, so the disagreement is recorded.
+	}, outcome: F, reason: ReasonObservedPresent, diags: []wantDiag{d("s1", "Charlie", "present", "non-witness")}},
 	{id: "D14", in: func(t testing.TB) Input {
 		return Input{Steps: one(vis("Bob", "Iou:Iou"), with(committed(rolledBack(t)), func(e *StepEvidence) { e.Reads = reads(ReadComplete, abc, "Alice") }))}
-	}, outcome: I, reason: "UNVERIFIED-SEMANTICS:C-08"},
+		// D14: Bob read completely and saw no Iou, and witnesses the Iou only
+		// through the rolled-back create, so the assertion fails.
+	}, outcome: F, reason: ReasonObservedAbsent},
 	{id: "D15", in: func(t testing.TB) Input { return Input{Steps: one(vis("Bob", "Iou:Iou"), committed(divulged(t)))} }, outcome: I, reason: "UNVERIFIED-SEMANTICS:C-05"},
 	{id: "D16", in: func(t testing.TB) Input {
 		return Input{Steps: one(vis("Bob", "Iou:Iou"), committed(divulged(t))), VerifiedCases: L("C-05")}
@@ -139,6 +143,11 @@ var agreeRows = []agreeRow{
 		}))}
 	}, outcome: I, reason: ReasonAmbiguousTemplate},
 	{id: "D20", in: steps(one(vis("Alice", "Iou:Iou"), rejected("authorization"))), outcome: F, reason: ReasonStepRejected},
+	// D28: Charlie read an Iou event of an interface exercise, which fails
+	// the assertion. The disagreement is not recorded while C-06 is open.
+	{id: "D28", in: func(t testing.TB) Input {
+		return Input{Steps: one(notVis("Charlie", "Iou:Iou"), with(committed(iface(t)), func(e *StepEvidence) { e.Reads = reads(ReadComplete, abc, "Alice", "Bob", "Charlie") }))}
+	}, outcome: F, reason: ReasonObservedPresent},
 	{id: "D21", in: func(t testing.TB) Input {
 		return Input{Steps: twoSteps(committed(plain(t)), charlieSaw(t)), Invariants: never("Charlie")}
 	}, outcome: F, reason: ReasonObservedPresent, diags: []wantDiag{d("s2", "Charlie", "present", "non-witness")}},
@@ -511,7 +520,7 @@ func TestAgreementGuardsAreNeeded(t *testing.T) {
 	}{
 		{"agreement recording", off(func(c *config) { c.agreement = false }),
 			L("D03", "D04", "D05", "D06", "D12", "D17", "D21", "D22", "D23", "D24", "D25", "D26", "D27")},
-		{"unverified nodes excluded", off(func(c *config) { c.skipUnverified = false }), L("D13", "D14")},
+		{"unverified nodes excluded", off(func(c *config) { c.skipUnverified = false }), L("D28")},
 		{"rule 2 trust of an absence", off(func(c *config) { c.completeness = false }), L("D09", "D10", "D11")},
 		{"allowlist lookup", off(func(c *config) { c.explain = false }), L("D03", "D04", "D05", "D06", "D21", "D22", "D24", "D25", "D26")},
 	}

@@ -39,13 +39,18 @@ var matrixRows = []mRow{
 	{id: "M06", ev: func(testing.TB) StepEvidence { return rejected("authorization") }, party: "Charlie", ref: "Iou:Iou", state: MatrixInconclusive, reason: ReasonStepRejected},
 	{id: "M07", ev: func(testing.TB) StepEvidence { return notRun }, party: "Charlie", ref: "Iou:Iou", state: MatrixInconclusive, reason: ReasonStepNotRun},
 	{id: "M08", ev: func(testing.TB) StepEvidence { return committed(nil) }, party: "Charlie", ref: "Iou:Iou", state: MatrixInconclusive, reason: ReasonDerivedUnavailable},
-	{id: "M09", ev: func(t testing.TB) StepEvidence { return committed(rolledBack(t)) }, party: "Charlie", ref: "Iou:Iou", state: MatrixInconclusive, reason: "UNVERIFIED-SEMANTICS:C-08"},
+	// M09: Charlie read completely and saw no Iou, and witnesses no
+	// committed Iou node (the Iou create is inside a rollback).
+	{id: "M09", ev: func(t testing.TB) StepEvidence { return committed(rolledBack(t)) }, party: "Charlie", ref: "Iou:Iou", state: MatrixNotVisible},
 	{id: "M10", ev: func(t testing.TB) StepEvidence { return committed(iface(t)) }, party: "Bob", ref: "Iou:Iou", state: MatrixVisible},
 	{id: "M11", ev: func(t testing.TB) StepEvidence {
 		return with(committed(plain(t)), func(e *StepEvidence) {
 			e.Reads["Charlie"] = PartyRead{Status: ReadComplete, Events: []Template{{ID: "not a template id"}}}
 		})
 	}, party: "Charlie", ref: "Iou:Iou", state: MatrixInconclusive, reason: ReasonAmbiguousTemplate},
+	// M15: Charlie read completely and saw no Iou, but the Iou node is an
+	// interface exercise, which stays inconclusive (C-06).
+	{id: "M15", ev: func(t testing.TB) StepEvidence { return committed(iface(t)) }, party: "Charlie", ref: "Iou:Iou", state: MatrixInconclusive, reason: "UNVERIFIED-SEMANTICS:C-06"},
 	{id: "M12", ev: func(t testing.TB) StepEvidence {
 		return with(committed(plain(t)), func(e *StepEvidence) { e.Reads["Charlie"] = PartyRead{Status: "partial"} })
 	}, party: "Charlie", ref: "Iou:Iou", err: ErrInvalidEvidence},
@@ -98,7 +103,9 @@ func TestMatrixGuardsAreNeeded(t *testing.T) {
 	}{
 		{"completeness (rule 2)", off(func(c *config) { c.completeness = false }), L("M04", "M05")},
 		{"derived agreement (rule 1)", off(func(c *config) { c.derived = false }), L("M03", "M08")},
-		{"unverified semantics (rule 6)", off(func(c *config) { c.unverified = false }), L("M09")},
+		// M09 no longer depends on rule 6 (rollback nodes are judged on
+		// committed nodes only); M15, an interface exercise, does.
+		{"unverified semantics (rule 6)", off(func(c *config) { c.unverified = false }), L("M15")},
 		{"shape", off(func(c *config) { c.shape = false }), L("M14")},
 	}
 	for _, c := range cases {
@@ -128,7 +135,7 @@ func gridViolations(t *testing.T, cfg config) (violations, cells int) {
 	t.Helper()
 	statuses := []StepStatus{StepCommitted, StepRejected, StepNotRun}
 	readStates := append([]ReadStatus{""}, readStatuses...) // "" = party not read
-	derivations := map[string]func(testing.TB) *Derived{"none": func(testing.TB) *Derived { return nil }, "plain": plain, "rolledBack": rolledBack}
+	derivations := map[string]func(testing.TB) *Derived{"none": func(testing.TB) *Derived { return nil }, "plain": plain, "rolledBack": rolledBack, "iface": iface}
 	for _, st := range statuses {
 		for _, rs := range readStates {
 			for _, seen := range []bool{false, true} {
@@ -150,7 +157,7 @@ func gridViolations(t *testing.T, cfg config) (violations, cells int) {
 							cells++
 							committed := st == StepCommitted
 							read := rs != ""
-							wantNot := committed && read && rs == ReadComplete && !seen && confirmed && dname == "plain" && party == "Charlie"
+							wantNot := committed && read && rs == ReadComplete && !seen && confirmed && ((dname == "plain" && party == "Charlie") || dname == "rolledBack")
 							wantVis := committed && read && seen
 							want := MatrixInconclusive
 							if wantNot {
