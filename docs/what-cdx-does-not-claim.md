@@ -40,6 +40,7 @@ Daml SDK. It is a regression test for the Daml model.
 - **It is not evidence about production privacy.** It runs on a local
   sandbox, not on a production deployment, and a different scenario,
   party set, query, or read interval can give a different result.
+- **A decided rollback verdict is about ledger events only (after `v0.3.0`).** Nodes inside a rollback no longer count toward the ledger-model view, and assertions on a template with rolled-back nodes are decided on the committed nodes and the events each party read. Such a verdict says which events of that update a party read. It does not say whether a rolled-back action left any other trace, such as disclosure recorded inside a participant.
 
 ## Limits of each command
 
