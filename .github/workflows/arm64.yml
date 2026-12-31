@@ -105,7 +105,28 @@ jobs:
           mcp_ws="$RUNNER_TEMP/cdx-arm64-mcp-ws"
           mkdir -p "$mcp_ws"
           init_req='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"arm64-smoke","version":"0.0.0"}}}'
+          # GitHub-hosted runners can leak descriptors above 2 into step
+          # processes. "cdx mcp" refuses to start (exit 2, "confinement failed")
+          # when an inherited descriptor above 2 is a socket or is open for
+          # writing. Close those descriptors so the release binary is started
+          # the way a client starts it: only standard input, output and error.
+          # The confinement rule itself is unchanged.
+          for fdpath in /proc/self/fd/*; do
+            fd=${fdpath##*/}
+            if [[ "$fd" =~ ^[0-9]+$ ]] && (( fd > 2 )); then
+              eval "exec ${fd}>&-" 2>/dev/null || true
+            fi
+          done
+          set +e
           (printf '%s\n' "$init_req"; sleep 1) | "$bin" mcp --workspace "$mcp_ws" >mcp.out 2>mcp.err
+          mcp_rc=$?
+          set -e
+          if [[ "$mcp_rc" -ne 0 ]]; then
+            cat mcp.err >&2 || true
+            cat mcp.out >&2 || true
+            echo "::error::confined linux/arm64 cdx mcp session exited $mcp_rc" >&2
+            exit "$mcp_rc"
+          fi
           [[ ! -s mcp.err ]] || { cat mcp.err >&2; echo "::error::expected empty stderr from confined linux/arm64 cdx mcp session" >&2; exit 1; }
           grep -qF '"serverInfo"' mcp.out || { cat mcp.out >&2; echo "::error::expected JSON-RPC initialize response with serverInfo from linux/arm64 cdx mcp" >&2; exit 1; }
 
