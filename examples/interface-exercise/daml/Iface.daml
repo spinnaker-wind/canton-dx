@@ -1,0 +1,24 @@
+module Iface where
+
+interface Token where
+  viewtype TokenView
+
+  getOwner : Party
+
+  choice Retire : ()
+    controller (view this).owner
+    do pure ()
+
+data TokenView = TokenView with
+    owner : Party
+  deriving (Eq, Show)
+
+template Coin
+  with
+    owner : Party
+  where
+    signatory owner
+
+    interface instance Token for Coin where
+      view = TokenView with owner
+      getOwner = owner

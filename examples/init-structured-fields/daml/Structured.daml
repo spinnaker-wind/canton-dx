@@ -1,0 +1,28 @@
+module Structured where
+
+data Side = Buy | Sell deriving (Eq, Show)
+
+data Terms = Terms with
+    tenor : Int
+    note : Text
+  deriving (Eq, Show)
+
+data Shape = Circle { radius : Decimal } | Label Text | Dot deriving (Eq, Show)
+
+template Invoice
+  with
+    auditor : Party
+    reviewer : Party
+    amount : Decimal
+  where
+    signatory auditor, reviewer
+
+template Order
+  with
+    owner : Party
+    side : Side
+    terms : Terms
+    shape : Shape
+    invoice : ContractId Invoice
+  where
+    signatory owner

@@ -10,7 +10,7 @@ name: container-multiarch-smoke
 
 on:
   pull_request:
-    branches: [main, a/arm64-release, a/arm64-multiarch-image, a/arm64-mcp-seccomp, a/multi-participant-scenarios, a/init-structured-fields, a/interface-exercises, a/semantic-verify, a/contract-key-flags]
+    branches: [main, a/arm64-release, a/arm64-multiarch-image, a/arm64-mcp-seccomp, a/multi-participant-scenarios, a/init-structured-fields, a/interface-exercises, a/semantic-verify, a/contract-key-flags, a/init-subst-share]
   workflow_dispatch:
 
 permissions:

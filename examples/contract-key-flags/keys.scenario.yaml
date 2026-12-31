@@ -1,0 +1,70 @@
+version: "1"
+name: contract-key-flags
+dars:
+  - .daml/dist/contract-key-flags-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: create-asset
+    actAs:
+      - Alice
+    create:
+      template: "#contract-key-flags:Keys:Asset"
+      args:
+        owner: $Alice
+        watcher: $Bob
+        assetId: "asset-1"
+  - id: create-gate
+    actAs:
+      - Alice
+    create:
+      template: "#contract-key-flags:Keys:Gate"
+      args:
+        owner: $Alice
+  - id: fetch-by-id
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[Keys:Gate]"
+      choice: FetchAssetById
+      args:
+        cid: "$create-asset.created[Keys:Asset]"
+    expect:
+      visible:
+        Alice:
+          - "Keys:Gate"
+      not_visible:
+        Carol:
+          - "Keys:Asset"
+  - id: fetch-by-key
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[Keys:Gate]"
+      choice: FetchAsset
+      args:
+        assetId: "asset-1"
+    expect:
+      visible:
+        Alice:
+          - "Keys:Gate"
+      not_visible:
+        Carol:
+          - "Keys:Asset"
+  - id: exercise-by-key
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[Keys:Gate]"
+      choice: ExerciseAsset
+      args:
+        assetId: "asset-1"
+    expect:
+      visible:
+        Alice:
+          - "Keys:Gate"
+      not_visible:
+        Carol:
+          - "Keys:Asset"

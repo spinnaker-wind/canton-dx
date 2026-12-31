@@ -1,0 +1,34 @@
+module Rollback where
+
+import DA.Exception (throw)
+
+exception RollbackSignal
+  with
+    msg : Text
+  where
+    message "rollback signal"
+
+template Attempt
+  with
+    owner : Party
+    watcher : Party
+  where
+    signatory owner
+
+template Gate
+  with
+    owner : Party
+  where
+    signatory owner
+
+    nonconsuming choice TryThenCommit : ContractId Attempt
+      with
+        watcher : Party
+      controller owner
+      do
+        try do
+          _ <- create Attempt with owner; watcher
+          throw RollbackSignal with msg = "rolled back"
+        catch
+          (_ : RollbackSignal) -> pure ()
+        create Attempt with owner = owner; watcher = owner

@@ -1,0 +1,33 @@
+version: "1"
+name: rollback-committed
+dars:
+  - .daml/dist/rollback-committed-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: create-gate
+    actAs:
+      - Alice
+    create:
+      template: "#rollback-committed:Rollback:Gate"
+      args:
+        owner: $Alice
+  - id: try-then-commit
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[Rollback:Gate]"
+      choice: TryThenCommit
+      args:
+        watcher: $Bob
+    expect:
+      visible:
+        Alice:
+          - "Rollback:Attempt"
+        Bob:
+          - "Rollback:Attempt"
+      not_visible:
+        Carol:
+          - "Rollback:Attempt"

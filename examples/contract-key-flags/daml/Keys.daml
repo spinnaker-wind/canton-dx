@@ -1,0 +1,45 @@
+module Keys where
+
+template Asset
+  with
+    owner : Party
+    watcher : Party
+    assetId : Text
+  where
+    signatory owner
+    observer watcher
+
+    key (owner, assetId) : (Party, Text)
+    maintainer key._1
+
+    nonconsuming choice Touch : ()
+      controller owner
+      do pure ()
+
+template Gate
+  with
+    owner : Party
+  where
+    signatory owner
+
+    nonconsuming choice FetchAsset : ContractId Asset
+      with
+        assetId : Text
+      controller owner
+      do
+        (cid, _) <- fetchByKey @Asset (owner, assetId)
+        pure cid
+
+    nonconsuming choice ExerciseAsset : ()
+      with
+        assetId : Text
+      controller owner
+      do exerciseByKey @Asset (owner, assetId) Touch
+
+    nonconsuming choice FetchAssetById : ContractId Asset
+      with
+        cid : ContractId Asset
+      controller owner
+      do
+        _ <- fetch cid
+        pure cid

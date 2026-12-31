@@ -3018,6 +3018,369 @@ step_scaffold_check() {
   log "scaffold-check PASS (${#SCAFFOLD_TEMPLATES[@]} templates and the failing twin)"
 }
 
+# ---- live sandbox checks for post-v0.3.0 features -----------------------
+# Five live checks, each run by its own step in the sdk job of ci.yml and in
+# the arm64 live job of arm64.yml, after the existing live steps:
+#   multi-participant-check    two local participants on one synchronizer
+#   init-structured-check      cdx init with record, enum, variant, ContractId fields
+#   interface-exercise-check   an interface choice exercised on the interface
+#   rollback-check             rollback (C-08) verdicts on committed nodes only
+#   contract-keys-check        contract-key (C-07) flagging of fetch/exercise by key
+# Each check copies its fixture under examples/ into a fresh temporary
+# directory, builds it with the pinned dpm, runs cdx test, and asserts the
+# expected exit code and verdict text. Any other result fails the step.
+
+# live_check_setup LABEL: shared setup. Forces DPM_AUTO_INSTALL=false and the
+# Java hardening flag (scaffold_assert_env), requires the pinned dpm, exports
+# CDX_DPM so cdx test finds it, and builds cdx unless CDX_BIN names a binary.
+# Sets LIVE_DPM and LIVE_BIN.
+live_check_setup() {
+  local label="$1"
+  scaffold_assert_env
+  assert_dpm_cli
+  LIVE_DPM="$(dpm_bin)"
+  [[ -x "$LIVE_DPM" ]] || die "${label}: the pinned dpm is not executable at ${LIVE_DPM}; run dpm-cli first (a failure, not a skip)"
+  export CDX_DPM="$LIVE_DPM"
+  LIVE_BIN="$(e2_cdx_bin)"
+  if [[ -z "${CDX_BIN:-}" ]]; then
+    command -v go >/dev/null || die "${label}: go is not on PATH, cannot build cdx"
+    mkdir -p "$TOOLS_DIR/bin"
+    go build -o "$LIVE_BIN" ./cmd/cdx || die "${label}: go build ./cmd/cdx failed"
+  fi
+  [[ -x "$LIVE_BIN" ]] || die "${label}: cdx binary is not executable (${LIVE_BIN})"
+}
+
+# live_check_fixture LABEL REL DARGLOB: copies ROOT/REL to LIVE_WORK/proj,
+# builds it with the pinned dpm, and requires that the glob
+# LIVE_WORK/proj/.daml/dist/DARGLOB matches exactly one regular file. The glob
+# is collected into an array, so a match containing spaces stays one word and
+# an unmatched glob (left literal) fails the regular-file test. Sets
+# LIVE_WORK and LIVE_PROJ.
+live_check_fixture() {
+  local label="$1" rel="$2" glob="$3" dars
+  [[ -d "$ROOT/$rel" ]] || die "${label}: fixture ${rel} is missing"
+  LIVE_WORK="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/cdx-${label}-XXXXXX")" || die "${label}: mktemp -d failed"
+  cp -R "$ROOT/$rel" "$LIVE_WORK/proj" || die "${label}: could not copy fixture ${rel}"
+  LIVE_PROJ="$LIVE_WORK/proj"
+  log "${label}: dpm build ${rel}"
+  (cd "$LIVE_PROJ" && "$LIVE_DPM" build) || die "${label}: dpm build failed in ${rel}"
+  dars=("$LIVE_PROJ"/.daml/dist/$glob)
+  if [[ ${#dars[@]} -ne 1 || ! -f "${dars[0]}" ]]; then
+    die "${label}: expected exactly one built DAR matching ${glob}, found ${#dars[@]}"
+  fi
+  log "${label}: built DAR $(basename "${dars[0]}")"
+}
+
+# live_check_test LABEL OUTBASE DIR SCENARIO: runs cdx test --report
+# OUTBASE.json on SCENARIO inside DIR through reap_run (which also fails on a
+# defunct child), captures stdout and stderr in OUTBASE.out and OUTBASE.err,
+# prints both to the job log, and sets LIVE_RC to cdx's own exit status.
+live_check_test() {
+  local label="$1" out="$2" dir="$3" scen="$4"
+  LIVE_RC=0
+  (cd "$dir" && reap_run "${label} ${scen}" "$LIVE_BIN" test --report "${out}.json" "$scen") >"${out}.out" 2>"${out}.err" || LIVE_RC=$?
+  log "${label}: cdx test ${scen} exited ${LIVE_RC}"
+  printf -- '----- %s: stdout of cdx test %s -----\n' "$label" "$scen" >&2
+  cat "${out}.out" >&2 || true
+  printf -- '----- %s: stderr of cdx test %s -----\n' "$label" "$scen" >&2
+  cat "${out}.err" >&2 || true
+}
+
+# live_check_dump LABEL FILE...: prints each existing file (a report) to the
+# job log, so a failed assertion can be reviewed from the log.
+live_check_dump() {
+  local label="$1" f
+  shift
+  for f in "$@"; do
+    [[ -f "$f" ]] || continue
+    printf -- '----- %s: %s -----\n' "$label" "$(basename "$f")" >&2
+    cat "$f" >&2 || true
+    printf '\n' >&2
+  done
+}
+
+# live_check_cleanup: removes the temporary directory of the current check.
+live_check_cleanup() {
+  if [[ -n "${LIVE_WORK:-}" && -d "$LIVE_WORK" ]]; then rm -rf -- "$LIVE_WORK"; fi
+  LIVE_WORK=""
+  return 0
+}
+
+# live_assert_report LABEL REPORT WANT_JSON: checks a normalized report
+# against WANT_JSON, an object with optional keys:
+#   "assertions": {ID: [OUTCOME, REASON]}  each ID must appear exactly once
+#                 with that outcome and reason ("" when absent)
+#   "other_assertions_pass": true         every other assertion must pass
+#   "meta": {KEY: VALUE}                  report meta fields must match
+#   "steps": {ID: STATUS}                 each step must appear with STATUS
+# Prints every mismatch and returns 1 if any was found.
+live_assert_report() {
+  python3 -I -B - "$@" <<'PY'
+import json, sys
+
+label, path, want_text = sys.argv[1], sys.argv[2], sys.argv[3]
+want = json.loads(want_text)
+try:
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+except Exception as e:  # unreadable or invalid JSON is a failure
+    print("%s: cannot read report %s: %s" % (label, path, e), file=sys.stderr)
+    sys.exit(1)
+
+bad = False
+got = {}
+for a in doc.get("assertions", []):
+    got.setdefault(a.get("id"), []).append([a.get("outcome"), a.get("reason", "")])
+expected = want.get("assertions", {})
+for aid, exp in expected.items():
+    if got.get(aid) != [list(exp)]:
+        print("%s: assertion %s: got %r, want %r" % (label, aid, got.get(aid), [list(exp)]), file=sys.stderr)
+        bad = True
+    else:
+        print("%s: assertion %s: %s %s (as expected)" % (label, aid, exp[0], exp[1]), file=sys.stderr)
+if want.get("other_assertions_pass"):
+    for aid, values in got.items():
+        if aid in expected:
+            continue
+        for outcome, reason in values:
+            if outcome != "pass":
+                print("%s: unexpected %s: %s %s" % (label, aid, outcome, reason), file=sys.stderr)
+                bad = True
+for key, value in want.get("meta", {}).items():
+    actual = doc.get("meta", {}).get(key)
+    if actual != value:
+        print("%s: meta.%s: got %r, want %r" % (label, key, actual, value), file=sys.stderr)
+        bad = True
+steps = {}
+for s in doc.get("steps", []):
+    steps.setdefault(s.get("id"), []).append(s.get("status"))
+for sid, status in want.get("steps", {}).items():
+    if steps.get(sid) != [status]:
+        print("%s: step %s: got status %r, want %r" % (label, sid, steps.get(sid), [status]), file=sys.stderr)
+        bad = True
+sys.exit(1 if bad else 0)
+PY
+}
+# ---- 1. multi-participant live check ------------------------------------
+MULTI_PARTICIPANT_REL="examples/multi-participant-privacy"
+
+# step_multi_participant_check: builds the two-participant example and runs
+# both of its scenarios on the live sandbox.
+#   passing scenario: exit 0, every assertion passes, and the report says
+#     meta.backend "sandbox-multi-participant" and meta.tier "T3", which
+#     proves the run really used two participants.
+#   planted failing twin (Carol added as a watcher): exit 1, and the report
+#     holds OBSERVED-PRESENT.
+step_multi_participant_check() {
+  local label="multi-participant-check" pass_rc mutant_rc
+  live_check_setup "$label"
+  live_check_fixture "$label" "$MULTI_PARTICIPANT_REL" 'multi-participant-privacy-*.dar'
+  live_check_test "$label" "$LIVE_WORK/pass" "$LIVE_PROJ" scenarios/two-participant-privacy.scenario.yaml
+  pass_rc="$LIVE_RC"
+  live_check_test "$label" "$LIVE_WORK/mutant" "$LIVE_PROJ" scenarios/two-participant-privacy-mutant.scenario.yaml
+  mutant_rc="$LIVE_RC"
+  local bad=0
+  [[ "$pass_rc" -eq 0 ]] || { log "${label}: passing scenario exited ${pass_rc}, want 0"; bad=1; }
+  live_assert_report "${label} pass" "$LIVE_WORK/pass.json" \
+    '{"other_assertions_pass": true, "meta": {"backend": "sandbox-multi-participant", "tier": "T3"}}' || bad=1
+  [[ "$mutant_rc" -eq 1 ]] || { log "${label}: planted failing twin exited ${mutant_rc}, want 1"; bad=1; }
+  if [[ -f "$LIVE_WORK/mutant.json" ]] && grep -q 'OBSERVED-PRESENT' "$LIVE_WORK/mutant.json"; then
+    log "${label}: planted failing twin report holds OBSERVED-PRESENT (as expected)"
+  else
+    log "${label}: planted failing twin report is missing or lacks OBSERVED-PRESENT"; bad=1
+  fi
+  live_check_dump "$label" "$LIVE_WORK/pass.json" "$LIVE_WORK/mutant.json"
+  live_check_cleanup
+  [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (passing exit ${pass_rc}, twin exit ${mutant_rc}); see the reports above"
+  log "${label} PASS (passing scenario exit 0 on sandbox-multi-participant T3; planted twin exit 1 OBSERVED-PRESENT)"
+}
+
+# ---- 2. cdx init structured-fields live check ---------------------------
+INIT_STRUCTURED_REL="examples/init-structured-fields"
+
+# step_init_structured_check: builds the structured-fields fixture, runs
+# cdx init on its DAR, checks that the generated scenario chose
+# Structured:Order and holds the enum, record, variant and ContractId starter
+# values, then runs cdx test on it twice. Both runs must exit 0 with every
+# assertion passing, and the two normalized reports must be byte-identical.
+step_init_structured_check() {
+  local label="init-structured-check" sc dars dar missing="" rc1 rc2
+  live_check_setup "$label"
+  live_check_fixture "$label" "$INIT_STRUCTURED_REL" 'init-structured-fields-*.dar'
+  dars=("$LIVE_PROJ"/.daml/dist/init-structured-fields-*.dar)
+  dar=".daml/dist/$(basename "${dars[0]}")"
+  if ! (cd "$LIVE_PROJ" && "$LIVE_BIN" init --out generated.scenario.yaml "$dar") >"$LIVE_WORK/init.out" 2>"$LIVE_WORK/init.err"; then
+    cat "$LIVE_WORK/init.out" "$LIVE_WORK/init.err" >&2 || true
+    live_check_cleanup
+    die "${label}: cdx init failed"
+  fi
+  cat "$LIVE_WORK/init.out" "$LIVE_WORK/init.err" >&2 || true
+  sc="$LIVE_PROJ/generated.scenario.yaml"
+  printf -- '----- %s: generated scenario -----\n' "$label" >&2
+  cat "$sc" >&2 || true
+  grep -qF 'side: "Buy"' "$sc" || missing="${missing} enum starter value;"
+  grep -qE '^[[:space:]]+terms:$' "$sc" || missing="${missing} record starter value;"
+  grep -qF 'tag: "Circle"' "$sc" || missing="${missing} variant starter value;"
+  grep -qF '"$create-invoice.created[Structured:Invoice]"' "$sc" || missing="${missing} ContractId selector;"
+  grep -qE '^[[:space:]]+- id: create-invoice$' "$sc" || missing="${missing} earlier create-invoice step;"
+  grep -qF 'template: "#init-structured-fields:Structured:Order"' "$sc" || missing="${missing} chosen template Structured:Order;"
+  if [[ -n "$missing" ]]; then
+    live_check_cleanup
+    die "${label}: generated scenario is missing:${missing}"
+  fi
+  live_check_test "$label" "$LIVE_WORK/r1" "$LIVE_PROJ" generated.scenario.yaml
+  rc1="$LIVE_RC"
+  live_check_test "$label" "$LIVE_WORK/r2" "$LIVE_PROJ" generated.scenario.yaml
+  rc2="$LIVE_RC"
+  local bad=0
+  [[ "$rc1" -eq 0 ]] || { log "${label}: cdx test run 1 exited ${rc1}, want 0"; bad=1; }
+  [[ "$rc2" -eq 0 ]] || { log "${label}: cdx test run 2 exited ${rc2}, want 0"; bad=1; }
+  live_assert_report "${label} run 1" "$LIVE_WORK/r1.json" '{"other_assertions_pass": true}' || bad=1
+  if cmp -s "$LIVE_WORK/r1.json" "$LIVE_WORK/r2.json"; then
+    log "${label}: the two normalized reports are byte-identical"
+  else
+    cmp "$LIVE_WORK/r1.json" "$LIVE_WORK/r2.json" >&2 || true
+    log "${label}: normalized reports differ or are missing"; bad=1
+  fi
+  live_check_dump "$label" "$LIVE_WORK/r1.json"
+  live_check_cleanup
+  [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (run 1 exit ${rc1}, run 2 exit ${rc2}); see above"
+  log "${label} PASS (generated scenario ran twice, exit 0, identical normalized reports)"
+}
+
+# ---- 3. direct interface exercise live check ----------------------------
+INTERFACE_EXERCISE_REL="examples/interface-exercise"
+
+# step_interface_exercise_check: builds the interface fixture and runs
+# direct.scenario.yaml, which exercises the interface choice Retire with
+# interface: "#interface-exercise:Iface:Token". The scenario has no
+# assertions, so a committed step exits 0; the report must show the
+# retire-direct step with status ok. The same choice named on the
+# implementing template (template-path.scenario.yaml) is run and its exit
+# code and report are logged for comparison only, as the proposal says.
+step_interface_exercise_check() {
+  local label="interface-exercise-check" direct_rc template_rc bad=0
+  live_check_setup "$label"
+  live_check_fixture "$label" "$INTERFACE_EXERCISE_REL" 'interface-exercise-*.dar'
+  live_check_test "$label" "$LIVE_WORK/direct" "$LIVE_PROJ" direct.scenario.yaml
+  direct_rc="$LIVE_RC"
+  live_check_test "$label" "$LIVE_WORK/template" "$LIVE_PROJ" template-path.scenario.yaml
+  template_rc="$LIVE_RC"
+  log "${label}: direct exit ${direct_rc}, template-path exit ${template_rc} (template path is for comparison only)"
+  [[ "$direct_rc" -eq 0 ]] || { log "${label}: direct interface exercise exited ${direct_rc}, want 0"; bad=1; }
+  live_assert_report "${label} direct" "$LIVE_WORK/direct.json" \
+    '{"other_assertions_pass": true, "steps": {"create-coin": "ok", "retire-direct": "ok"}}' || bad=1
+  live_check_dump "$label" "$LIVE_WORK/direct.json" "$LIVE_WORK/template.json"
+  live_check_cleanup
+  [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (direct exit ${direct_rc}, template-path exit ${template_rc}); see the output and reports above"
+  log "${label} PASS (direct interface exercise exit 0, retire-direct ok)"
+}
+
+# ---- 4. rollback (C-08) live check ---------------------------------------
+ROLLBACK_REL="examples/rollback-committed"
+
+# step_rollback_check: builds the rollback fixture and runs
+# rollback.scenario.yaml. Bob is the watcher of the rolled-back Attempt only.
+# Before rolled-back nodes were skipped, visible Bob was inconclusive
+# UNVERIFIED-SEMANTICS:C-08 (exit 6). Now the verdict is decided on committed
+# nodes: if Bob read no Attempt, visible Bob fails OBSERVED-ABSENT (exit 1).
+# Expected:
+#   exit 1; no UNVERIFIED-SEMANTICS:C-08 in the report;
+#   try-then-commit.expect.visible[Bob][Rollback:Attempt] = fail OBSERVED-ABSENT;
+#   Alice's visible and Carol's not_visible pass.
+# If Bob did read an Attempt event, visible passes and the exit is 0; the
+# check then fails on purpose so the result is reviewed, not loosened.
+step_rollback_check() {
+  local label="rollback-check" rc bad=0 report
+  live_check_setup "$label"
+  live_check_fixture "$label" "$ROLLBACK_REL" 'rollback-committed-*.dar'
+  live_check_test "$label" "$LIVE_WORK/rollback" "$LIVE_PROJ" rollback.scenario.yaml
+  rc="$LIVE_RC"
+  report="$LIVE_WORK/rollback.json"
+  [[ "$rc" -eq 1 ]] || { log "${label}: cdx test exited ${rc}, want 1"; bad=1; }
+  if [[ -f "$report" ]] && grep -q 'UNVERIFIED-SEMANTICS:C-08' "$report"; then
+    log "${label}: report still holds UNVERIFIED-SEMANTICS:C-08"; bad=1
+  fi
+  live_assert_report "${label}" "$report" '{"assertions": {
+    "try-then-commit.expect.visible[Bob][Rollback:Attempt]": ["fail", "OBSERVED-ABSENT"],
+    "try-then-commit.expect.visible[Alice][Rollback:Attempt]": ["pass", ""],
+    "try-then-commit.expect.not_visible[Carol][Rollback:Attempt]": ["pass", ""]},
+    "steps": {"try-then-commit": "ok"}}' || bad=1
+  live_check_dump "$label" "$report"
+  live_check_cleanup
+  [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (exit ${rc}); see the output and report above"
+  log "${label} PASS (exit 1, visible Bob Rollback:Attempt fail OBSERVED-ABSENT, no C-08)"
+}
+
+# ---- 5. contract-key (C-07) live check -----------------------------------
+CONTRACT_KEYS_REL="examples/contract-key-flags"
+
+# step_contract_keys_check: builds the contract-key fixture and runs
+# keys.scenario.yaml. Expected exit 6, with each assertion checked by id:
+#   fetch-by-id (plain fetch by contract id, the control): Carol's
+#     not_visible passes;
+#   fetch-by-key and exercise-by-key: Carol's not_visible is inconclusive
+#     UNVERIFIED-SEMANTICS:C-07;
+#   Alice's visible Keys:Gate passes in all three steps;
+#   every other assertion passes.
+step_contract_keys_check() {
+  local label="contract-keys-check" rc bad=0 report
+  live_check_setup "$label"
+  live_check_fixture "$label" "$CONTRACT_KEYS_REL" 'contract-key-flags-*.dar'
+  live_check_test "$label" "$LIVE_WORK/contract-keys" "$LIVE_PROJ" keys.scenario.yaml
+  rc="$LIVE_RC"
+  report="$LIVE_WORK/contract-keys.json"
+  [[ "$rc" -eq 6 ]] || { log "${label}: cdx test exited ${rc}, want 6"; bad=1; }
+  live_assert_report "${label}" "$report" '{"assertions": {
+    "fetch-by-id.expect.visible[Alice][Keys:Gate]": ["pass", ""],
+    "fetch-by-key.expect.visible[Alice][Keys:Gate]": ["pass", ""],
+    "exercise-by-key.expect.visible[Alice][Keys:Gate]": ["pass", ""],
+    "fetch-by-id.expect.not_visible[Carol][Keys:Asset]": ["pass", ""],
+    "fetch-by-key.expect.not_visible[Carol][Keys:Asset]": ["inconclusive", "UNVERIFIED-SEMANTICS:C-07"],
+    "exercise-by-key.expect.not_visible[Carol][Keys:Asset]": ["inconclusive", "UNVERIFIED-SEMANTICS:C-07"]},
+    "other_assertions_pass": true}' || bad=1
+  live_check_dump "$label" "$report"
+  live_check_cleanup
+  [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (exit ${rc}); see the output and report above"
+  log "${label} PASS (exit 6; by-key not_visible inconclusive C-07; control passes)"
+}
+
+# ---- direct interface exercise live check ------------------------------
+INTERFACE_EXERCISE_REL="examples/interface-exercise"
+
+step_interface_exercise_check() {
+  local bin dpm work rc direct=0 template=0 dars
+  scaffold_assert_env
+  assert_dpm_cli
+  dpm="$(dpm_bin)"
+  [[ -x "$dpm" ]] || die "interface-exercise-check: the pinned dpm is not executable at ${dpm}"
+  export CDX_DPM="$dpm"
+  bin="$(e2_cdx_bin)"
+  if [[ -z "${CDX_BIN:-}" ]]; then
+    go build -o "$bin" ./cmd/cdx || die "interface-exercise-check: go build ./cmd/cdx failed"
+  fi
+  work="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/cdx-interface-exercise-XXXXXX")"
+  cp -R "$ROOT/$INTERFACE_EXERCISE_REL" "$work/proj" || die "interface-exercise-check: fixture missing"
+  (cd "$work/proj" && "$dpm" build) || die "interface-exercise-check: dpm build failed"
+  # Collect the glob into an array so a match containing spaces stays one
+  # word, and fail unless exactly one built DAR matched.
+  dars=("$work"/proj/.daml/dist/interface-exercise-*.dar)
+  if [[ ${#dars[@]} -ne 1 || ! -f "${dars[0]}" ]]; then
+    die "interface-exercise-check: expected exactly one built DAR, found ${#dars[@]}"
+  fi
+  # Direct path: the interface choice Retire exercised on the interface.
+  # Neither scenario has assertions, so a committed step exits 0.
+  (cd "$work/proj" && reap_run "interface-exercise direct" "$bin" test --report "$work/direct.json" direct.scenario.yaml) || direct=$?
+  # Template path: the same interface choice named on the implementing
+  # template, recorded for comparison only (not asserted).
+  (cd "$work/proj" && reap_run "interface-exercise template path" "$bin" test --report "$work/template.json" template-path.scenario.yaml) || template=$?
+  log "interface-exercise-check: direct exit ${direct}, template-path exit ${template}"
+  [[ "$direct" -eq 0 ]] || die "interface-exercise-check: direct interface exercise exited ${direct}, want 0"
+  grep -q '"retire-direct"' "$work/direct.json" || die "interface-exercise-check: direct report lacks the retire-direct step"
+  rm -rf "$work"
+  log "interface-exercise-check PASS"
+}
+
 # scaffold_job_has FILE JOB STEP: true when the job JOB of the workflow FILE has a line that is
 # "./ci.sh STEP" (a one-line run: or the last line of a multi-line run: block).
 # Used only by scaffold-selftest, to prove the workflow wiring (and its absence in a copy).
@@ -6293,6 +6656,12 @@ for s in "$@"; do
     kill-guard-selftest) step_kill_guard_selftest ;;
     kill-guard-probe) kill_guard_probe ;;
     scaffold-check) step_scaffold_check ;;
+    multi-participant-check) step_multi_participant_check ;;
+    init-structured-check) step_init_structured_check ;;
+    interface-exercise-check) step_interface_exercise_check ;;
+    rollback-check) step_rollback_check ;;
+    contract-keys-check) step_contract_keys_check ;;
+    interface-exercise-check) step_interface_exercise_check ;;
     scaffold-selftest) step_scaffold_selftest ;;
     prepare-spike) step_prepare_spike ;;
     prepare-spike-selftest) step_prepare_spike_selftest ;;
