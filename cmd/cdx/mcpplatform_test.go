@@ -6,7 +6,7 @@ package main
 // Platform support of "cdx mcp" in the process-level tests.
 //
 // "cdx mcp" installs a seccomp filter only where internal/confine decides to
-// install one (linux/amd64). On Linux on any other architecture,
+// install one (linux/amd64 and linux/arm64). On Linux on any other architecture,
 // confine.Decide returns confine.PlanRefuse, and the command refuses to start
 // with "cdx mcp: unsupported platform" (line V8) and exit 2. Tests that start
 // the real binary and expect an MCP session cannot pass there. They call
@@ -52,12 +52,12 @@ func skipUnlessMcpSessionSupported(t *testing.T) {
 // workspace on a platform where confine.Decide returns PlanRefuse, and
 // requires exit 2, exactly "cdx mcp: unsupported platform" on standard error,
 // and nothing on standard output. On platforms where "cdx mcp" can start
-// (linux/amd64, and systems without kernel confinement) it does nothing
+// (linux/amd64, linux/arm64, and systems without kernel confinement) it does nothing
 // beyond checking the predicate, because the session tests cover them.
 func TestMcpUnsupportedPlatformRefuses(t *testing.T) {
 	if !mcpSessionUnsupported() {
-		if runtime.GOOS == "linux" && runtime.GOARCH != "amd64" {
-			t.Fatalf("confine.Decide(%s, %s) does not refuse, but linux on a non-amd64 architecture must refuse", runtime.GOOS, runtime.GOARCH)
+		if runtime.GOOS == "linux" && runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64" {
+			t.Fatalf("confine.Decide(%s, %s) does not refuse, but linux on an architecture other than amd64 or arm64 must refuse", runtime.GOOS, runtime.GOARCH)
 		}
 		return
 	}

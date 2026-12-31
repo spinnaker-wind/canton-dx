@@ -4,7 +4,7 @@
 package main
 
 // Process-level tests of "cdx mcp --policy FILE" (M4 slice S6). They run the
-// real cdx binary, so on linux/amd64 the server is confined by the kernel
+// real cdx binary, so on linux/amd64 and linux/arm64 the server is confined by the kernel
 // filter of slice S10, and the policy file is read before that filter is
 // installed. Each test checks what the client sees: the exit code, the one
 // stderr line, an empty standard output on refusal, and the tools and limits

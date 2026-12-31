@@ -106,7 +106,7 @@ var confinementScope = []string{
 	// (linux/amd64)" and states the last two claims in the platform
 	// table (the "In short" summary paragraph was cut as a repetition),
 	// so the phrases below match that wording. They still pin the same
-	// three claims: the filter is installed on Linux x86-64 only, a
+	// three claims: the filter is installed on Linux x86-64 and Linux ARM64, a
 	// kernel that cannot install seccomp cannot run cdx mcp, and macOS
 	// and Windows continue without kernel confinement by design.
 	"Linux x86-64",

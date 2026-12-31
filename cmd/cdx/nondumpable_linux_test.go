@@ -155,7 +155,7 @@ func requireInheritedSocketRefused(t *testing.T) {
 
 // procStatusFields reads the named fields of a /proc status file (nil when
 // it cannot be read). It is the linux-wide twin of statusFields, which is
-// built for linux/amd64 only.
+// built for linux/amd64 and linux/arm64.
 func procStatusFields(t *testing.T, path string) map[string]string {
 	t.Helper()
 	b, err := os.ReadFile(path)

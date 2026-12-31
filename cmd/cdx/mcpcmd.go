@@ -240,7 +240,7 @@ func runMcpCmd(args []string, stdout, stderr io.Writer) int {
 	// before, and before the server reads its first byte of standard input.
 	switch confine.Apply() {
 	case confine.Confined:
-		// linux/amd64: the filter is installed on every thread and verified.
+		// linux/amd64 and linux/arm64: the filter is installed on every thread and verified.
 	case confine.Unavailable:
 		// darwin, windows: no kernel confinement there, by design; say so and
 		// continue.

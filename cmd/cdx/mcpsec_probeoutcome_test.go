@@ -12,7 +12,7 @@ import (
 // secProbeOutcome decides what an environment that cannot run a namespace
 // or read-only-barrier check does to that check (independent security review S7 LOW-1, fixed
 // in M4-S11). It is the same rule as probeOutcome in
-// internal/confine/kernel_linux_amd64_test.go (independent security review S10 follow-up
+// internal/confine/kernel_linux_seccomp_test.go (independent security review S10 follow-up
 // INFO), copied here because test helpers of another package cannot be
 // imported.
 //
@@ -21,7 +21,7 @@ import (
 //
 //   - On CI (ci == "true") a skip would hide that the check did not run,
 //     so the check FAILS, with the reason in the message. The S11 scoring
-//     needs 0 skipped for X7 on linux/amd64, and a CI run must not pass
+//     needs 0 skipped for X7 on linux/amd64 and linux/arm64, and a CI run must not pass
 //     while the bind-mount, netns or barrier checks were silently absent.
 //   - Elsewhere the check skips with the explicit "SKIPPED: " message
 //     (never a silent pass). ci.sh mcp-check reads that prefix and counts

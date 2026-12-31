@@ -6,7 +6,7 @@ package main
 // Process harness of the M4 slice S7 security suite (plan section 4.0, row
 // S7). Every test of the suite starts the REAL "cdx" binary (built once by
 // procBinary, see mcpprocess_test.go) as a child process, the way an MCP
-// client starts it, so on linux/amd64 the child runs behind the kernel
+// client starts it, so on linux/amd64 and linux/arm64 the child runs behind the kernel
 // filter of slice S10. Unlike procRun, this harness
 //
 //   - keeps the RAW bytes of standard output and standard error, so a test
