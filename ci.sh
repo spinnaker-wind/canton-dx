@@ -3221,6 +3221,199 @@ EOF
 }
 # END scaffold-check
 
+
+# ---- live sandbox checks for post-v0.3.0 features -----------------------
+# Live checks, each run by its own step in the sdk job of ci.yml and in
+# the arm64 live job of arm64.yml, after the existing live steps:
+#   init-structured-check      cdx init with record, enum, variant, ContractId fields
+# Each check copies its fixture under examples/ into a fresh temporary
+# directory, builds it with the pinned dpm, runs cdx test, and asserts the
+# expected exit code and verdict text. Any other result fails the step.
+# live_check_setup LABEL: shared setup. Forces DPM_AUTO_INSTALL=false and the
+# Java hardening flag (scaffold_assert_env), requires the pinned dpm, exports
+# CDX_DPM so cdx test finds it, and builds cdx unless CDX_BIN names a binary.
+# Sets LIVE_DPM and LIVE_BIN.
+live_check_setup() {
+  local label="$1"
+  scaffold_assert_env
+  assert_dpm_cli
+  LIVE_DPM="$(dpm_bin)"
+  [[ -x "$LIVE_DPM" ]] || die "${label}: the pinned dpm is not executable at ${LIVE_DPM}; run dpm-cli first (a failure, not a skip)"
+  export CDX_DPM="$LIVE_DPM"
+  LIVE_BIN="$(e2_cdx_bin)"
+  if [[ -z "${CDX_BIN:-}" ]]; then
+    command -v go >/dev/null || die "${label}: go is not on PATH, cannot build cdx"
+    mkdir -p "$TOOLS_DIR/bin"
+    go build -o "$LIVE_BIN" ./cmd/cdx || die "${label}: go build ./cmd/cdx failed"
+  fi
+  [[ -x "$LIVE_BIN" ]] || die "${label}: cdx binary is not executable (${LIVE_BIN})"
+}
+
+# live_check_fixture LABEL REL DARGLOB: copies ROOT/REL to LIVE_WORK/proj,
+# builds it with the pinned dpm, and requires that the glob
+# LIVE_WORK/proj/.daml/dist/DARGLOB matches exactly one regular file. The glob
+# is collected into an array, so a match containing spaces stays one word and
+# an unmatched glob (left literal) fails the regular-file test. Sets
+# LIVE_WORK and LIVE_PROJ.
+live_check_fixture() {
+  local label="$1" rel="$2" glob="$3" dars
+  [[ -d "$ROOT/$rel" ]] || die "${label}: fixture ${rel} is missing"
+  LIVE_WORK="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/cdx-${label}-XXXXXX")" || die "${label}: mktemp -d failed"
+  cp -R "$ROOT/$rel" "$LIVE_WORK/proj" || die "${label}: could not copy fixture ${rel}"
+  LIVE_PROJ="$LIVE_WORK/proj"
+  log "${label}: dpm build ${rel}"
+  (cd "$LIVE_PROJ" && "$LIVE_DPM" build) || die "${label}: dpm build failed in ${rel}"
+  dars=("$LIVE_PROJ"/.daml/dist/$glob)
+  if [[ ${#dars[@]} -ne 1 || ! -f "${dars[0]}" ]]; then
+    die "${label}: expected exactly one built DAR matching ${glob}, found ${#dars[@]}"
+  fi
+  log "${label}: built DAR $(basename "${dars[0]}")"
+}
+
+# live_check_test LABEL OUTBASE DIR SCENARIO: runs cdx test --report
+# OUTBASE.json on SCENARIO inside DIR through reap_run (which also fails on a
+# defunct child), captures stdout and stderr in OUTBASE.out and OUTBASE.err,
+# prints both to the job log, and sets LIVE_RC to cdx's own exit status.
+live_check_test() {
+  local label="$1" out="$2" dir="$3" scen="$4"
+  LIVE_RC=0
+  (cd "$dir" && reap_run "${label} ${scen}" "$LIVE_BIN" test --report "${out}.json" "$scen") >"${out}.out" 2>"${out}.err" || LIVE_RC=$?
+  log "${label}: cdx test ${scen} exited ${LIVE_RC}"
+  printf -- '----- %s: stdout of cdx test %s -----\n' "$label" "$scen" >&2
+  cat "${out}.out" >&2 || true
+  printf -- '----- %s: stderr of cdx test %s -----\n' "$label" "$scen" >&2
+  cat "${out}.err" >&2 || true
+}
+
+# live_check_dump LABEL FILE...: prints each existing file (a report) to the
+# job log, so a failed assertion can be reviewed from the log.
+live_check_dump() {
+  local label="$1" f
+  shift
+  for f in "$@"; do
+    [[ -f "$f" ]] || continue
+    printf -- '----- %s: %s -----\n' "$label" "$(basename "$f")" >&2
+    cat "$f" >&2 || true
+    printf '\n' >&2
+  done
+}
+
+# live_check_cleanup: removes the temporary directory of the current check.
+live_check_cleanup() {
+  if [[ -n "${LIVE_WORK:-}" && -d "$LIVE_WORK" ]]; then rm -rf -- "$LIVE_WORK"; fi
+  LIVE_WORK=""
+  return 0
+}
+
+# live_assert_report LABEL REPORT WANT_JSON: checks a normalized report
+# against WANT_JSON, an object with optional keys:
+#   "assertions": {ID: [OUTCOME, REASON]}  each ID must appear exactly once
+#                 with that outcome and reason ("" when absent)
+#   "other_assertions_pass": true         every other assertion must pass
+#   "meta": {KEY: VALUE}                  report meta fields must match
+#   "steps": {ID: STATUS}                 each step must appear with STATUS
+# Prints every mismatch and returns 1 if any was found.
+live_assert_report() {
+  python3 -I -B - "$@" <<'PY'
+import json, sys
+
+label, path, want_text = sys.argv[1], sys.argv[2], sys.argv[3]
+want = json.loads(want_text)
+try:
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+except Exception as e:  # unreadable or invalid JSON is a failure
+    print("%s: cannot read report %s: %s" % (label, path, e), file=sys.stderr)
+    sys.exit(1)
+
+bad = False
+got = {}
+for a in doc.get("assertions", []):
+    got.setdefault(a.get("id"), []).append([a.get("outcome"), a.get("reason", "")])
+expected = want.get("assertions", {})
+for aid, exp in expected.items():
+    if got.get(aid) != [list(exp)]:
+        print("%s: assertion %s: got %r, want %r" % (label, aid, got.get(aid), [list(exp)]), file=sys.stderr)
+        bad = True
+    else:
+        print("%s: assertion %s: %s %s (as expected)" % (label, aid, exp[0], exp[1]), file=sys.stderr)
+if want.get("other_assertions_pass"):
+    for aid, values in got.items():
+        if aid in expected:
+            continue
+        for outcome, reason in values:
+            if outcome != "pass":
+                print("%s: unexpected %s: %s %s" % (label, aid, outcome, reason), file=sys.stderr)
+                bad = True
+for key, value in want.get("meta", {}).items():
+    actual = doc.get("meta", {}).get(key)
+    if actual != value:
+        print("%s: meta.%s: got %r, want %r" % (label, key, actual, value), file=sys.stderr)
+        bad = True
+steps = {}
+for s in doc.get("steps", []):
+    steps.setdefault(s.get("id"), []).append(s.get("status"))
+for sid, status in want.get("steps", {}).items():
+    if steps.get(sid) != [status]:
+        print("%s: step %s: got status %r, want %r" % (label, sid, steps.get(sid), [status]), file=sys.stderr)
+        bad = True
+sys.exit(1 if bad else 0)
+PY
+}
+
+# ---- 2. cdx init structured-fields live check ---------------------------
+INIT_STRUCTURED_REL="examples/init-structured-fields"
+
+# step_init_structured_check: builds the structured-fields fixture, runs
+# cdx init on its DAR, checks that the generated scenario chose
+# Structured:Order and holds the enum, record, variant and ContractId starter
+# values, then runs cdx test on it twice. Both runs must exit 0 with every
+# assertion passing, and the two normalized reports must be byte-identical.
+step_init_structured_check() {
+  local label="init-structured-check" sc dars dar missing="" rc1 rc2
+  live_check_setup "$label"
+  live_check_fixture "$label" "$INIT_STRUCTURED_REL" 'init-structured-fields-*.dar'
+  dars=("$LIVE_PROJ"/.daml/dist/init-structured-fields-*.dar)
+  dar=".daml/dist/$(basename "${dars[0]}")"
+  if ! (cd "$LIVE_PROJ" && "$LIVE_BIN" init --out generated.scenario.yaml "$dar") >"$LIVE_WORK/init.out" 2>"$LIVE_WORK/init.err"; then
+    cat "$LIVE_WORK/init.out" "$LIVE_WORK/init.err" >&2 || true
+    live_check_cleanup
+    die "${label}: cdx init failed"
+  fi
+  cat "$LIVE_WORK/init.out" "$LIVE_WORK/init.err" >&2 || true
+  sc="$LIVE_PROJ/generated.scenario.yaml"
+  printf -- '----- %s: generated scenario -----\n' "$label" >&2
+  cat "$sc" >&2 || true
+  grep -qF 'side: "Buy"' "$sc" || missing="${missing} enum starter value;"
+  grep -qE '^[[:space:]]+terms:$' "$sc" || missing="${missing} record starter value;"
+  grep -qF 'tag: "Circle"' "$sc" || missing="${missing} variant starter value;"
+  grep -qF '"$create-invoice.created[Structured:Invoice]"' "$sc" || missing="${missing} ContractId selector;"
+  grep -qE '^[[:space:]]+- id: create-invoice$' "$sc" || missing="${missing} earlier create-invoice step;"
+  grep -qF 'template: "#init-structured-fields:Structured:Order"' "$sc" || missing="${missing} chosen template Structured:Order;"
+  if [[ -n "$missing" ]]; then
+    live_check_cleanup
+    die "${label}: generated scenario is missing:${missing}"
+  fi
+  live_check_test "$label" "$LIVE_WORK/r1" "$LIVE_PROJ" generated.scenario.yaml
+  rc1="$LIVE_RC"
+  live_check_test "$label" "$LIVE_WORK/r2" "$LIVE_PROJ" generated.scenario.yaml
+  rc2="$LIVE_RC"
+  local bad=0
+  [[ "$rc1" -eq 0 ]] || { log "${label}: cdx test run 1 exited ${rc1}, want 0"; bad=1; }
+  [[ "$rc2" -eq 0 ]] || { log "${label}: cdx test run 2 exited ${rc2}, want 0"; bad=1; }
+  live_assert_report "${label} run 1" "$LIVE_WORK/r1.json" '{"other_assertions_pass": true}' || bad=1
+  if cmp -s "$LIVE_WORK/r1.json" "$LIVE_WORK/r2.json"; then
+    log "${label}: the two normalized reports are byte-identical"
+  else
+    cmp "$LIVE_WORK/r1.json" "$LIVE_WORK/r2.json" >&2 || true
+    log "${label}: normalized reports differ or are missing"; bad=1
+  fi
+  live_check_dump "$label" "$LIVE_WORK/r1.json"
+  live_check_cleanup
+  [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (run 1 exit ${rc1}, run 2 exit ${rc2}); see above"
+  log "${label} PASS (generated scenario ran twice, exit 0, identical normalized reports)"
+}
+
 # BEGIN prepare-spike (M3 S0-ci, plan question Q-M3-1)
 # One auth-off dpm sandbox on its own explicit port block, then
 # tooling/spike/prepare_spike.py against its JSON Ledger API only
@@ -6293,6 +6486,7 @@ for s in "$@"; do
     kill-guard-selftest) step_kill_guard_selftest ;;
     kill-guard-probe) kill_guard_probe ;;
     scaffold-check) step_scaffold_check ;;
+    init-structured-check) step_init_structured_check ;;
     scaffold-selftest) step_scaffold_selftest ;;
     prepare-spike) step_prepare_spike ;;
     prepare-spike-selftest) step_prepare_spike_selftest ;;
