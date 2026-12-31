@@ -19,7 +19,7 @@ This roadmap is organized by theme (`Now`, `Next`, and `Later`) rather than by f
 ## Later (`v0.4+`: production Canton topologies)
 
 - **Multi-participant and multi-domain privacy scenarios:** Extend `cdx` beyond single-sandbox topologies to test cross-participant visibility, multi-domain workflows, and realistic production privacy boundaries.
-- **Broader Daml semantic verification:** Expand the conformance corpus and the evaluator beyond the cases verified today to cover interfaces (C-06), contract-key lookups (C-07), and rollbacks (C-08).
+- **Broader Daml semantic verification:** Expand the conformance corpus and the evaluator beyond the cases verified today to cover interfaces (C-06), contract-key lookups (C-07), and rollbacks (C-08). After `v0.3.0`, an `exercise` step can name an interface directly with the optional `interface` key, so a scenario can exercise an interface choice without a wrapper template choice; visibility verdicts for interface exercises remain inconclusive (`UNVERIFIED-SEMANTICS:C-06`).
 
 ## ARM architecture support
 
