@@ -1,0 +1,72 @@
+# Copyright 2026 The canton-dx Authors
+# SPDX-License-Identifier: Apache-2.0
+
+name: "canton-dx Privacy Check"
+description: "Run cdx test in the published GHCR container image (host-user mode) and emit JSON, JUnit, SARIF 2.1.0, and GitHub PR annotations."
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  scenario:
+    description: "Workspace-relative path to the .scenario.yaml file to run."
+    required: true
+  image:
+    description: "GHCR image reference (defaults to ghcr.io/spinnaker-wind/canton-dx:v0.3.0; never :latest)."
+    required: false
+    default: "ghcr.io/spinnaker-wind/canton-dx:v0.3.0"
+  digest:
+    description: "Optional sha256:<64-hex> digest override appended to the image reference."
+    required: false
+    default: ""
+  working-directory:
+    description: "Directory mounted as /work inside the container (default: repository root)."
+    required: false
+    default: "."
+  sdk-dir:
+    description: "Optional host directory (mode 0700, runner-owned) for the verified Daml SDK (default: $RUNNER_TEMP/canton-dx-dpm)."
+    required: false
+    default: ""
+  report:
+    description: "Optional path (relative to working-directory) for --report normalized JSON output."
+    required: false
+    default: ""
+  junit:
+    description: "Optional path (relative to working-directory) for --junit XML output."
+    required: false
+    default: ""
+  sarif:
+    description: "Optional path (relative to working-directory) for --sarif SARIF 2.1.0 JSON output."
+    required: false
+    default: ""
+  golden:
+    description: "Optional path (relative to working-directory) for --golden byte-for-byte comparison."
+    required: false
+    default: ""
+  github-annotations:
+    description: "Emit escaped GitHub Actions ::error / ::warning annotations on stderr (true or false)."
+    required: false
+    default: "true"
+
+outputs:
+  exit-code:
+    description: "Exit code returned by cdx test (0 ok, 1 assertion failed, 6 inconclusive)."
+    value: ${{ steps.cdx.outputs.exit-code }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: cdx
+      shell: bash
+      env:
+        CDX_IMAGE: ${{ inputs.image }}
+        CDX_DIGEST: ${{ inputs.digest }}
+        CDX_SCENARIO: ${{ inputs.scenario }}
+        CDX_WORKDIR: ${{ inputs.working-directory }}
+        CDX_SDK_DIR: ${{ inputs.sdk-dir }}
+        CDX_REPORT: ${{ inputs.report }}
+        CDX_JUNIT: ${{ inputs.junit }}
+        CDX_SARIF: ${{ inputs.sarif }}
+        CDX_GOLDEN: ${{ inputs.golden }}
+        CDX_GH_ANNOTATIONS: ${{ inputs.github-annotations }}
+      run: bash "${GITHUB_ACTION_PATH}/actions/cdx/run.sh"

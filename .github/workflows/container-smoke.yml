@@ -1,0 +1,339 @@
+# Copyright 2026 The canton-dx Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Test-only container workflow. Builds the candidate image with the release
+# tooling, exports it as a short-lived artifact, and tests that exact archive
+# on a fresh GitHub-hosted runner. Read-only permissions, no secrets, no
+# registry login and no publishing.
+name: container-smoke
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-smoke-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: build candidate image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      VERSION: "0.3.0"
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOTELEMETRY: "off"
+    outputs:
+      commit: ${{ steps.record.outputs.commit }}
+      tar_sha256: ${{ steps.record.outputs.tar_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Install Go from go.dev (pinned tarball, sha256-checked)
+        run: ./ci.sh go-install
+
+      - name: Assert pinned Go toolchain (GOTOOLCHAIN=local, go1.27.5)
+        run: ./ci.sh go-assert
+
+      - name: Populate the module cache (go.sum-verified)
+        run: go mod download
+
+      # Installs the pinned, sha256-checked cyclonedx-gomod, then one default dry-run.
+      - name: Install pinned cyclonedx-gomod
+        run: ./ci.sh release-dry-run
+
+      # Writes the archives, SBOMs and SHA256SUMS to $RUNNER_TEMP/cdx-release-build.
+      - name: Build and verify the release archives
+        env:
+          VERSION: ${{ env.VERSION }}
+        run: |
+          set -euo pipefail
+          export CDX_CYCLONEDX_GOMOD="$RUNNER_TEMP/cdx-tools/cyclonedx-gomod"
+          rm -rf -- "$RUNNER_TEMP/cdx-release-build"
+          mkdir -p -- "$RUNNER_TEMP/cdx-release-build"
+          bash tooling/release-dry-run.sh --version "$VERSION" --out-dir "$RUNNER_TEMP/cdx-release-build"
+          bash tooling/release-dry-run.sh --verify-dir "$RUNNER_TEMP/cdx-release-build" --version "$VERSION"
+          (cd "$RUNNER_TEMP/cdx-release-build" && sha256sum -c SHA256SUMS)
+
+      # Places cdx_<version>_linux_amd64.tar.gz and SHA256SUMS in release/ for the
+      # Dockerfile COPY release/ step, and re-checks the checksums there.
+      - name: Stage release files for the image build
+        env:
+          VERSION: ${{ env.VERSION }}
+        run: |
+          set -euo pipefail
+          rm -rf -- release
+          mkdir -p -- release
+          for f in "cdx_${VERSION}_linux_amd64.tar.gz" SHA256SUMS; do
+            [[ -f "$RUNNER_TEMP/cdx-release-build/$f" && ! -L "$RUNNER_TEMP/cdx-release-build/$f" ]] || { echo "::error::missing $f"; exit 1; }
+            cp -- "$RUNNER_TEMP/cdx-release-build/$f" "release/$f"
+          done
+          (cd release && sha256sum -c --ignore-missing SHA256SUMS)
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the candidate image (export to a file; never push)
+        run: |
+          set -euo pipefail
+          bash tooling/container-build.sh \
+            --version "$VERSION" \
+            --revision "$(git rev-parse HEAD)" \
+            --created "$(git show -s --format=%cI HEAD)" \
+            --output "type=docker,dest=$RUNNER_TEMP/canton-dx-image.tar"
+
+      - name: Verify the image contents
+        run: bash tooling/container-build.sh --verify "$RUNNER_TEMP/canton-dx-image.tar"
+
+      - name: Record source commit and image archive checksum
+        id: record
+        run: |
+          set -euo pipefail
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "tar_sha256=$(sha256sum "$RUNNER_TEMP/canton-dx-image.tar" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: canton-dx-candidate-image
+          path: ${{ runner.temp }}/canton-dx-image.tar
+          if-no-files-found: error
+          include-hidden-files: false
+          overwrite: false
+          retention-days: 3
+
+  # A future image vulnerability scan can be added here as a separate job that
+  # needs the build job and downloads the same canton-dx-candidate-image artifact.
+
+  test:
+    name: container smoke and GitHub Action (ubuntu-24.04)
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      VERSION: "0.3.0"
+      IMAGE: canton-dx:0.3.0
+      SOURCE_COMMIT: ${{ needs.build.outputs.commit }}
+      EXPECTED_TAR_SHA256: ${{ needs.build.outputs.tar_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: canton-dx-candidate-image
+          path: ${{ runner.temp }}/candidate-image
+
+      - name: Load and identify the candidate image
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
+          echo "$EXPECTED_TAR_SHA256  $RUNNER_TEMP/candidate-image/canton-dx-image.tar" | sha256sum -c -
+          docker load -i "$RUNNER_TEMP/candidate-image/canton-dx-image.tar"
+          test "$(docker image inspect "$IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$SOURCE_COMMIT"
+          echo "IMAGE_ID=$(docker image inspect "$IMAGE" --format '{{.Id}}')" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/container-evidence"
+          python3 -I -B tooling/container-smoke-check.py snapshot "$GITHUB_WORKSPACE" "$RUNNER_TEMP/container-evidence/checkout-before.json"
+
+      - name: Smoke test as the image default non-root user (10001)
+        run: |
+          set -euo pipefail
+          test "$(docker image inspect "$IMAGE" --format '{{.Config.User}}')" = "10001:10001"
+          test "$(docker run --rm --network none --entrypoint id "$IMAGE" -u)" = "10001"
+          test "$(docker run --rm --network none --entrypoint id "$IMAGE" -g)" = "10001"
+
+          # New Docker volumes inherit the ownership of the image directories
+          # they mount over; /var/lib/cdx/.dpm and /work are owned by 10001.
+          docker volume create cdx-smoke-default-sdk
+          docker volume create cdx-smoke-default-work
+          docker run --rm -v cdx-smoke-default-sdk:/var/lib/cdx/.dpm \
+            --entrypoint /usr/local/bin/canton-dx-sdk-setup "$IMAGE"
+
+          # Copy the example into the separate volume as the default user.
+          tar -C examples/vault-starter-privacy -cf - . |
+            docker run --rm -i -v cdx-smoke-default-work:/work \
+              --entrypoint tar "$IMAGE" -xf - -C /work
+
+          docker run --rm --network none \
+            -v cdx-smoke-default-sdk:/var/lib/cdx/.dpm \
+            -v cdx-smoke-default-work:/work -w /work \
+            "$IMAGE" test --sarif default-pass.sarif scenarios/main.scenario.yaml
+
+          set +e
+          docker run --rm --network none \
+            -v cdx-smoke-default-sdk:/var/lib/cdx/.dpm \
+            -v cdx-smoke-default-work:/work -w /work \
+            "$IMAGE" test --sarif default-fail.sarif scenarios/divulgence-never-twin.scenario.yaml
+          rc=$?
+          set -e
+          test "$rc" -eq 1
+
+          for kind in pass fail; do
+            docker run --rm --network none -v cdx-smoke-default-work:/work \
+              --entrypoint cat "$IMAGE" "/work/default-$kind.sarif" \
+              > "$RUNNER_TEMP/container-evidence/default-$kind.sarif"
+            python3 -I -B tooling/container-smoke-check.py sarif "$RUNNER_TEMP/container-evidence/default-$kind.sarif" "$kind"
+          done
+          docker run --rm --network none -v cdx-smoke-default-work:/work \
+            --entrypoint bash "$IMAGE" -c \
+            'test "$(stat -c %u:%g /work/default-pass.sarif)" = 10001:10001 && test "$(stat -c %u:%g /work/default-fail.sarif)" = 10001:10001'
+
+      - name: Smoke test as the host user
+        run: |
+          set -euo pipefail
+          test "$(id -u)" -ne 0
+          host="$RUNNER_TEMP/host-smoke"
+          mkdir -p -m 700 "$host" "$host/sdk"
+          cp -a examples/vault-starter-privacy "$host/project"
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$host/sdk":/var/lib/cdx/.dpm \
+            --entrypoint /usr/local/bin/canton-dx-sdk-setup "$IMAGE"
+          test "$(docker run --rm --network none --user "$(id -u):$(id -g)" --entrypoint id "$IMAGE" -u)" = "$(id -u)"
+          docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$host/sdk":/var/lib/cdx/.dpm -v "$host/project":/work -w /work \
+            "$IMAGE" test --sarif host-pass.sarif scenarios/main.scenario.yaml
+          set +e
+          docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$host/sdk":/var/lib/cdx/.dpm -v "$host/project":/work -w /work \
+            "$IMAGE" test --sarif host-fail.sarif scenarios/divulgence-never-twin.scenario.yaml
+          rc=$?
+          set -e
+          test "$rc" -eq 1
+          for kind in pass fail; do
+            f="$host/project/host-$kind.sarif"
+            python3 -I -B tooling/container-smoke-check.py sarif "$f" "$kind" runner
+            cp "$f" "$RUNNER_TEMP/container-evidence/host-$kind.sarif"
+          done
+
+      - name: Use the candidate image for the unchanged Action defaults
+        id: local-image
+        run: |
+          set -euo pipefail
+          # The release image is not published before the release. Tag the
+          # candidate locally under the Action's default name. This test-only
+          # wrapper replaces only the registry pull for that exact name; every
+          # other Docker command goes to the real Docker client.
+          docker tag "$IMAGE" ghcr.io/spinnaker-wind/canton-dx:v0.3.0
+          real_docker="$(command -v docker)"
+          bindir="$RUNNER_TEMP/local-action-docker"
+          mkdir -p "$bindir"
+          {
+            echo '#!/usr/bin/env bash'
+            echo 'set -euo pipefail'
+            printf 'REAL=%q\n' "$real_docker"
+            printf 'EXPECTED_ID=%q\n' "$IMAGE_ID"
+            printf 'PULL_LOG=%q\n' "$RUNNER_TEMP/container-evidence/action-pulls.log"
+            cat tooling/container-smoke-docker-wrapper.sh
+          } > "$bindir/docker"
+          chmod 0755 "$bindir/docker"
+          echo "$bindir" >> "$GITHUB_PATH"
+
+      - name: Run the GitHub Action on a passing scenario
+        id: action-pass
+        if: ${{ !cancelled( }} && steps.local-image.outcome == 'success')
+        uses: ./
+        with:
+          working-directory: examples/vault-starter-privacy
+          scenario: scenarios/main.scenario.yaml
+          report: out/pass/report.json
+          junit: out/pass/junit.xml
+          sarif: out/pass/results.sarif
+          github-annotations: "true"
+
+      - name: Check the passing Action result
+        if: ${{ !cancelled( }})
+        env:
+          OUTCOME: ${{ steps.action-pass.outcome }}
+          EXIT_CODE: ${{ steps.action-pass.outputs.exit-code }}
+        run: |
+          set -euo pipefail
+          test "$OUTCOME" = success
+          test "$EXIT_CODE" = 0
+          python3 -I -B tooling/container-smoke-check.py sarif examples/vault-starter-privacy/out/pass/results.sarif pass runner
+
+      - name: Upload SARIF from the passing Action
+        if: ${{ !cancelled( }})
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cdx-action-pass-sarif
+          path: examples/vault-starter-privacy/out/pass/results.sarif
+          if-no-files-found: error
+          overwrite: false
+          retention-days: 7
+
+      # continue-on-error lets the workflow continue after this deliberately
+      # failing scenario. The following step requires the exact failure.
+      - name: Run the GitHub Action on a failing scenario (expected exit 1)
+        id: action-fail
+        if: ${{ !cancelled( }} && steps.local-image.outcome == 'success')
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: examples/vault-starter-privacy
+          scenario: scenarios/divulgence-never-twin.scenario.yaml
+          report: out/fail/report.json
+          junit: out/fail/junit.xml
+          sarif: out/fail/results.sarif
+          github-annotations: "true"
+
+      - name: Check that the failing Action failed as expected
+        if: ${{ !cancelled( }})
+        env:
+          OUTCOME: ${{ steps.action-fail.outcome }}
+          EXIT_CODE: ${{ steps.action-fail.outputs.exit-code }}
+        run: |
+          set -euo pipefail
+          test "$OUTCOME" = failure
+          test "$EXIT_CODE" = 1
+          python3 -I -B tooling/container-smoke-check.py sarif examples/vault-starter-privacy/out/fail/results.sarif fail runner
+
+      - name: Upload SARIF from the failing Action
+        if: ${{ !cancelled( }})
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cdx-action-fail-sarif
+          path: examples/vault-starter-privacy/out/fail/results.sarif
+          if-no-files-found: error
+          overwrite: false
+          retention-days: 7
+
+      - name: Verify checkout ownership and collect Action reports
+        if: ${{ !cancelled( }})
+        run: |
+          set -euo pipefail
+          test "$(wc -l < "$RUNNER_TEMP/container-evidence/action-pulls.log")" -eq 2
+          python3 -I -B tooling/container-smoke-check.py checkout "$GITHUB_WORKSPACE" "$RUNNER_TEMP/container-evidence"
+
+      - name: Upload container test evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: canton-dx-container-test-evidence
+          path: ${{ runner.temp }}/container-evidence/
+          if-no-files-found: error
+          overwrite: false
+          retention-days: 7
+
+      - name: Remove smoke test volumes
+        if: always()
+        run: |
+          docker volume rm -f cdx-smoke-default-sdk cdx-smoke-default-work >/dev/null 2>&1 || true

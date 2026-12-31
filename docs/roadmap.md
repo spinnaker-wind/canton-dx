@@ -4,15 +4,15 @@
 
 This roadmap is organized by theme (`Now`, `Next`, and `Later`) rather than by fixed dates. Priorities change based on feedback from Daml and Canton developers who run `cdx` on real repositories. For what a `cdx` result does and does not show today, see [What `cdx` does not claim](what-cdx-does-not-claim.md).
 
-## Now (`v0.3.0`: zero-friction scaffolding, SARIF, and aligned rejections)
+## Now (`v0.3.0`: zero-friction scaffolding, SARIF, GitHub Action, and aligned rejections)
 
 - **Scenario scaffolding from a `.dar` (shipped in `v0.3.0`):** `cdx init` inspects a compiled `.dar` defensively and writes a starter privacy scenario and party skeleton without overwriting existing files; templates with record, enum, variant, or ContractId fields are skipped.
 - **GitHub SARIF 2.1.0 output and PR annotations (shipped in `v0.3.0`):** `cdx test --sarif PATH` and `--github-annotations` emit SARIF 2.1.0 for GitHub code scanning and escaped inline pull-request annotations alongside JUnit XML and normalized JSON.
 - **Aligned `expect.fails` mapping and sandbox log isolation (shipped in `v0.3.0`):** `LOCAL_VERDICT_LOCKED_CONTRACTS` maps to `contention`, `CONTRACT_NOT_ACTIVE` aligns with `cdx explain` (`interpretation`), and sandbox runs isolate Canton's rolling log file per run.
+- **Drop-in GitHub Action (shipped in `v0.3.0`):** Use the composite GitHub Action in `spinnaker-wind/canton-dx` to run `cdx test` on GitHub-hosted `ubuntu-24.04` runners. The `v0.3.0` Action pulls `ghcr.io/spinnaker-wind/canton-dx:v0.3.0` by default and runs the container as the non-root runner user. It writes JSON, JUnit, and SARIF 2.1.0 reports owned by that user and emits pull-request annotations; pin the image by digest for reproducible runs. See [How to use the `cdx` GitHub Action](how-to/github-action.md).
 
 ## Next (`v0.3.x`: drop-in CI and supply-chain trust)
 
-- **Drop-in GitHub Action:** Plan to build a first-party GitHub Action backed by the GHCR container image. Before shipping it, we will verify it end to end on GitHub-hosted `ubuntu-24.04` runners for both passing and failing runs.
 - **CI and container hardening:** Add automated container smoke testing to CI, and harden the reproducibility of the container build.
 - **Signed releases, verified macOS, and a Homebrew tap:** Add Sigstore (`cosign`) signing for release archives and `SHA256SUMS` (matching the GHCR build provenance), verify the `darwin/arm64` binaries on Apple Silicon hardware, and publish a Homebrew tap for one-command macOS installs.
 

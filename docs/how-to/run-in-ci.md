@@ -177,6 +177,7 @@ The `if: always()` keeps the files when the run fails, so you can read the repor
 
 ## Where to go next
 
+- **Use fewer workflow steps:** [How to use the `cdx` GitHub Action](github-action.md).
 - **Write the checks:** [How to test Daml contract visibility before shipping](test-daml-contract-visibility.md).
 - **Debug a failing run:** [Tutorial 3: Debug a failing run](../tutorials/03-debug-a-failing-run.md).
 - **Commands at a glance:** the [`cdx` cheat sheet](../reference/cheat-sheet.md).
