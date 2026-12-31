@@ -144,7 +144,7 @@ func TestRule6GuardIsNeeded(t *testing.T) {
 		}
 	}
 	for _, r := range agreeRows {
-		if r.id == "D15" || r.id == "D14" {
+		if r.id == "D15" {
 			if len(checkAgree(t, r, cfg)) == 0 {
 				t.Errorf("row %s still passes with rule 6 off", r.id)
 			}
@@ -161,8 +161,8 @@ func TestUnverifiedEvidenceListsEveryOpenCase(t *testing.T) {
 			t.Fatal(err)
 		}
 		got, _ := res.Entries[0].Evidence["unverified"].([]string)
-		if !slices.Equal(got, L("C-06", "C-08")) {
-			t.Errorf("verified %v: evidence.unverified = %v, want [C-06 C-08]", verified, got)
+		if !slices.Equal(got, L("C-06")) {
+			t.Errorf("verified %v: evidence.unverified = %v, want [C-06]", verified, got)
 		}
 	}
 }

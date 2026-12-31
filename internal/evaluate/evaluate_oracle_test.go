@@ -175,7 +175,10 @@ var oracleRows = []oracleRow{
 		return Input{Steps: one(vis("Charlie", "Iou:Iou"), with(committed(plain(t)), func(e *StepEvidence) { e.Reads["Charlie"] = PartyRead{Status: ReadTimeout} }))}
 	}, outcome: I, reason: "INCOMPLETE-READ:TIMEOUT"},
 	{id: "V05", in: func(t testing.TB) Input { return Input{Steps: one(vis("Alice", "Iou:Iou"), committed(nil))} }, outcome: I, reason: ReasonDerivedUnavailable},
-	{id: "V06", in: func(t testing.TB) Input { return Input{Steps: one(vis("Bob", "Iou:Iou"), committed(rolledBack(t)))} }, outcome: I, reason: "UNVERIFIED-SEMANTICS:C-08"},
+	// V06: Bob read an Iou event. A node inside a rollback is not a
+	// committed effect, and presence is direct observation, so the
+	// assertion passes (rollback verdicts on committed nodes only).
+	{id: "V06", in: func(t testing.TB) Input { return Input{Steps: one(vis("Bob", "Iou:Iou"), committed(rolledBack(t)))} }, outcome: P},
 	{id: "V07", in: func(t testing.TB) Input { return Input{Steps: one(vis("Bob", "Iou:Iou"), committed(divulged(t)))} }, outcome: I, reason: "UNVERIFIED-SEMANTICS:C-05"},
 	{id: "V08", in: func(t testing.TB) Input {
 		return Input{Steps: one(vis("Bob", "Iou:Iou"), committed(divulged(t))), VerifiedCases: L("C-05")}
@@ -210,7 +213,9 @@ var oracleRows = []oracleRow{
 	{id: "N12", in: func(t testing.TB) Input { return Input{Steps: one(notVis("Charlie", "Iou:Iou"), committed(nil))} }, outcome: I, reason: ReasonDerivedUnavailable},
 	{id: "N13", in: func(t testing.TB) Input {
 		return Input{Steps: one(notVis("Charlie", "Iou:Iou"), committed(rolledBack(t)))}
-	}, outcome: I, reason: "UNVERIFIED-SEMANTICS:C-08"},
+		// N13: Charlie read completely and saw no Iou, and witnesses no
+		// committed Iou node, so the assertion passes.
+	}, outcome: P},
 	{id: "N14", in: func(t testing.TB) Input { return Input{Steps: one(notVis("Bob", "Iou:Iou"), committed(iface(t)))} }, outcome: F, reason: ReasonObservedPresent},
 	{id: "N15", in: steps(one(notVis("Charlie", "Iou:Iou"), rejected("authorization"))), outcome: I, reason: ReasonStepRejected},
 	{id: "N16", in: func(t testing.TB) Input {
@@ -465,7 +470,7 @@ func TestEveryGuardIsNeeded(t *testing.T) {
 	}{
 		{"completeness (rule 2)", config{derived: true, unverified: true, packages: true}, L("V04", "N04", "N05", "N06", "N07", "N08", "N09", "N10", "N11", "I03")},
 		{"derived agreement (rule 1)", config{completeness: true, unverified: true, packages: true}, L("N03", "N12")},
-		{"unverified semantics (rule 6)", config{completeness: true, derived: true, packages: true}, L("V06", "V07", "V12", "N13", "A07")},
+		{"unverified semantics (rule 6)", config{completeness: true, derived: true, packages: true}, L("V07", "V12", "A07")},
 		{"package names", config{completeness: true, derived: true, unverified: true}, L("V09", "N16")},
 	}
 	for _, c := range cases {
@@ -503,7 +508,7 @@ func TestUnverifiedCasesAreSurfaced(t *testing.T) {
 	for _, c := range []struct {
 		d    *Derived
 		want string
-	}{{iface(t), "C-06"}, {lookup, "C-07"}, {rolledBack(t), "C-08"}} {
+	}{{iface(t), "C-06"}, {lookup, "C-07"}} {
 		for _, e := range []*scenario.Expect{vis("Alice", "Iou:Iou"), notVis("Charlie", "Iou:Iou")} {
 			ev := committed(c.d)
 			ev.Reads = reads(ReadComplete, abc, "Alice")

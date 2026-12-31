@@ -190,7 +190,7 @@ the Iou for Alice, so Bob witnesses it only via the ancestor (C-05);
 | V03 | visible Bob, Bob's complete read has no Iou, derived witness | I `DERIVED-MISMATCH` | rule 1: possible read bug |
 | V04 | visible Charlie, Charlie's read timed out | I `INCOMPLETE-READ:TIMEOUT` | absence needs a complete read |
 | V05 | visible Alice, no derived view | I `DERIVED-UNAVAILABLE` | rule 6 needs the derived view |
-| V06 | visible Bob, rolled back | I `UNVERIFIED-SEMANTICS:C-08` | rule 6 |
+| V06 | visible Bob, rolled back | P | observed present; rolled-back nodes are not committed effects |
 | V07 | visible Bob, divulged | I `UNVERIFIED-SEMANTICS:C-05` | rule 6 |
 | V08 | V07 with C-05 marked verified | P | rule 6: C-05 verified |
 | V09 | visible Alice `#iou:Iou:Iou`, Alice's event has no package name | I `AMBIGUOUS-TEMPLATE` | no guess on templates |
@@ -209,7 +209,7 @@ the Iou for Alice, so Bob witnesses it only via the ancestor (C-05);
 | N10 | not_visible Charlie, Charlie not read | I `INCOMPLETE-READ:NO_READ` | rule 2 (c) |
 | N11 | not_visible Charlie, commit not confirmed | I `UNCONFIRMED-COMMIT` | rule 2 (b) |
 | N12 | not_visible Charlie, no derived view | I `DERIVED-UNAVAILABLE` | rule 1: absence needs both sources |
-| N13 | not_visible Charlie, rolled back | I `UNVERIFIED-SEMANTICS:C-08` | rule 6 |
+| N13 | not_visible Charlie, rolled back | P | rules 1 and 2; rolled-back nodes are not committed effects |
 | N14 | not_visible Bob, interface (Bob saw it) | F `OBSERVED-PRESENT` | a leak is a fail even when unverified |
 | N15 | not_visible Charlie, step rejected | I `STEP-REJECTED` | nothing committed, nothing proven |
 | N16 | not_visible Charlie `#iou:Iou:Iou`, Charlie saw an `Iou:Iou` of package `other` | P | package names compared |
