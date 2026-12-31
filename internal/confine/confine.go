@@ -33,8 +33,9 @@
 //	linux/amd64             PlanInstall: filter installed; any failure is a hard
 //	                        start failure (V7, exit 2). No opt-out, no switch.
 //	linux, any other arch   PlanRefuse: V8, exit 2. An untested filter must not
-//	                        be a hard-start filter, and no CI job runs another
-//	                        architecture. The binary still builds there.
+//	                        be a hard-start filter. CI on linux/arm64 runs the
+//	                        rest of the suite, but it does not install or test
+//	                        an arm64 seccomp filter. The binary still builds there.
 //	darwin, windows, other  PlanUnavailable: V9 on stderr, the process
 //	                        continues unconfined, as the owner approved. The
 //	                        documentation says so plainly.

@@ -116,7 +116,7 @@
 #                red; with namespaces unavailable it prints SKIPPED, never PASS.
 #   release-dry-run  M5 S6 (ADR 0011 M5-X8..X10): static check on tooling/release-dry-run.sh
 #                (bash -n, shellcheck when installed, no network/tag/upload commands), then
-#                offline reproducible double-build of linux/amd64 and darwin/arm64 archives
+#                offline reproducible double-build of linux/amd64, linux/arm64 and darwin/arm64 archives
 #                into temp directories outside the repo, checking SHA256SUMS, archive content
 #                allowlist, cdx version, go version -m, third-party licenses, and byte-identical
 #                reproducibility.

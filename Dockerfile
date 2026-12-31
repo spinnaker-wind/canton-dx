@@ -115,7 +115,7 @@ RUN mkdir -p /opt/canton-dx/tools/bin /opt/canton-dx/curl-home \
  && test -z "$(find / -xdev -perm /6000 -print -quit)"
 
 # Runtime environment (M1, L1). dpm is on PATH only at the ci.sh dpm_bin path
-# $CDX_TOOLS_DIR/dpm-1.1.3 (ci.sh:427); ci.sh:446-448 fails if another dpm is on PATH.
+# $CDX_TOOLS_DIR/dpm-1.1.3 (the ci.sh dpm_bin function); ci.sh fails if another dpm is on PATH.
 ENV CDX_TOOLS_DIR=/opt/canton-dx/tools \
     DPM_HOME=/var/lib/cdx/.dpm \
     DPM_AUTO_INSTALL=false \
