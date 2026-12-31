@@ -193,6 +193,10 @@
         },
         "args": {
           "type": "object"
+        },
+        "interface": {
+          "$ref": "#/$defs/templateRef",
+          "description": "Optional interface identifier for a direct interface exercise, written like a template reference: Module:Interface or #package-name:Module:Interface. When present, the step exercises the choice on that interface, and the identifier is sent as the ExerciseCommand templateId."
         }
       }
     },

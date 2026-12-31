@@ -262,6 +262,7 @@ A mapping from a declared party name to the templates the assertion names for it
 | `contract` | yes | string | minLength: 1 | - |
 | `choice` | yes | string | minLength: 1 | - |
 | `args` | no | object | - | - |
+| `interface` | no | $ref `#/$defs/templateRef` | - | Optional interface identifier for a direct interface exercise, written like a template reference: Module:Interface or #package-name:Module:Interface. When present, the step exercises the choice on that interface, and the identifier is sent as the ExerciseCommand templateId. |
 
 ### scenario.v1.json: properties of definition `expect`
 

@@ -775,7 +775,7 @@ func Validate(doc Document, workspaceRoot string) error {
 	// reference rule of issue #201), then '#'-free secrets.
 	// The first error stops the walk. DAR paths are checked
 	// after, because they take a workspace root.
-	for _, fn := range []func(Document) error{checkSteps, checkPartyRefs, checkUserRefs, checkStepRefs, checkAssertions, checkSecrets} {
+	for _, fn := range []func(Document) error{checkSteps, checkPartyRefs, checkUserRefs, checkStepRefs, checkInterfaceExercises, checkAssertions, checkSecrets} {
 		// err is why that check failed. A nil value means
 		// it passed.
 		if err := fn(doc); err != nil {
