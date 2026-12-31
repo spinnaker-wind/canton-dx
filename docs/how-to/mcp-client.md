@@ -18,7 +18,7 @@
 
 The server has no tool that writes a file, runs a program, or connects to a network, and the agent never gets a path outside the workspace. The agent loop is simple: you run `cdx test --report` yourself, inside the workspace, and the agent then reads the report with `cdx_inspect_step`. The server shows what your run recorded; it never runs a test.
 
-On Linux x86-64, the server also limits itself with an operating-system filter (seccomp) before it reads any input, and refuses to start with exit `2` if it cannot install the filter. The filter bounds process creation, network access, and writes; it does not decide which files may be read, and it is not a sandbox. On other Linux architectures, the server refuses to start with exit `2`. On macOS and Windows, there is no such filter: the server says so on standard error (`cdx mcp: confinement: unavailable`) and continues. See [`cdx mcp`: a read-only MCP server for AI agents](../mcp.md#confinement).
+On Linux x86-64 and Linux ARM64 (post-`v0.3.0` builds), the server also limits itself with an operating-system filter (seccomp) before it reads any input, and refuses to start with exit `2` if it cannot install the filter. The filter bounds process creation, network access, and writes; it does not decide which files may be read, and it is not a sandbox. On other Linux architectures, the server refuses to start with exit `2`. On macOS and Windows, there is no such filter: the server says so on standard error (`cdx mcp: confinement: unavailable`) and continues. See [`cdx mcp`: a read-only MCP server for AI agents](../mcp.md#confinement).
 
 ## 2. Get `cdx` and check the usage line
 

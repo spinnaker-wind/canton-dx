@@ -297,10 +297,12 @@ What each line means:
   not a valid protocol message, for example malformed JSON. The session
   ends.
 - `cdx mcp: confinement failed; refusing to start`: on Linux x86-64
-  (`linux/amd64`), the kernel filter could not be installed or checked, or
-  the client passed an unexpected descriptor (see [Confinement](#confinement)).
+  (`linux/amd64`) or Linux ARM64 (`linux/arm64`, planned after `v0.3.0`), the
+  kernel filter could not be installed or checked, or the client passed an
+  unexpected descriptor (see [Confinement](#confinement)).
 - `cdx mcp: unsupported platform`: this is Linux on an
-  architecture other than `linux/amd64`, for example `linux/arm64`.
+  architecture other than `linux/amd64` or `linux/arm64`, for example
+  `linux/riscv64` or `linux/386`.
 - `cdx mcp: confinement: unavailable`: this is macOS or Windows, where
   there is no kernel filter; the server continues without it, by design.
 - `cdx mcp: internal error (recovered)`: a tool failed internally; the
@@ -412,7 +414,8 @@ than the schema can: it refuses repeated keys and a second document.
 ## Not part of the server
 
 The server provides the five tools, the kernel confinement on Linux x86-64
-(`linux/amd64`), and the policy file. Two related checks live in the
+(`linux/amd64`) and Linux ARM64 (`linux/arm64`, planned after `v0.3.0`), and
+the policy file. Two related checks live in the
 repository's test suite instead, and this page does not describe them: the
 `ci.sh` step that runs the MCP tests in CI and the security verification
 checks.
@@ -438,8 +441,8 @@ workspace that pass the path rules, and it answers only on standard output.
    sanitized before it is shown: an identifier that looks like a secret is
    replaced by `invalid-identifier`, and free text from a file is either a
    fixed message or absent.
-3. **The kernel filter** on Linux x86-64 (`linux/amd64`; see
-   [Confinement](#confinement)). It ends the process if it tries to start a
+3. **The kernel filter** on Linux x86-64 (`linux/amd64`) and Linux ARM64
+   (`linux/arm64`, planned after `v0.3.0`; see [Confinement](#confinement)). It ends the process if it tries to start a
    program, open a socket, or open a file for writing. It does not limit
    reads, and it is not a sandbox.
 4. **The policy file** (`--policy`). The host can only narrow the server.
@@ -483,7 +486,7 @@ to choose them well. The agent and everything it sends are not trusted.
 
 ## Confinement
 
-On Linux x86-64 (`linux/amd64`), `cdx mcp` installs a kernel filter (seccomp)
+On Linux x86-64 (`linux/amd64`) and Linux ARM64 (`linux/arm64`, planned after `v0.3.0`), `cdx mcp` installs a kernel filter (seccomp)
 on every thread of its process, once, after it has checked the command line
 and the workspace and before it reads the first byte of input. If the filter
 cannot be installed or the check afterwards fails, the server writes
@@ -505,9 +508,9 @@ not return an error: the kernel ends the whole process.
 
 | Platform | Behavior |
 |---|---|
-| Linux x86-64 (`linux/amd64`) | filter installed; a failure is a refused start (exit 2) |
-| Linux x86-64 on a kernel without seccomp, WSL1, or inside a sandbox that forbids `seccomp(2)` or `prctl` | cannot run `cdx mcp`: `cdx mcp: confinement failed; refusing to start`, exit 2 |
-| Linux on another architecture, including `linux/arm64` | refused start: `cdx mcp: unsupported platform`, exit 2 |
+| Linux x86-64 (`linux/amd64`) and Linux ARM64 (`linux/arm64`, planned after `v0.3.0`) | filter installed; a failure is a refused start (exit 2) |
+| Linux x86-64 or Linux ARM64 on a kernel without seccomp, WSL1, or inside a sandbox that forbids `seccomp(2)` or `prctl` | cannot run `cdx mcp`: `cdx mcp: confinement failed; refusing to start`, exit 2 |
+| Linux on another architecture (other than `linux/amd64` or `linux/arm64`) | refused start: `cdx mcp: unsupported platform`, exit 2 |
 | macOS and Windows | `cdx mcp: confinement: unavailable` on standard error, then the server continues **without** kernel confinement, by design |
 
 On macOS and Windows the guarantees above rest on the code and its tests

@@ -48,7 +48,7 @@ Daml SDK. It is a regression test for the Daml model.
 | `cdx matrix` | An inconclusive cell is never shown as `not visible`. The scenario's `expect` blocks are not evaluated; use `cdx test` for them. See [cdx matrix reference](cdx-matrix.md). |
 | `cdx dry-run` | It prepares one command and never executes, submits, or signs it. The prepared-transaction hash is reported, not verified ("decoded, hash not verified"). It talks only to its own local sandbox. See [cdx dry-run reference](cdx-dry-run.md). |
 | `cdx explain` | It prints catalog text for the codes in its built-in catalog. An unknown code is reported as unknown, and remote lookup is not supported. See [cdx explain reference](cdx-explain.md). |
-| `cdx mcp` | It is read-only: no tool writes a file, runs a program, or connects to a network. The kernel confinement applies on Linux x86-64 (`linux/amd64`); other Linux architectures refuse to start, and macOS and Windows run without that filter. See [MCP server confinement](mcp.md#confinement). |
+| `cdx mcp` | It is read-only: no tool writes a file, runs a program, or connects to a network. The kernel confinement applies on Linux x86-64 (`linux/amd64`) and (post-`v0.3.0`) Linux ARM64 (`linux/arm64`); other Linux architectures refuse to start, and macOS and Windows run without that filter. See [MCP server confinement](mcp.md#confinement). |
 | `cdx new` | It writes files only and never runs `git` or any other program. It does not build or test the project it writes. See [cdx new reference](cdx-new.md). |
 
 ## Platforms
@@ -60,9 +60,9 @@ builds and tests on `linux/arm64`. The release dry-run builds
 `linux/amd64`, `linux/arm64`, and `darwin/arm64` archives; the
 `darwin/arm64` binary is built and checked, not run, in CI, and the
 `linux/arm64` binary is run by the `linux/arm64` CI job. No `linux/arm64`
-archive is published for `v0.3.0`; `linux/arm64` archives are planned for
-the next release after `v0.3.0`. `cdx mcp` is not supported on
-`linux/arm64` until an `arm64` seccomp filter exists. See [Distribution and the module path](distribution.md).
+archive is published for `v0.3.0`; `linux/arm64` archives (including
+`cdx mcp` with an `arm64` seccomp filter) are planned for the next
+release after `v0.3.0`. See [Distribution and the module path](distribution.md).
 
 ## Releases and stability
 

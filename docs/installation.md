@@ -87,7 +87,7 @@ commands use Linux x86-64, for example in a Linux virtual machine or container.
 | Linux x86-64 (`linux/amd64`) | Supported | Supported | Primary development and CI platform; full local Canton sandbox support. |
 | macOS Apple Silicon (`darwin/arm64`) | Supported (release binary or build from source) | Not supported | Sandbox-backed commands require Linux x86-64 (use a Linux x86-64 VM or container). |
 | Windows | Not supported | Not supported | Use WSL 2 with a Linux x86-64 distribution. |
-| Linux ARM64 (`linux/arm64`) | Not available yet | Not available yet | No `linux/arm64` release binary is published for `v0.3.0`. `linux/arm64` binaries are planned for the next release after `v0.3.0`; until then, use Linux x86-64 (for example an x86-64 virtual machine or container) or build from source. `cdx mcp` is not supported on `linux/arm64`, including in a build from source: it refuses to start there, printing `cdx mcp: unsupported platform` and exiting with code `2`, until an `arm64` seccomp filter exists. See the [Roadmap](roadmap.md#arm-architecture-support). |
+| Linux ARM64 (`linux/arm64`) | Not available yet | Not available yet | No `linux/arm64` release binary is published for `v0.3.0`. `linux/arm64` binaries are planned for the next release after `v0.3.0`; until then, use Linux x86-64 (for example an x86-64 virtual machine or container) or build from source. Source builds on `linux/arm64` support `cdx mcp` with an `arm64` seccomp filter (`AUDIT_ARCH_AARCH64`), planned to ship with the `linux/arm64` release archives after `v0.3.0`. See the [Roadmap](roadmap.md#arm-architecture-support). |
 
 ## System prerequisites
 
