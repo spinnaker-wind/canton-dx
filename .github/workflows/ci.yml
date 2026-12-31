@@ -399,6 +399,22 @@ jobs:
           export DPM_AUTO_INSTALL=false
           ./ci.sh init-structured-check
 
+      - name: "Direct interface exercise - live sandbox run"
+        if: steps.scope.outputs.scope != 'docs'
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          # Same stop-commands fence as the steps above: dpm and cdx output
+          # is not trusted to emit workflow commands.
+          fence="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          [[ "$fence" =~ ^[0-9a-f]{32}$ ]] || { echo "failed to generate fence token" >&2; exit 1; }
+          exec 2>&1
+          resume() { printf '::%s::\n' "$fence"; }
+          trap resume EXIT
+          printf '::stop-commands::%s\n' "$fence"
+          export DPM_AUTO_INSTALL=false
+          ./ci.sh interface-exercise-check
+
       - name: "Prepare spike (M3 S0) - JSON prepare on an auth-off sandbox, ledger end unchanged, no execute"
         if: steps.scope.outputs.scope != 'docs'
         timeout-minutes: 15
