@@ -45,7 +45,7 @@ var annotationKeywords = map[string]bool{"$schema": true, "$id": true, "title": 
 
 // assertionKeywords are the keywords [schemaValidate] implements.
 var assertionKeywords = map[string]bool{"type": true, "enum": true, "const": true, "required": true, "properties": true,
-	"additionalProperties": true, "items": true, "minItems": true, "uniqueItems": true, "minLength": true, "maxLength": true,
+	"additionalProperties": true, "items": true, "minItems": true, "maxItems": true, "uniqueItems": true, "minLength": true, "maxLength": true,
 	"pattern": true, "minProperties": true, "maxProperties": true, "oneOf": true, "not": true, "$ref": true}
 
 // loadSchema reads and decodes the schema file.
@@ -204,6 +204,9 @@ func schemaArray(root, node map[string]any, x []any) []string {
 	var out []string
 	if n, ok := node["minItems"].(float64); ok && float64(len(x)) < n {
 		out = append(out, "too few items")
+	}
+	if n, ok := node["maxItems"].(float64); ok && float64(len(x)) > n {
+		out = append(out, "too many items")
 	}
 	if u, ok := node["uniqueItems"].(bool); ok && u {
 		for i := range x {

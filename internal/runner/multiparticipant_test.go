@@ -81,9 +81,9 @@ func (f *fakeParticipant) Observe(_ context.Context, _, _ int64) ([]Projection, 
 }
 
 func TestRunMultiParticipantEndToEnd(t *testing.T) {
-	oldSettle := mpNonWitnessSettle
-	mpNonWitnessSettle = 0
-	t.Cleanup(func() { mpNonWitnessSettle = oldSettle })
+	oldWitness := mpWitnessTimeout
+	mpWitnessTimeout = 20 * time.Millisecond
+	t.Cleanup(func() { mpWitnessTimeout = oldWitness })
 
 	p1 := &fakeParticipant{name: "bank", eventsByParty: map[string][]json.RawMessage{}}
 	p2 := &fakeParticipant{name: "counterparty", eventsByParty: map[string][]json.RawMessage{}}
@@ -186,3 +186,34 @@ type partyListerFunc func(context.Context) ([]string, error)
 func (fn partyListerFunc) ListKnownParties(ctx context.Context) ([]string, error) { return fn(ctx) }
 
 var _ = time.Millisecond
+
+// delayedEnd is a ledger-end reader whose offset stays at before until
+// delay has passed, then advances by one. It models a late divulgence
+// indexed on a non-submitting participant after the old 250 ms settle.
+type delayedEnd struct {
+	start  time.Time
+	delay  time.Duration
+	before int64
+}
+
+func (d delayedEnd) LedgerEnd(context.Context) (int64, error) {
+	if time.Since(d.start) >= d.delay {
+		return d.before + 1, nil
+	}
+	return d.before, nil
+}
+
+// TestNonSubmittingParticipantWaitsForLateAdvance fails if a
+// non-submitting participant is read after only the old 250 ms settle.
+// The ledger end advances at 400 ms, which is after 250 ms and before
+// the 5 s witness timeout. The wait must observe that advance.
+func TestNonSubmittingParticipantWaitsForLateAdvance(t *testing.T) {
+	end := delayedEnd{start: time.Now(), delay: 400 * time.Millisecond, before: 7}
+	after, err := syncNonSubmittingParticipant(context.Background(), end, 7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after <= 7 {
+		t.Fatalf("ledger end = %d, want an advance past 7 after the late update", after)
+	}
+}

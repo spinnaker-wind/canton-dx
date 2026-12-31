@@ -901,6 +901,12 @@ func runStep(ctx context.Context, led Ledger, prep Preparer, runID, userID strin
 			// stable status and Canton code: the report stays reproducible
 			// byte for byte (issue #292 slice 3, corpus C-05).
 			failed.Reason = stripBodyDigest(failed.Reason)
+			// Canton prints submittedAt with ISO_INSTANT, which omits
+			// trailing fractional zeros. A microsecond value divisible by
+			// 1000 is printed with 3 fractional digits instead of 6, so
+			// the error body is 3 bytes shorter and bytes= changes.
+			// Rewrite only that length difference. Do not drop bytes=.
+			failed.Reason = stabilizeRejectionBodyBytes(failed.Reason, err)
 		}
 		// hard is a hard-failure answer on a step marked Fails; its
 		// reason says so.
@@ -1280,4 +1286,24 @@ func stepDiff(out StepOutcome, projs []Projection) *artifact.Diff {
 		return nil
 	}
 	return diffOf(out.UpdateID, out.events, projs)
+}
+
+// bodyBytesField matches the body length part of a ledger status error.
+var bodyBytesField = regexp.MustCompile(`bytes=[0-9]+`)
+
+// stabilizeRejectionBodyBytes replaces bytes=<raw length> in a rejection
+// reason with the length after ISO-8601 UTC timestamp fractions are
+// canonicalized to 6 digits. If the error is not a ledger StatusError,
+// or the stable length equals the raw length, the reason is unchanged.
+func stabilizeRejectionBodyBytes(reason string, err error) string {
+	var se *ledger.StatusError
+	if !errors.As(err, &se) || se == nil {
+		return reason
+	}
+	stable := se.StableBodyBytes()
+	raw := se.BodyBytes()
+	if stable == raw {
+		return reason
+	}
+	return bodyBytesField.ReplaceAllString(reason, "bytes="+strconv.Itoa(stable))
 }

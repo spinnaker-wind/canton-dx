@@ -63,9 +63,11 @@ var (
 	mpWitnessTimeout = 5 * time.Second
 	// mpWitnessPoll is the polling interval for witness participant indexing.
 	mpWitnessPoll = 50 * time.Millisecond
-	// mpNonWitnessSettle is the brief bounded settle window waited on a
-	// non-submitting participant that hosts no derived-witness party so
-	// an unexpected leak (such as a planted mutant) is still observed.
+	// mpNonWitnessSettle is retained so existing tests can still name the
+	// old 250 ms settle window. Observation no longer uses it: every
+	// non-submitting participant is polled until its ledger end advances
+	// or mpWitnessTimeout expires, because a divulgence to a party that
+	// is not a derived witness can arrive after 250 ms.
 	mpNonWitnessSettle = 250 * time.Millisecond
 )
 
@@ -436,12 +438,10 @@ func observeMultiParticipantStep(
 	partPartyIDs map[string][]string,
 	prep *PrepareResult,
 ) (*artifact.Observed, []Projection, int64, error) {
-	// Identify which non-submitting participants host a derived witness
-	// (if Prepare ran), so we poll until their ledger end advances.
-	derivedWitnesses := make(map[string]bool)
-	if prep != nil && prep.Tree != nil {
-		collectPreparedWitnesses(prep.Tree.Roots, derivedWitnesses)
-	}
+	// prep is unused for the wait decision: every non-submitting
+	// participant is polled until its ledger end advances or
+	// mpWitnessTimeout expires.
+	_ = prep
 
 	obs := &artifact.Observed{ByParty: make(map[string]artifact.PartyObservation)}
 	var allProjs []Projection
@@ -459,14 +459,12 @@ func observeMultiParticipantStep(
 		if pName == hostName {
 			after, err = readLedgerEnd(ctx, pDeps.End)
 		} else {
-			hasWitness := false
-			for _, pid := range partPartyIDs[pName] {
-				if derivedWitnesses[pid] {
-					hasWitness = true
-					break
-				}
-			}
-			after, err = syncNonSubmittingParticipant(ctx, pDeps.End, before, hasWitness)
+			// Wait on every non-submitting participant, not only one that
+			// hosts a derived witness. A late divulgence to a
+			// non-stakeholder (Carol in the privacy example) would
+			// otherwise be read before it is indexed, and not_visible
+			// could pass falsely.
+			after, err = syncNonSubmittingParticipant(ctx, pDeps.End, before)
 		}
 		if err != nil {
 			return nil, nil, 0, err
@@ -504,23 +502,13 @@ func observeMultiParticipantStep(
 }
 
 // syncNonSubmittingParticipant reads a non-submitting participant's
-// ledger end after a committed step. When expectAdvance is true (the
-// participant hosts a derived witness), it polls until LedgerEnd > before
-// or mpWitnessTimeout expires. Otherwise it waits mpNonWitnessSettle and
-// reads LedgerEnd once so any unexpected cross-participant leak is caught.
-func syncNonSubmittingParticipant(ctx context.Context, end LedgerEnder, before int64, expectAdvance bool) (int64, error) {
-	if !expectAdvance {
-		if mpNonWitnessSettle > 0 {
-			t := time.NewTimer(mpNonWitnessSettle)
-			select {
-			case <-ctx.Done():
-				t.Stop()
-				return 0, ctx.Err()
-			case <-t.C:
-			}
-		}
-		return readLedgerEnd(ctx, end)
-	}
+// ledger end after a committed step. It polls until LedgerEnd > before
+// or mpWitnessTimeout expires, for every non-submitting participant.
+// A participant that hosts no derived witness is included, because a
+// divulgence to a non-stakeholder can still arrive and must be observed
+// before not_visible is evaluated. If the timeout expires, the latest
+// offset is returned rather than silently dropping the read.
+func syncNonSubmittingParticipant(ctx context.Context, end LedgerEnder, before int64) (int64, error) {
 	deadline := time.NewTimer(mpWitnessTimeout)
 	defer deadline.Stop()
 	tick := time.NewTicker(mpWitnessPoll)
