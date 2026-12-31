@@ -55,9 +55,14 @@ Daml SDK. It is a regression test for the Daml model.
 
 Only Linux runs `cdx test`: the sandbox lifecycle is implemented for
 Linux only, and on any other operating system it refuses to start a
-sandbox. CI builds and tests on `linux/amd64` only. The release dry-run
-builds `linux/amd64` and `darwin/arm64` archives; the `darwin/arm64` binary is
-built and checked, not run, in CI. See [Distribution and the module path](distribution.md).
+sandbox. CI builds and tests on `linux/amd64`, and a separate CI job
+builds and tests on `linux/arm64`. The release dry-run builds
+`linux/amd64`, `linux/arm64`, and `darwin/arm64` archives; the
+`darwin/arm64` binary is built and checked, not run, in CI, and the
+`linux/arm64` binary is run by the `linux/arm64` CI job. No `linux/arm64`
+archive is published for `v0.3.0`; `linux/arm64` archives are planned for
+the next release after `v0.3.0`. `cdx mcp` is not supported on
+`linux/arm64` until an `arm64` seccomp filter exists. See [Distribution and the module path](distribution.md).
 
 ## Releases and stability
 

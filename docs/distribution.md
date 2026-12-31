@@ -19,7 +19,8 @@ repository. To check archives you need `sha256sum` (or `shasum`) and
   [v0.3.0](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.3.0).
   It has prebuilt binaries for `linux/amd64` and `darwin/arm64`, a
   CycloneDX software bill of materials (SBOM) for each, and
-  `SHA256SUMS`. The release files are not signed. There are no published
+  `SHA256SUMS`. It has no `linux/arm64` archive; `linux/arm64` archives
+  are planned for the next release after `v0.3.0`. The release files are not signed. There are no published
   OS packages, but a `linux/amd64` container image with `cdx`, the JDK,
   and `dpm` is published for `v0.3.0` at
   `ghcr.io/spinnaker-wind/canton-dx:v0.3.0` (the `v0.3.0` index and
@@ -90,7 +91,9 @@ CGO_ENABLED=0 go build -trimpath \
 boots a local `dpm sandbox`, and the sandbox lifecycle is implemented
 for Linux only: on any other operating system the lifecycle code refuses
 to start a sandbox (`internal/lifecycle/start_other.go`). CI builds and
-tests on `linux/amd64` only. `tooling/versions.env` pins the `dpm` and
+tests on `linux/amd64`, and a separate CI job on GitHub-hosted
+`ubuntu-24.04-arm` runners builds and tests on `linux/arm64`, including
+the live Daml SDK and sandbox checks. `tooling/versions.env` pins the `dpm` and
 JDK versions. `cdx` does not install them; the
 [Quickstart](quickstart.md) explains how.
 
@@ -139,19 +142,26 @@ The version in the archive names and in `cdx version` comes from
 ### Targets and file names
 
 One archive per operating system and architecture, named
-`cdx_<version>_<os>_<arch>.tar.gz`. The targets are `linux/amd64` and
-`darwin/arm64`:
+`cdx_<version>_<os>_<arch>.tar.gz`. The targets are `linux/amd64`,
+`linux/arm64`, and `darwin/arm64`:
 
 ```text
 cdx_<version>_linux_amd64.tar.gz
+cdx_<version>_linux_arm64.tar.gz
 cdx_<version>_darwin_arm64.tar.gz
 ```
 
 Only Linux runs `cdx test` (see
 [What the build gives you, by operating system](#what-the-build-gives-you-by-operating-system)).
 The `darwin/arm64` binary is built and its contents are checked, but it
-is not run by CI. Other targets, such as `linux/arm64`, `darwin/amd64`,
-and `windows/amd64`, are not built.
+is not run by CI. The `linux/arm64` binary is built and checked the same
+way, and the `linux/arm64` CI job runs it on a native `linux/arm64`
+runner. Other targets, such as `darwin/amd64` and `windows/amd64`, are
+not built.
+
+The `v0.3.0` release publishes only the `linux/amd64` and `darwin/arm64`
+archives. The `linux/arm64` archive is planned for the next release
+after `v0.3.0` and is not published now.
 
 ### Archive contents
 
@@ -187,13 +197,15 @@ pinned versions, and check them, with the steps in the
 
 When the results are kept (`tooling/release-dry-run.sh --out-dir <dir>`,
 or `tooling/release-dry-run.sh --keep-out`), the output directory holds,
-next to the two archives:
+next to the three archives:
 
 ```text
 SHA256SUMS                          one line per archive and per SBOM, as written by sha256sum
 cdx_<version>_linux_amd64.cdx.json  CycloneDX SBOM of the linux/amd64 binary
+cdx_<version>_linux_arm64.cdx.json  CycloneDX SBOM of the linux/arm64 binary
 cdx_<version>_darwin_arm64.cdx.json CycloneDX SBOM of the darwin/arm64 binary
 modules_linux_amd64.txt             the go version -m output of the linux/amd64 binary
+modules_linux_arm64.txt             the go version -m output of the linux/arm64 binary
 modules_darwin_arm64.txt            the go version -m output of the darwin/arm64 binary
 ```
 
@@ -219,17 +231,17 @@ How to check and unpack these files is described in
 - **Version and build metadata.** On the host platform, `cdx version`
   and `cdx version --format json` of the unpacked binary must report the
   version in the archive name (the one set with the `-X` flag above).
-  `go version -m` on both binaries must show the module path of
+  `go version -m` on each binary must show the module path of
   `go.mod`, no `replace` directive, no VCS metadata, `-trimpath`,
   `CGO_ENABLED=0`, and the expected `GOOS` and `GOARCH`, and every
   dependency must match `go.mod`.
-- **Checksums.** `SHA256SUMS` must list exactly the two archives and
-  their two SBOMs, and match them.
+- **Checksums.** `SHA256SUMS` must list exactly the three archives and
+  their three SBOMs, and match them.
 - **SBOMs.** Each SBOM must be a regular file, must be CycloneDX JSON,
   and its components (module name and version) must be exactly the
   dependencies that `go version -m` lists for the binary in the matching
   archive.
-- **Reproducibility.** The script builds both targets twice, into two
+- **Reproducibility.** The script builds all three targets twice, into two
   different directories, and compares the archives, the SBOMs, and
   `SHA256SUMS` byte for byte. Any difference fails the dry-run. The
   builds use the pinned Go with `GOPROXY=off`, `GOTOOLCHAIN=local`,
@@ -260,8 +272,9 @@ These items stay deferred, each needing maintainer approval:
 
 **Who this is for / You will need.** Anyone who has downloaded release
 files, or built them with the release dry-run, and wants to check them.
-You will need the two archives, the two SBOMs, and `SHA256SUMS` in one
-directory, plus `sha256sum` (from GNU coreutils, on most Linux systems)
+You will need the archives, the SBOMs, and `SHA256SUMS` in one
+directory (the `v0.3.0` release has two archives and two SBOMs; a
+dry-run from this checkout builds three of each), plus `sha256sum` (from GNU coreutils, on most Linux systems)
 or `shasum` (on macOS), and `tar`. You can download these files from
 the [v0.3.0 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.3.0),
 or build them yourself from a checkout with the release dry-run (see

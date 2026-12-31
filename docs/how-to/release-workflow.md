@@ -6,7 +6,7 @@ what that build produces. You need maintainer access to the repository's
 Actions page, because only a maintainer can start the workflow. Reading
 this page needs nothing installed.
 
-**Use this when:** you want the two release archives, their CycloneDX
+**Use this when:** you want the three release archives, their CycloneDX
 SBOMs (software bills of materials), and `SHA256SUMS` built on a GitHub
 runner, instead of building them locally with the release dry-run.
 
@@ -40,12 +40,12 @@ request, or schedule starts it.
    if any other Go version was used (added after v0.1.1, whose published
    binary was built with Go 1.27.3 and therefore does not reproduce from its
    tag).
-6. It checks the result with `--verify-dir`, copies only the five release
+6. It checks the result with `--verify-dir`, copies only the seven release
    files into a staging directory, and checks that directory again with
    `--verify-dir` and `sha256sum -c SHA256SUMS`.
 7. A hygiene check fails the run if the staging directory holds anything
-   other than the five expected files.
-8. It uploads the five files as one artifact of that workflow run.
+   other than the seven expected files.
+8. It uploads the seven files as one artifact of that workflow run.
 
 The workflow's token can only read the repository contents
 (`permissions: contents: read`). The workflow reads no secret.
@@ -57,11 +57,17 @@ The artifact is named `canton-dx-release-<commit>`, where
 
 ```text
 cdx_<version>_linux_amd64.tar.gz
+cdx_<version>_linux_arm64.tar.gz
 cdx_<version>_darwin_arm64.tar.gz
 cdx_<version>_linux_amd64.cdx.json
+cdx_<version>_linux_arm64.cdx.json
 cdx_<version>_darwin_arm64.cdx.json
 SHA256SUMS
 ```
+
+The `linux/arm64` archive and SBOM are built by the workflow in this
+source tree. They are not part of the `v0.3.0` release; `linux/arm64`
+archives are planned for the next release after `v0.3.0`.
 
 The `modules_*.txt` files that the release dry-run also writes are not
 uploaded.
