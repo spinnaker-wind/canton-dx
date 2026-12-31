@@ -1,0 +1,22 @@
+version: "1"
+name: interface-exercise-direct
+dars:
+  - .daml/dist/interface-exercise-0.0.1.dar
+parties:
+  - Alice
+steps:
+  - id: create-coin
+    actAs:
+      - Alice
+    create:
+      template: "#interface-exercise:Iface:Coin"
+      args:
+        owner: $Alice
+  - id: retire-direct
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-coin.created[Iface:Coin]"
+      choice: Retire
+      interface: "#interface-exercise:Iface:Token"
+      args: {}

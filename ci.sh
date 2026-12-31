@@ -3226,6 +3226,7 @@ EOF
 # Live checks, each run by its own step in the sdk job of ci.yml and in
 # the arm64 live job of arm64.yml, after the existing live steps:
 #   init-structured-check      cdx init with record, enum, variant, ContractId fields
+#   interface-exercise-check   an interface choice exercised on the interface
 # Each check copies its fixture under examples/ into a fresh temporary
 # directory, builds it with the pinned dpm, runs cdx test, and asserts the
 # expected exit code and verdict text. Any other result fails the step.
@@ -3412,6 +3413,34 @@ step_init_structured_check() {
   live_check_cleanup
   [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (run 1 exit ${rc1}, run 2 exit ${rc2}); see above"
   log "${label} PASS (generated scenario ran twice, exit 0, identical normalized reports)"
+}
+
+# ---- 3. direct interface exercise live check ----------------------------
+INTERFACE_EXERCISE_REL="examples/interface-exercise"
+
+# step_interface_exercise_check: builds the interface fixture and runs
+# direct.scenario.yaml, which exercises the interface choice Retire with
+# interface: "#interface-exercise:Iface:Token". The scenario has no
+# assertions, so a committed step exits 0; the report must show the
+# retire-direct step with status ok. The same choice named on the
+# implementing template (template-path.scenario.yaml) is run and its exit
+# code and report are logged for comparison only, as the proposal says.
+step_interface_exercise_check() {
+  local label="interface-exercise-check" direct_rc template_rc bad=0
+  live_check_setup "$label"
+  live_check_fixture "$label" "$INTERFACE_EXERCISE_REL" 'interface-exercise-*.dar'
+  live_check_test "$label" "$LIVE_WORK/direct" "$LIVE_PROJ" direct.scenario.yaml
+  direct_rc="$LIVE_RC"
+  live_check_test "$label" "$LIVE_WORK/template" "$LIVE_PROJ" template-path.scenario.yaml
+  template_rc="$LIVE_RC"
+  log "${label}: direct exit ${direct_rc}, template-path exit ${template_rc} (template path is for comparison only)"
+  [[ "$direct_rc" -eq 0 ]] || { log "${label}: direct interface exercise exited ${direct_rc}, want 0"; bad=1; }
+  live_assert_report "${label} direct" "$LIVE_WORK/direct.json" \
+    '{"other_assertions_pass": true, "steps": {"create-coin": "ok", "retire-direct": "ok"}}' || bad=1
+  live_check_dump "$label" "$LIVE_WORK/direct.json" "$LIVE_WORK/template.json"
+  live_check_cleanup
+  [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (direct exit ${direct_rc}, template-path exit ${template_rc}); see the output and reports above"
+  log "${label} PASS (direct interface exercise exit 0, retire-direct ok)"
 }
 
 # BEGIN prepare-spike (M3 S0-ci, plan question Q-M3-1)
@@ -6487,6 +6516,7 @@ for s in "$@"; do
     kill-guard-probe) kill_guard_probe ;;
     scaffold-check) step_scaffold_check ;;
     init-structured-check) step_init_structured_check ;;
+    interface-exercise-check) step_interface_exercise_check ;;
     scaffold-selftest) step_scaffold_selftest ;;
     prepare-spike) step_prepare_spike ;;
     prepare-spike-selftest) step_prepare_spike_selftest ;;
