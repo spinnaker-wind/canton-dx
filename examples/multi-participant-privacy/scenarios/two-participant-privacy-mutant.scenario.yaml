@@ -1,0 +1,64 @@
+# Two-participant privacy scenario MUTANT (planted failing twin):
+# Identical to multi-participant-privacy.scenario.yaml except Carol (on
+# participant "counterparty") is added to watchers in step 2.
+# Canton delivers the contract over the synchronizer to counterparty for Carol,
+# so Carol's not_visible and invariant MUST fail (OBSERVED-PRESENT, exit 1).
+version: "1"
+name: multi-participant-privacy-mutant
+dars:
+  - .daml/dist/multi-participant-privacy-0.0.1.dar
+participants:
+  - name: bank
+    parties:
+      - Alice
+  - name: counterparty
+    parties:
+      - Bob
+      - Carol
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: bank-only-note
+    actAs:
+      - Alice
+    create:
+      template: "#multi-participant-privacy:MP:PrivateNote"
+      args:
+        owner: $Alice
+        watchers: []
+        label: "bank-internal"
+    expect:
+      visible:
+        Alice:
+          - "MP:PrivateNote"
+      not_visible:
+        Bob:
+          - "MP:PrivateNote"
+        Carol:
+          - "MP:PrivateNote"
+  - id: cross-participant-deal
+    actAs:
+      - Alice
+    create:
+      template: "#multi-participant-privacy:MP:PrivateNote"
+      args:
+        owner: $Alice
+        watchers:
+          - $Bob
+          - $Carol
+        label: "bank-to-bob-leaked-to-carol"
+    expect:
+      visible:
+        Alice:
+          - "MP:PrivateNote"
+        Bob:
+          - "MP:PrivateNote"
+      not_visible:
+        Carol:
+          - "MP:PrivateNote"
+invariants:
+  - never:
+      party: Carol
+      sees: "MP:PrivateNote"

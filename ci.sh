@@ -6266,6 +6266,193 @@ PY
   log "release-dry-run-selftest PASS: baseline dry-run + 20/20 planted failing twins rejected (M5-X8, M5-X9, M5-X10, M6-S7 SBOM)"
 }
 
+
+# ---- Live multi-participant check (Tier T3) ------------------------------
+# Builds examples/multi-participant-privacy with the pinned dpm and runs the
+# two-participant privacy scenario and its planted failing twin on a live
+# dpm sandbox that declares a second local participant.
+#   passing scenario: exit 0; every cross-participant visibility assertion
+#     passes; meta.backend is "sandbox-multi-participant" and meta.tier is "T3".
+#   planted twin (Carol added as a watcher): exit 1, and Carol's
+#     not_visible assertion and the never-invariant both fail with
+#     OBSERVED-PRESENT.
+# On a failed cdx test the first error line and the full stderr are printed.
+
+MULTI_PARTICIPANT_REL="examples/multi-participant-privacy"
+
+# live_check_setup LABEL: require the Java hardening flag and the pinned dpm,
+# export CDX_DPM, and build cdx unless CDX_BIN names a binary.
+live_check_setup() {
+  local label="$1"
+  scaffold_assert_env
+  assert_dpm_cli
+  LIVE_DPM="$(dpm_bin)"
+  [[ -x "$LIVE_DPM" ]] || die "${label}: the pinned dpm is not executable at ${LIVE_DPM}; run dpm-cli first (a failure, not a skip)"
+  export CDX_DPM="$LIVE_DPM"
+  LIVE_BIN="$(e2_cdx_bin)"
+  if [[ -z "${CDX_BIN:-}" ]]; then
+    command -v go >/dev/null || die "${label}: go is not on PATH, cannot build cdx"
+    mkdir -p "$TOOLS_DIR/bin"
+    go build -o "$LIVE_BIN" ./cmd/cdx || die "${label}: go build ./cmd/cdx failed"
+  fi
+  [[ -x "$LIVE_BIN" ]] || die "${label}: cdx binary is not executable (${LIVE_BIN})"
+}
+
+# live_check_fixture LABEL REL DARGLOB: copy ROOT/REL, build it, and require
+# exactly one DAR matching DARGLOB.
+live_check_fixture() {
+  local label="$1" rel="$2" glob="$3"
+  local -a dars=()
+  [[ -d "$ROOT/$rel" ]] || die "${label}: fixture ${rel} is missing"
+  LIVE_WORK="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/cdx-${label}-XXXXXX")" || die "${label}: mktemp -d failed"
+  cp -R "$ROOT/$rel" "$LIVE_WORK/proj" || die "${label}: could not copy fixture ${rel}"
+  LIVE_PROJ="$LIVE_WORK/proj"
+  log "${label}: dpm build ${rel}"
+  (cd "$LIVE_PROJ" && "$LIVE_DPM" build) || die "${label}: dpm build failed in ${rel}"
+  while IFS= read -r -d '' f; do
+    dars+=("$f")
+  done < <(find "$LIVE_PROJ/.daml/dist" -maxdepth 1 -type f -name "$glob" -print0 2>/dev/null || true)
+  if [[ ${#dars[@]} -ne 1 ]]; then
+    die "${label}: expected exactly one built DAR matching ${glob}, found ${#dars[@]}"
+  fi
+  log "${label}: built DAR $(basename "${dars[0]}")"
+}
+
+# live_first_error FILE: print the first line that looks like an error, else
+# the first non-empty line.
+live_first_error() {
+  local f="$1" line=""
+  [[ -s "$f" ]] || return 0
+  line="$(grep -m1 -E 'Error:|error:|failed|exited before|cannot|rejected' "$f" || true)"
+  if [[ -z "$line" ]]; then
+    line="$(grep -m1 -v '^[[:space:]]*$' "$f" || true)"
+  fi
+  printf '%s' "$line"
+}
+
+# live_check_test LABEL OUTBASE DIR SCENARIO: run cdx test, capture stdout and
+# stderr, and on a non-zero exit print the first error line. Always print the
+# full stdout and the full stderr. Sets LIVE_RC.
+live_check_test() {
+  local label="$1" out="$2" dir="$3" scen="$4" first=""
+  LIVE_RC=0
+  (cd "$dir" && reap_run "${label} ${scen}" "$LIVE_BIN" test --report "${out}.json" "$scen") >"${out}.out" 2>"${out}.err" || LIVE_RC=$?
+  log "${label}: cdx test ${scen} exited ${LIVE_RC}"
+  if [[ "$LIVE_RC" -ne 0 ]]; then
+    first="$(live_first_error "${out}.err")"
+    if [[ -z "$first" ]]; then
+      first="$(live_first_error "${out}.out")"
+    fi
+    log "${label}: first error line (${scen}): ${first:-<no output>}"
+  fi
+  printf -- '----- %s: stdout of cdx test %s -----\n' "$label" "$scen" >&2
+  cat "${out}.out" >&2 || true
+  printf -- '----- %s: full stderr of cdx test %s -----\n' "$label" "$scen" >&2
+  cat "${out}.err" >&2 || true
+}
+
+live_check_dump() {
+  local label="$1" f
+  shift
+  for f in "$@"; do
+    [[ -f "$f" ]] || continue
+    printf -- '----- %s: %s -----\n' "$label" "$(basename "$f")" >&2
+    cat "$f" >&2 || true
+    printf '\n' >&2
+  done
+}
+
+live_check_cleanup() {
+  if [[ -n "${LIVE_WORK:-}" && -d "$LIVE_WORK" ]]; then rm -rf -- "$LIVE_WORK"; fi
+  LIVE_WORK=""
+  return 0
+}
+
+# live_assert_report LABEL REPORT WANT_JSON
+live_assert_report() {
+  python3 -I -B - "$@" <<'PY'
+import json, sys
+
+label, path, want_text = sys.argv[1], sys.argv[2], sys.argv[3]
+want = json.loads(want_text)
+try:
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+except Exception as e:
+    print("%s: cannot read report %s: %s" % (label, path, e), file=sys.stderr)
+    sys.exit(1)
+
+bad = False
+got = {}
+for a in doc.get("assertions", []):
+    got.setdefault(a.get("id"), []).append([a.get("outcome"), a.get("reason", "")])
+expected = want.get("assertions", {})
+for aid, exp in expected.items():
+    if got.get(aid) != [list(exp)]:
+        print("%s: assertion %s: got %r, want %r" % (label, aid, got.get(aid), [list(exp)]), file=sys.stderr)
+        bad = True
+    else:
+        print("%s: assertion %s: %s %s (as expected)" % (label, aid, exp[0], exp[1]), file=sys.stderr)
+if want.get("other_assertions_pass"):
+    for aid, values in got.items():
+        if aid in expected:
+            continue
+        for outcome, reason in values:
+            if outcome != "pass":
+                print("%s: unexpected %s: %s %s" % (label, aid, outcome, reason), file=sys.stderr)
+                bad = True
+for key, value in want.get("meta", {}).items():
+    actual = doc.get("meta", {}).get(key)
+    if actual != value:
+        print("%s: meta.%s: got %r, want %r" % (label, key, actual, value), file=sys.stderr)
+        bad = True
+steps = {}
+for s in doc.get("steps", []):
+    steps.setdefault(s.get("id"), []).append(s.get("status"))
+for sid, status in want.get("steps", {}).items():
+    if steps.get(sid) != [status]:
+        print("%s: step %s: got status %r, want %r" % (label, sid, steps.get(sid), [status]), file=sys.stderr)
+        bad = True
+sys.exit(1 if bad else 0)
+PY
+}
+
+step_multi_participant_check() {
+  local label="multi-participant-check" pass_rc mutant_rc bad=0
+  live_check_setup "$label"
+  live_check_fixture "$label" "$MULTI_PARTICIPANT_REL" 'multi-participant-privacy-*.dar'
+  live_check_test "$label" "$LIVE_WORK/pass" "$LIVE_PROJ" scenarios/two-participant-privacy.scenario.yaml
+  pass_rc="$LIVE_RC"
+  live_check_test "$label" "$LIVE_WORK/mutant" "$LIVE_PROJ" scenarios/two-participant-privacy-mutant.scenario.yaml
+  mutant_rc="$LIVE_RC"
+  [[ "$pass_rc" -eq 0 ]] || { log "${label}: passing scenario exited ${pass_rc}, want 0"; bad=1; }
+  live_assert_report "${label} pass" "$LIVE_WORK/pass.json" \
+    '{"assertions": {
+        "bank-only-note.expect.visible[Alice][MP:PrivateNote]": ["pass", ""],
+        "bank-only-note.expect.not_visible[Bob][MP:PrivateNote]": ["pass", ""],
+        "bank-only-note.expect.not_visible[Carol][MP:PrivateNote]": ["pass", ""],
+        "cross-participant-deal.expect.visible[Alice][MP:PrivateNote]": ["pass", ""],
+        "cross-participant-deal.expect.visible[Bob][MP:PrivateNote]": ["pass", ""],
+        "cross-participant-deal.expect.not_visible[Carol][MP:PrivateNote]": ["pass", ""],
+        "invariants[0].never": ["pass", ""]
+      },
+      "other_assertions_pass": true,
+      "meta": {"backend": "sandbox-multi-participant", "tier": "T3"},
+      "steps": {"bank-only-note": "ok", "cross-participant-deal": "ok"}}' || bad=1
+  [[ "$mutant_rc" -eq 1 ]] || { log "${label}: planted failing twin exited ${mutant_rc}, want 1"; bad=1; }
+  live_assert_report "${label} twin" "$LIVE_WORK/mutant.json" \
+    '{"assertions": {
+        "cross-participant-deal.expect.not_visible[Carol][MP:PrivateNote]": ["fail", "OBSERVED-PRESENT"],
+        "invariants[0].never": ["fail", "OBSERVED-PRESENT"]
+      },
+      "meta": {"backend": "sandbox-multi-participant", "tier": "T3"}}' || bad=1
+  live_check_dump "$label" "$LIVE_WORK/pass.json" "$LIVE_WORK/mutant.json"
+  live_check_cleanup
+  [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (passing exit ${pass_rc}, twin exit ${mutant_rc}); see the reports above"
+  log "${label} PASS (passing scenario exit 0 on sandbox-multi-participant T3; planted twin exit 1 with Carol OBSERVED-PRESENT)"
+}
+
+
 [[ $# -gt 0 ]] || die "usage: ./ci.sh <step>..."
 for s in "$@"; do
   case "$s" in
@@ -6310,6 +6497,7 @@ for s in "$@"; do
     mcp-check-selftest) step_mcp_check_selftest ;;
     release-dry-run) step_release_dry_run ;;
     release-dry-run-selftest) step_release_dry_run_selftest ;;
+    multi-participant-check) step_multi_participant_check ;;
     all-go) step_go_assert; step_fmt; step_vet; step_test; step_build; step_scenario1_golden_twice_selftest; step_corpus_selftest; step_matrix_selftest; step_reap_selftest; step_scaffold_selftest; step_prepare_spike_selftest; step_proto_gen_selftest; step_dry_run_selftest; step_example_selftest; step_mcp_check; step_mcp_check_selftest; step_kill_guard_selftest; step_quickstart_signal_selftest; step_release_dry_run_selftest; step_lint; step_vuln ;;
     *) die "unknown step: $s" ;;
   esac

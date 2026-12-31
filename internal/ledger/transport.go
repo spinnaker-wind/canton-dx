@@ -784,6 +784,12 @@ type StatusError struct {
 
 	method, apiPath, contentType, shaPrefix string
 	bodyBytes                               int
+	// stableBytes is len(raw) after rewriting each ISO-8601 UTC
+	// timestamp to a canonical 6-digit microsecond fraction. Canton
+	// formats submittedAt with DateTimeFormatter.ISO_INSTANT, which
+	// drops trailing zeros and prints 6, 3, or 0 fractional digits.
+	// A 6-digit fraction and a 3-digit fraction differ by 3 bytes.
+	stableBytes int
 }
 
 // Error reports the historical "ledger: METHOD path: HTTP <status>"
@@ -853,6 +859,7 @@ func httpStatusError(method, apiPath string, resp *http.Response, raw []byte) er
 		contentType: ct,
 		bodyBytes:   len(raw),
 		shaPrefix:   prefix,
+		stableBytes: stableErrorBodyBytes(raw),
 	}
 }
 
@@ -904,4 +911,63 @@ func allowlistedCode(raw []byte) string {
 		return ""
 	}
 	return s
+}
+
+// isoUTCTimestamp matches an ISO-8601 UTC timestamp as Canton prints
+// submittedAt, with an optional fractional second.
+var isoUTCTimestamp = regexp.MustCompile(`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z`)
+
+// stableErrorBodyBytes returns the length of raw after each ISO-8601 UTC
+// timestamp is rewritten to exactly 6 fractional digits. Only that
+// timestamp field is rewritten. Other content, including contract ids,
+// trace ids, and ports, is left unchanged, so a real change in body
+// length still changes the reported size.
+func stableErrorBodyBytes(raw []byte) int {
+	return len(canonicalizeISOTimestamps(raw))
+}
+
+func canonicalizeISOTimestamps(raw []byte) []byte {
+	return isoUTCTimestamp.ReplaceAllFunc(raw, func(m []byte) []byte {
+		s := string(m)
+		// s ends with Z. Split off the fractional part if present.
+		body := s[:len(s)-1]
+		dot := strings.LastIndexByte(body, '.')
+		frac := ""
+		base := body
+		if dot >= 0 {
+			base = body[:dot]
+			frac = body[dot+1:]
+		}
+		if len(frac) > 6 {
+			// Nanosecond fractions are not produced by Daml microsecond
+			// timestamps. Leave them unchanged rather than truncating.
+			return m
+		}
+		for len(frac) < 6 {
+			frac += "0"
+		}
+		return []byte(base + "." + frac + "Z")
+	})
+}
+
+// StableBodyBytes returns the error-body length after canonicalizing
+// ISO-8601 UTC timestamp fractions. It is used only when a rejection
+// reason is written into a report, so the recorded bytes= value does
+// not depend on whether Canton omitted trailing fractional zeros.
+func (e *StatusError) StableBodyBytes() int {
+	if e == nil {
+		return 0
+	}
+	if e.stableBytes == 0 && e.bodyBytes != 0 {
+		return e.bodyBytes
+	}
+	return e.stableBytes
+}
+
+// BodyBytes returns the raw error-body length.
+func (e *StatusError) BodyBytes() int {
+	if e == nil {
+		return 0
+	}
+	return e.bodyBytes
 }

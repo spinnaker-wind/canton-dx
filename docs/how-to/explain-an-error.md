@@ -142,6 +142,10 @@ No catalog entry. This is not one of the 10 Canton error codes in the cdx error 
 | exit 4 and a message on standard error | Invalid input: no argument or more than one, an unknown flag, a refused or unreadable file, input over 256 KiB, or input that is not valid text or JSON. Run `cdx explain --help`. |
 | `remote lookup is not supported` (exit 4) | `--endpoint` and `--command-id` ask for a remote lookup, which this version does not support. Give a code, a file, or `-` instead. |
 
+## Value-level inspection
+
+`cdx explain` stays an offline catalog of Canton and Daml ledger error codes. It does not replay a transaction or show the values inside it. For witness explanations, use the separate `dpm trace` plugin; see [Using `dpm trace` next to `cdx`](../dpm-trace-interop.md). A value-level transaction debugger, `dpm debug`, is proposed in [Canton Dev Fund proposal 1387](https://github.com/canton-foundation/canton-dev-fund/pull/1387). It is not part of the pinned `dpm` 1.1.3 toolchain, and `cdx` does not include a value-level debugger.
+
 ## Related
 
 - [cdx explain reference](../cdx-explain.md): the reference for `cdx explain`

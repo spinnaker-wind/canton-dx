@@ -76,3 +76,33 @@ func TestRejectionReasonHasNoBodyDigest(t *testing.T) {
 
 // bodyBytesRe matches the body length part of a ledger error text.
 var bodyBytesRe = regexp.MustCompile("bytes=[0-9]+")
+
+// TestRejectionReasonCanonicalizesTimestampFraction pins the arm64
+// c05-divulgence flake: two CONTRACT_NOT_FOUND bodies that differ only
+// in the submittedAt fractional-second width must produce the same
+// rejection reason, and that reason must keep bytes=.
+func TestRejectionReasonCanonicalizesTimestampFraction(t *testing.T) {
+	longFrac := `{"code":"CONTRACT_NOT_FOUND","context":{"commands":"{submittedAt: '2026-12-13T23:42:52.064336Z'}"}}`
+	shortFrac := `{"code":"CONTRACT_NOT_FOUND","context":{"commands":"{submittedAt: '2026-12-13T23:42:52.064Z'}"}}`
+	if len(longFrac)-len(shortFrac) != 3 {
+		t.Fatalf("fixture length delta = %d, want 3", len(longFrac)-len(shortFrac))
+	}
+	a, ra := rejectionReason(t, 404, longFrac)
+	b, rb := rejectionReason(t, 404, shortFrac)
+	if !ra || !rb {
+		t.Fatalf("both answers must be rejections: %v %v", ra, rb)
+	}
+	if a != b {
+		t.Fatalf("reasons differ only by timestamp fraction width:\n%s\n%s", a, b)
+	}
+	if !strings.Contains(a, "bytes=") {
+		t.Fatalf("bytes= was removed: %q", a)
+	}
+	// A body whose length differs for a reason other than the timestamp
+	// fraction must still report a different bytes= value.
+	other := `{"code":"CONTRACT_NOT_FOUND","cause":"extra","context":{"commands":"{submittedAt: '2026-12-13T23:42:52.064336Z'}"}}`
+	c, _ := rejectionReason(t, 404, other)
+	if c == a {
+		t.Fatalf("unrelated body length change was hidden: %q", c)
+	}
+}

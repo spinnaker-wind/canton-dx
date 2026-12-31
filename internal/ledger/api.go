@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
 )
 
@@ -88,6 +89,51 @@ func (c *Client) LedgerEnd(ctx context.Context) (int64, error) {
 		return 0, fmt.Errorf("ledger: ledger-end: negative offset")
 	}
 	return out.Offset, nil
+}
+
+// ListKnownParties returns every party ID currently known to this
+// participant (GET /v2/parties), paging through nextPageToken up to a
+// conservative page cap. Multi-participant runs use it to wait for
+// party-to-participant topology convergence across participants before
+// submitting cross-participant transactions.
+func (c *Client) ListKnownParties(ctx context.Context) ([]string, error) {
+	const maxPages = 64
+	var parties []string
+	var pageToken string
+	seenTokens := make(map[string]bool)
+	for page := 0; page < maxPages; page++ {
+		rawQuery := "pageSize=1000"
+		if pageToken != "" {
+			rawQuery += "&pageToken=" + url.QueryEscape(pageToken)
+		}
+		raw, err := c.doRaw(ctx, http.MethodGet, "/v2/parties", rawQuery, nil, "")
+		if err != nil {
+			return nil, err
+		}
+		var out struct {
+			PartyDetails []struct {
+				Party string `json:"party"`
+			} `json:"partyDetails"`
+			NextPageToken string `json:"nextPageToken"`
+		}
+		if err := json.Unmarshal(raw, &out); err != nil {
+			return nil, fmt.Errorf("ledger: list parties: %w", err)
+		}
+		for _, pd := range out.PartyDetails {
+			if pd.Party != "" {
+				parties = append(parties, pd.Party)
+			}
+		}
+		if out.NextPageToken == "" {
+			return parties, nil
+		}
+		if seenTokens[out.NextPageToken] {
+			return nil, fmt.Errorf("ledger: list parties: repeated nextPageToken")
+		}
+		seenTokens[out.NextPageToken] = true
+		pageToken = out.NextPageToken
+	}
+	return nil, fmt.Errorf("ledger: list parties: exceeded %d pages", maxPages)
 }
 
 // AllocateParty allocates a party with hint (POST /v2/parties).

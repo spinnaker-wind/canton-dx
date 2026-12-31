@@ -28,6 +28,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"github.com/spinnaker-wind/canton-dx/internal/backend/sandbox"
 	"github.com/spinnaker-wind/canton-dx/internal/ledger"
@@ -94,6 +95,11 @@ type Config struct {
 	// TempDir is the parent for the sandbox's private temp directory;
 	// empty means the system default.
 	TempDir string
+	// ParticipantCount is the number of local Canton participants to boot.
+	// 0 or 1 boots the default single-participant sandbox (unchanged).
+	// Values 2..4 boot one sandbox JVM with ParticipantCount-1 additional
+	// participants connected to the local synchronizer.
+	ParticipantCount int
 	// Alloc hands out the port blocks: the first is booted and the
 	// second is the single retry if a port is busy. Nil means the
 	// default random block-aligned draw in [21000, 29000). Tests set it
@@ -141,6 +147,14 @@ type Env struct {
 	// Ports is the block the sandbox actually bound, which differs from
 	// the first request if the sandbox retried on a busy port.
 	Ports sandbox.Ports
+	// ExtraLedgers holds one JSON Ledger API client per additional
+	// participant when Config.ParticipantCount > 1, in participant order
+	// (index 0 corresponds to scenario participant index 1). Nil in
+	// single-participant mode.
+	ExtraLedgers []*ledger.Client
+	// ExtraPorts holds the explicit loopback ports bound by each
+	// additional participant. Nil in single-participant mode.
+	ExtraPorts []sandbox.ParticipantPorts
 }
 
 // handle is the part of a started sandbox that Run uses; the real
@@ -165,6 +179,9 @@ type startReq struct {
 	Ports sandbox.Ports
 	// Next returns the disjoint block for one retry on a busy port.
 	Next func() (sandbox.Ports, error)
+	// ExtraParticipants holds the explicit 3-port blocks for additional
+	// participants when Config.ParticipantCount > 1.
+	ExtraParticipants []sandbox.ParticipantPorts
 }
 
 // Run boots a sandbox per cfg and calls body with a client for it. The
@@ -201,7 +218,19 @@ func run(ctx context.Context, cfg Config, body func(context.Context, *Env) error
 	if err != nil {
 		return fmt.Errorf("lifecycle: ports: %w", err)
 	}
-	h, err := start(ctx, startReq{DPM: cfg.DPM, Dir: cfg.Dir, TempDir: cfg.TempDir, Ports: first, Next: alloc.Next})
+	var extraPorts []sandbox.ParticipantPorts
+	if cfg.ParticipantCount > 1 {
+		extraCount := cfg.ParticipantCount - 1
+		extraPorts = make([]sandbox.ParticipantPorts, 0, extraCount)
+		for i := 0; i < extraCount; i++ {
+			b, berr := alloc.Next()
+			if berr != nil {
+				return fmt.Errorf("lifecycle: extra participant %d ports: %w", i+1, berr)
+			}
+			extraPorts = append(extraPorts, sandbox.ParticipantPorts{Ledger: b.Ledger, Admin: b.Admin, JSON: b.JSON})
+		}
+	}
+	h, err := start(ctx, startReq{DPM: cfg.DPM, Dir: cfg.Dir, TempDir: cfg.TempDir, Ports: first, Next: alloc.Next, ExtraParticipants: extraPorts})
 	if err != nil {
 		return fmt.Errorf("lifecycle: start sandbox: %w", err)
 	}
@@ -238,7 +267,21 @@ func run(ctx context.Context, cfg Config, body func(context.Context, *Env) error
 	// Runs before the Stop defer above (last in, first out): end the
 	// watcher so it cannot see the exit that Stop itself causes.
 	defer func() { cancel(nil); <-watched }()
-	err = body(bodyCtx, &Env{Ledger: client, Ports: bound})
+	var extraLedgers []*ledger.Client
+	if len(extraPorts) > 0 {
+		extraLedgers = make([]*ledger.Client, len(extraPorts))
+		for i, ep := range extraPorts {
+			ec, cerr := ledger.New("http://127.0.0.1:" + strconv.Itoa(ep.JSON))
+			if cerr != nil {
+				return fmt.Errorf("lifecycle: extra participant %d ledger client: %w", i+1, cerr)
+			}
+			extraLedgers[i] = ec
+		}
+		if rerr := waitExtraParticipantsReady(bodyCtx, extraLedgers); rerr != nil {
+			return fmt.Errorf("lifecycle: extra participants ready: %w", rerr)
+		}
+	}
+	err = body(bodyCtx, &Env{Ledger: client, Ports: bound, ExtraLedgers: extraLedgers, ExtraPorts: extraPorts})
 	if ctx.Err() == nil && errors.Is(context.Cause(bodyCtx), ErrSandboxExited) {
 		err = errors.Join(err, ErrSandboxExited)
 	}
@@ -246,7 +289,46 @@ func run(ctx context.Context, cfg Config, body func(context.Context, *Env) error
 }
 
 // check applies the hygiene rules; it never starts anything.
+// waitExtraParticipantsReady polls GET /v2/state/ledger-end on every
+// extra participant until all respond cleanly or bodyCtx/timeout ends.
+func waitExtraParticipantsReady(ctx context.Context, clients []*ledger.Client) error {
+	deadline := time.NewTimer(60 * time.Second)
+	defer deadline.Stop()
+	tick := time.NewTicker(250 * time.Millisecond)
+	defer tick.Stop()
+	ready := make([]bool, len(clients))
+	for {
+		allReady := true
+		for i, cl := range clients {
+			if ready[i] {
+				continue
+			}
+			probeCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+			_, err := cl.LedgerEnd(probeCtx)
+			cancel()
+			if err == nil {
+				ready[i] = true
+			} else {
+				allReady = false
+			}
+		}
+		if allReady {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return context.Cause(ctx)
+		case <-deadline.C:
+			return fmt.Errorf("timed out waiting for %d extra participant(s) JSON Ledger API", len(clients))
+		case <-tick.C:
+		}
+	}
+}
+
 func (c Config) check() error {
+	if c.ParticipantCount < 0 || c.ParticipantCount > sandbox.MaxExtraParticipants+1 {
+		return fmt.Errorf("%w: participant count %d must be 0..%d", ErrConfig, c.ParticipantCount, sandbox.MaxExtraParticipants+1)
+	}
 	if !filepath.IsAbs(c.DPM) {
 		return fmt.Errorf("%w: dpm path %q is not absolute", ErrConfig, c.DPM)
 	}

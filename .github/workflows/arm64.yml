@@ -217,3 +217,16 @@ jobs:
           printf '::stop-commands::%s\n' "$fence"
           export DPM_AUTO_INSTALL=false
           ./ci.sh corpus-golden
+
+      - name: "Multi-participant - two-participant privacy scenario and planted twin, live sandbox run"
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          fence="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          [[ "$fence" =~ ^[0-9a-f]{32}$ ]] || { echo "failed to generate fence token" >&2; exit 1; }
+          exec 2>&1
+          resume() { printf '::%s::\n' "$fence"; }
+          trap resume EXIT
+          printf '::stop-commands::%s\n' "$fence"
+          export DPM_AUTO_INSTALL=false
+          ./ci.sh multi-participant-check

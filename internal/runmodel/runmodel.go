@@ -46,12 +46,44 @@ const MaxDARCount = 16
 // changing this constant only.
 const MaxDARAggregateBytes = 64 << 20
 
+// MaxParticipants is the maximum number of local Canton participants a
+// single multi-participant scenario may declare: 4. Each extra participant
+// allocates three additional loopback TCP ports (Ledger API, Admin API,
+// and JSON Ledger API) and an in-memory participant instance inside the
+// sandbox JVM, so this cap keeps local and CI resource use bounded.
+const MaxParticipants = 4
+
+// Participant declares one local Canton participant node and the scenario
+// parties hosted on it. In a multi-participant scenario, every declared
+// party in Scenario.Parties must appear in exactly one Participant.Parties
+// list. The zero value is empty and invalid when listed in
+// Scenario.Participants.
+type Participant struct {
+	// Name is the scenario author's logical label for this participant,
+	// for example "bank" or "counterparty". Format: 1 to 32 ASCII
+	// characters matching ^[A-Za-z][A-Za-z0-9_-]*$, unique within
+	// Scenario.Participants. It is used for routing and diagnostics only
+	// and never written into generated Canton HOCON files.
+	Name string
+	// Parties are the scenario party names hosted on this participant,
+	// for example ["Alice"] or ["Bob", "Carol"]. Each name must be
+	// declared in Scenario.Parties and assigned to no other participant.
+	Parties []string
+}
+
 // Scenario is an in-memory list of steps (not YAML; this package does
 // not parse YAML). Run validates every step id before it allocates
 // parties or submits commands.
 type Scenario struct {
 	// Name is the JUnit suite name and every case's classname.
 	Name string
+	// Participants is the optional multi-participant topology declared
+	// by the scenario. When nil or empty, the scenario runs against a
+	// single sandbox participant (Tier T2) with unchanged behavior and
+	// byte-identical golden reports. When non-empty, it holds 2 to
+	// MaxParticipants entries that partition Parties into disjoint
+	// hosting sets (Tier T3).
+	Participants []Participant
 	// Parties are scenario names (Alice, Bank) allocated in order
 	// through parties.Allocate before the first step runs.
 	Parties []string
