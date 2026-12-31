@@ -84,6 +84,11 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/cdx-arm64-release"
           rm -rf -- "$out"
+          # The previous step ran ./ci.sh release-dry-run, which installed the pinned
+          # cyclonedx-gomod for this host into $RUNNER_TEMP/cdx-tools. ci.sh does not
+          # pass extra arguments through, so call the script directly and point it at
+          # that binary. The script re-checks the binary's pinned sha256 itself.
+          export CDX_CYCLONEDX_GOMOD="$RUNNER_TEMP/cdx-tools/cyclonedx-gomod"
           bash tooling/release-dry-run.sh --version 0.0.0-dryrun --out-dir "$out"
           bash tooling/release-dry-run.sh --verify-dir "$out" --version 0.0.0-dryrun
           (cd "$out" && sha256sum -c SHA256SUMS)
