@@ -27,6 +27,7 @@ package darinit
 import (
 	"archive/zip"
 	"bytes"
+	"fmt"
 	"sort"
 	"strings"
 
@@ -49,6 +50,12 @@ const (
 	// MaxDependencySteps caps the earlier create steps added for ContractId
 	// fields.
 	MaxDependencySteps = 16
+	// MaxStructuredTypeNodes caps how many type nodes the structured decoder
+	// and the starter-value substitution may visit in one package. Interned
+	// types are resolved once and shared, so a valid package stays far below
+	// this cap; the cap is a backstop against any remaining expansion of a
+	// shared type graph into a tree.
+	MaxStructuredTypeNodes = 1 << 20
 )
 
 // typeForm says what a decoded Daml-LF type expression is.
@@ -82,6 +89,9 @@ type typeNode struct {
 	// interned is the interned type index while decoding; resolved later.
 	interned int
 	bad      bool
+	// resolved is set once typeResolver has replaced every interned
+	// reference inside this node, so a shared node is not resolved twice.
+	resolved bool
 }
 
 // dataForm says what a data type definition is.
@@ -368,8 +378,11 @@ func decodeStructuredPackage(b []byte, isLF2 bool) (*structuredInfo, error) {
 	r := &typeResolver{tables: tables}
 	for _, d := range info.defs {
 		for i := range d.fields {
-			d.fields[i].typ = r.resolve(d.fields[i].typ, 0)
+			d.fields[i].typ = r.resolve(d.fields[i].typ, 0, 0)
 		}
+	}
+	if r.over {
+		return nil, fmt.Errorf("%w: structured type graph exceeds %d visited nodes", ErrInvalidDAR, MaxStructuredTypeNodes)
 	}
 	return info, nil
 }
@@ -708,22 +721,56 @@ func decodeConNode(b []byte, tables *pkgTables, depth int) *typeNode {
 // typeResolver replaces interned type references. Daml-LF requires an
 // interned type to refer only to earlier entries, so a reference to its own
 // or a later index is rejected, which also rules out cycles.
+//
+// Each interned type is resolved once and the resolved node is shared by
+// every later reference. Without that sharing, an interned entry that
+// refers to the previous entry many times would be expanded once per
+// reference, and a small shared graph would become a tree whose size is the
+// fan-out raised to the number of levels. nodes counts visited nodes and
+// stops the walk at MaxStructuredTypeNodes.
 type typeResolver struct {
 	tables *pkgTables
+	// memo[i] is the resolved form of interned type i, or nil if it has
+	// not been resolved yet.
+	memo []*typeNode
+	// resolving[i] is true while interned type i is being resolved.
+	resolving []bool
+	// nodes is the number of type nodes visited so far in this package.
+	nodes int
+	// over is set when nodes exceeds MaxStructuredTypeNodes.
+	over bool
 }
 
-func (r *typeResolver) resolve(n *typeNode, depth int) *typeNode {
+// charge counts one visited node and reports whether the budget remains.
+func (r *typeResolver) charge() bool {
+	r.nodes++
+	if r.nodes > MaxStructuredTypeNodes {
+		r.over = true
+		return false
+	}
+	return true
+}
+
+func (r *typeResolver) resolve(n *typeNode, depth, hops int) *typeNode {
+	if !r.charge() {
+		return &typeNode{bad: true}
+	}
 	if n == nil {
 		return &typeNode{bad: true}
 	}
 	if depth > maxTypeDepth*2 {
 		return &typeNode{bad: true}
 	}
+	if n.resolved {
+		// A shared node that was already resolved is returned as is, so a
+		// later parent does not walk the shared graph again.
+		return n
+	}
 	if n.form == formApp {
-		lhs := r.resolve(n.args[0], depth+1)
+		lhs := r.resolve(n.args[0], depth+1, hops)
 		var rhs *typeNode
 		if len(n.args) > 1 && n.args[1] != nil {
-			rhs = r.resolve(n.args[1], depth+1)
+			rhs = r.resolve(n.args[1], depth+1, hops)
 		}
 		if lhs.form == formApp {
 			// Nested applications are not needed for field types.
@@ -741,14 +788,45 @@ func (r *typeResolver) resolve(n *typeNode, depth int) *typeNode {
 		if idx < 0 || idx >= len(r.tables.internedTypes) {
 			return &typeNode{bad: true}
 		}
-		target := decodeTypeNode(r.tables.internedTypes[idx], r.tables, 0)
-		if target.interned > 0 && target.interned-1 >= idx {
+		if hops+1 > maxTypeDepth*2 {
+			// Same bound as before memoization: a chain of more than
+			// maxTypeDepth*2 interned indirections is rejected.
 			return &typeNode{bad: true}
 		}
-		return r.resolve(target, depth+1)
+		return r.resolveInterned(idx, hops+1)
 	}
 	for i := range n.args {
-		n.args[i] = r.resolve(n.args[i], depth+1)
+		n.args[i] = r.resolve(n.args[i], depth+1, hops)
 	}
+	n.resolved = true
 	return n
+}
+
+// resolveInterned resolves interned type idx once. The entry is resolved
+// from depth 0, independent of the depth of the reference, so the cached
+// result does not depend on which reference reached it first. The interned
+// chain length is still bounded because each entry may only refer to
+// earlier entries and decodeTypeNode bounds nesting inside one entry.
+func (r *typeResolver) resolveInterned(idx, hops int) *typeNode {
+	if r.memo == nil {
+		r.memo = make([]*typeNode, len(r.tables.internedTypes))
+		r.resolving = make([]bool, len(r.tables.internedTypes))
+	}
+	if r.memo[idx] != nil {
+		return r.memo[idx]
+	}
+	if r.resolving[idx] {
+		return &typeNode{bad: true}
+	}
+	r.resolving[idx] = true
+	target := decodeTypeNode(r.tables.internedTypes[idx], r.tables, 0)
+	var out *typeNode
+	if target.interned > 0 && target.interned-1 >= idx {
+		out = &typeNode{bad: true}
+	} else {
+		out = r.resolve(target, 0, hops)
+	}
+	r.resolving[idx] = false
+	r.memo[idx] = out
+	return out
 }
