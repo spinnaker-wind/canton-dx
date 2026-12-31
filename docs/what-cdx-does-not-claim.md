@@ -27,6 +27,17 @@ A passing run shows that, for **this scenario**, **this party set**,
 authorizer assertions held on a fresh local sandbox running the pinned
 Daml SDK. It is a regression test for the Daml model.
 
+### Multi-participant first slice (post-`v0.3.0`)
+
+When a scenario declares `participants`, `cdx test` boots 2 to 4 distinct
+local Canton participants connected to one local synchronizer inside a
+single `dpm sandbox` JVM and emits a Tier `T3` report
+(`meta.backend: "sandbox-multi-participant"`). Even in that mode, `cdx`
+still runs locally without authentication enforcement and does **not**
+cover multi-synchronizer / multi-domain routing, multi-hosted parties,
+cross-participant co-signing in one step, or remote/production validator
+clusters.
+
 ## What a passing run does not show
 
 - **It is not an audit.** It checks the assertions written in the

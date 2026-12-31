@@ -77,6 +77,11 @@ const (
 	ctxInvariant = "invariant"
 	// ctxNever is the value of an invariant's "never" key.
 	ctxNever = "never"
+	// ctxParticipants is the value of the root key "participants": a
+	// sequence of participant mappings.
+	ctxParticipants = "participants"
+	// ctxParticipant is one entry of the participants sequence.
+	ctxParticipant = "participant"
 )
 
 // Sentinel errors from [YAMLLoader.Parse]. Each is wrapped in an
@@ -182,10 +187,10 @@ var (
 // the two drift apart. authorizers lists minimalActAs so that the
 // author gets the specific "not supported yet" refusal instead of an
 // unknown-key message.
-var yamlKeys = map[string][]string{ctxRoot: {"version", "name", "dars", "parties", "steps", "invariants"},
+var yamlKeys = map[string][]string{ctxRoot: {"version", "name", "dars", "participants", "parties", "steps", "invariants"},
 	ctxStep: {"id", "actAs", "create", "exercise", "disclose", "expect"}, ctxCreate: {"template", "args"}, ctxExercise: {"contract", "choice", "args", "interface"},
 	ctxExpect: {"visible", "not_visible", "authorizers", "fails"}, ctxAuthorizers: {"exactly", "includes", "minimalActAs"}, ctxFails: {"category"},
-	ctxInvariant: {"never"}, ctxNever: {"party", "sees"}}
+	ctxInvariant: {"never"}, ctxNever: {"party", "sees"}, ctxParticipant: {"name", "parties"}}
 
 // yamlDriveRe matches a Windows drive prefix such as "C:" or "c:x".
 // A dars entry with one would name a location outside the workspace
@@ -545,6 +550,10 @@ func childCtx(ctx, key string, seq bool) string {
 		return ctxInvariant
 	case !seq && ctx == ctxInvariant && key == ctxNever:
 		return ctxNever
+	case !seq && ctx == ctxRoot && key == ctxParticipants:
+		return ctxParticipants
+	case seq && ctx == ctxParticipants:
+		return ctxParticipant
 	}
 	return ctxValue
 }
@@ -562,6 +571,9 @@ type yamlDoc struct {
 	// DARs is the raw dars node, checked by yamlDARs.
 	// Kind 0 means absent.
 	DARs yaml.Node `yaml:"dars"`
+	// Participants is the optional multi-participant topology list,
+	// copied to [Document.Participants].
+	Participants []yamlParticipant `yaml:"participants"`
 	// Parties is the declared party list, copied to
 	// [Document.Parties].
 	Parties []string `yaml:"parties"`
@@ -571,6 +583,17 @@ type yamlDoc struct {
 	// Invariants is the raw invariants node, checked by
 	// yamlInvariants. Kind 0 means absent.
 	Invariants yaml.Node `yaml:"invariants"`
+}
+
+// yamlParticipant is the typed-decode target for one entry in the
+// optional top-level participants list.
+type yamlParticipant struct {
+	// Name is the logical participant name, copied to
+	// runmodel.Participant.Name.
+	Name string `yaml:"name"`
+	// Parties are the scenario party names hosted on this participant,
+	// copied to runmodel.Participant.Parties.
+	Parties []string `yaml:"parties"`
 }
 
 // yamlStep is the typed-decode target for one step. Fields follow
@@ -643,6 +666,12 @@ func (raw *yamlDoc) document() (*Document, error) {
 	}
 	// doc is the result, filled step by step below.
 	doc := &Document{Version: "1", Name: raw.Name, DARs: dars, Parties: raw.Parties}
+	if len(raw.Participants) > 0 {
+		doc.Participants = make([]runmodel.Participant, len(raw.Participants))
+		for i, p := range raw.Participants {
+			doc.Participants[i] = runmodel.Participant{Name: p.Name, Parties: p.Parties}
+		}
+	}
 	// s is one typed step, in file order.
 	for _, s := range raw.Steps {
 		// st is s mapped onto [Step]; its Create and Exercise

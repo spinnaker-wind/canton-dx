@@ -53,6 +53,14 @@ type Document struct {
 	// can fill runmodel.Scenario.Name without a second input.
 	Name string
 
+	// Participants is the optional multi-participant topology declared
+	// by the scenario. When empty, the scenario runs against a single
+	// sandbox participant. When non-empty, [Validate] and
+	// [ValidateStatic] enforce that 2 to [runmodel.MaxParticipants]
+	// participants partition [Document.Parties] and that every step's
+	// ActAs parties share one participant.
+	Participants []runmodel.Participant
+
 	// Parties are the declared scenario party names, such as
 	// "Alice" or "Bank", that steps may act as. Order is the
 	// allocation order the runner will use. Valid values: zero
@@ -289,7 +297,12 @@ func (d Document) ToRunner() runmodel.Scenario {
 		st := d.Steps[i]
 		steps[i] = runmodel.Step{ID: st.ID, ActAs: st.ActAs, Create: st.Create, Exercise: st.Exercise, Disclose: st.Disclose, Fails: st.Fails}
 	}
-	return runmodel.Scenario{Name: d.Name, Parties: d.Parties, Steps: steps}
+	var participants []runmodel.Participant
+	if len(d.Participants) > 0 {
+		participants = make([]runmodel.Participant, len(d.Participants))
+		copy(participants, d.Participants)
+	}
+	return runmodel.Scenario{Name: d.Name, Participants: participants, Parties: d.Parties, Steps: steps}
 }
 
 // ToRunnerWithDARs is [Document.ToRunner] plus the DAR bytes that
@@ -775,7 +788,7 @@ func Validate(doc Document, workspaceRoot string) error {
 	// reference rule of issue #201), then '#'-free secrets.
 	// The first error stops the walk. DAR paths are checked
 	// after, because they take a workspace root.
-	for _, fn := range []func(Document) error{checkSteps, checkPartyRefs, checkUserRefs, checkStepRefs, checkInterfaceExercises, checkAssertions, checkSecrets} {
+	for _, fn := range []func(Document) error{checkSteps, checkPartyRefs, checkParticipants, checkUserRefs, checkStepRefs, checkInterfaceExercises, checkAssertions, checkSecrets} {
 		// err is why that check failed. A nil value means
 		// it passed.
 		if err := fn(doc); err != nil {

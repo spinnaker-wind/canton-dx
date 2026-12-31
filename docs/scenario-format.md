@@ -74,9 +74,41 @@ The `expect` block holds the assertions of the step: Alice and Bob must see
 | `version` | yes | The format version: the string `"1"` or the number 1. |
 | `name` | no | A title for the scenario, for example `c01-create-observers`. |
 | `dars` | yes | A non-empty list of relative paths to compiled Daml archives (`.dar`). The path starts at the Daml project directory (the directory with `daml.yaml`), for example `.daml/dist/<name>-<version>.dar`. Absolute paths, `..`, backslashes, and Windows drive letters are refused. |
+| `participants` | no | Optional multi-participant topology (post-`v0.3.0`): 2 to 4 local Canton participants (`name` and `parties`). When omitted, all parties run on one sandbox participant. See [`participants`](#participants). |
 | `parties` | yes | The list of party names the scenario uses, for example `Alice`. Names are capitalized in the corpus. Each name must be unique. |
 | `steps` | yes | A non-empty list of steps, run in file order. |
 | `invariants` | no | A non-empty list of rules that hold over all steps. See [`invariants`](#invariants). |
+
+## `participants`
+
+*Implemented in source for release after `v0.3.0`.*
+
+When `participants` is omitted, `cdx test` runs all parties on one local
+sandbox participant (Tier `T2`). To test cross-participant privacy across
+distinct local Canton participants connected to one local synchronizer
+(Tier `T3`), add a top-level `participants` list with 2 to 4 entries:
+
+```yaml
+participants:
+  - name: bank
+    parties:
+      - Alice
+  - name: counterparty
+    parties:
+      - Bob
+      - Carol
+parties:
+  - Alice
+  - Bob
+  - Carol
+```
+
+Rules enforced by the strict loader and validator:
+
+- **Count:** Between 2 and 4 participants.
+- **Names:** Each `name` must start with an ASCII letter, contain only ASCII letters, digits, underscores, or hyphens (1 to 32 characters), and be unique.
+- **Exact partition:** Every party in `parties` must appear in **exactly one** participant's `parties` list, and every participant must host at least one party.
+- **Single-participant `actAs`:** All parties in a step's `actAs` list must be hosted on the same participant.
 
 ## A step
 

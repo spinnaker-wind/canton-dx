@@ -133,12 +133,17 @@ func envDenied(k string) bool {
 
 // Config describes one sandbox. Zero durations take the defaults.
 type Config struct {
-	Name    string   // [A-Za-z0-9_-]{1,32}; used in errors and the temp dir name
-	DPM     string   // absolute path to the verified dpm binary
-	Dir     string   // working directory (the Daml project)
-	Ports   Ports    // explicit block, e.g. from an Allocator
-	TempDir string   // parent of the per-sandbox dir; "" means os.TempDir()
-	Env     []string // extra KEY=VALUE; keys from extraAllow only (see envDenied)
+	Name  string // [A-Za-z0-9_-]{1,32}; used in errors and the temp dir name
+	DPM   string // absolute path to the verified dpm binary
+	Dir   string // working directory (the Daml project)
+	Ports Ports  // explicit block, e.g. from an Allocator
+	// ExtraParticipants, when non-empty, adds 1..MaxExtraParticipants
+	// additional local Canton participant nodes (sandbox_p1..sandbox_p3)
+	// inside the same sandbox JVM, each bound to its own explicit
+	// loopback 3-port block and connected to the local synchronizer.
+	ExtraParticipants []ParticipantPorts
+	TempDir           string   // parent of the per-sandbox dir; "" means os.TempDir()
+	Env               []string // extra KEY=VALUE; keys from extraAllow only (see envDenied)
 
 	// Auth, when set, causes Start to write a mode-0600 Human-Optimized
 	// Config Object Notation (HOCON) auth config, pass it to dpm with
@@ -180,6 +185,7 @@ type Sandbox struct {
 	// never collide on <Dir>/log/canton.log across UTC midnight rollovers.
 	work, portFile, logPath, cantonLogPath string
 	authPath, authEnvKey                   string // generated HOCON file path and child secret env name
+	participantsConfPath                   string // generated multi-participant HOCON file path
 	// authSecret returns the ephemeral HMAC key for tail redaction and for
 	// the child environment built at exec time. The bytes live in the
 	// closure, not in a struct field, so fmt cannot print them while
@@ -287,7 +293,7 @@ func (c Config) tempDir() string {
 func startOnce(ctx context.Context, cfg Config) (*Sandbox, error) {
 	// Hold probe listeners on the block until just before exec, so the
 	// window in which another process can take a port is minimal.
-	release, err := reserve(cfg.Ports.List())
+	release, err := reserve(cfg.allPorts())
 	if err != nil {
 		return nil, fmt.Errorf("%s: before start: %w", cfg.Name, err)
 	}
@@ -316,10 +322,20 @@ func startOnce(ctx context.Context, cfg Config) (*Sandbox, error) {
 			return nil, aerr
 		}
 	}
+	var participantsConfPath string
+	if len(cfg.ExtraParticipants) > 0 {
+		participantsConfPath = filepath.Join(work, "participants.conf")
+		if perr := writePrivateFile(participantsConfPath, RenderParticipantsHOCON(cfg.ExtraParticipants)); perr != nil {
+			release()
+			_ = os.RemoveAll(work)
+			return nil, perr
+		}
+	}
 	s := &Sandbox{cfg: cfg, work: work, portFile: filepath.Join(work, "canton-ports.json"),
 		logPath: filepath.Join(work, "sandbox.log"), cantonLogPath: filepath.Join(work, "canton.log"),
 		authPath: authPath, authEnvKey: authEnvKey,
-		exited: make(chan struct{}), stopped: make(chan struct{})}
+		participantsConfPath: participantsConfPath,
+		exited:               make(chan struct{}), stopped: make(chan struct{})}
 	if cfg.Auth != nil {
 		// held is a private copy of the HMAC key. It is not stored on s.cfg,
 		// whose AuthConfig fmt can walk, including through unexported fields.
@@ -400,7 +416,63 @@ func (c *Config) normalize() error {
 	if c.killGroup == nil {
 		c.killGroup = func(pgid int, sig syscall.Signal) error { return syscall.Kill(-pgid, sig) }
 	}
-	return c.Ports.Validate()
+	return c.validatePorts()
+}
+
+// allPorts returns every explicit loopback port this sandbox will bind:
+// the 6 primary ports followed by 3 ports per extra participant.
+func (c Config) allPorts() []int {
+	out := make([]int, 0, BlockSize+3*len(c.ExtraParticipants))
+	out = append(out, c.Ports.List()...)
+	for _, ep := range c.ExtraParticipants {
+		out = append(out, ep.List()...)
+	}
+	return out
+}
+
+// validatePorts checks the primary port block, any extra participant
+// port blocks, and mutual disjointness across every port.
+func (c Config) validatePorts() error {
+	if err := c.Ports.Validate(); err != nil {
+		return err
+	}
+	if len(c.ExtraParticipants) > MaxExtraParticipants {
+		return fmt.Errorf("%w: %d extra participants exceeds max %d", ErrConfig, len(c.ExtraParticipants), MaxExtraParticipants)
+	}
+	seen := make(map[int]bool, BlockSize+3*len(c.ExtraParticipants))
+	for _, p := range c.Ports.List() {
+		seen[p] = true
+	}
+	for i, ep := range c.ExtraParticipants {
+		if err := ep.Validate(); err != nil {
+			return err
+		}
+		for _, p := range ep.List() {
+			if seen[p] {
+				return fmt.Errorf("%w: extra participant %d port %d overlaps another sandbox port", ErrPorts, i+1, p)
+			}
+			seen[p] = true
+		}
+	}
+	return nil
+}
+
+// writePrivateFile creates path with O_CREATE|O_EXCL and mode 0600 inside
+// the sandbox scratch dir and writes body verbatim.
+func writePrivateFile(path, body string) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return fmt.Errorf("%w: create %s: %s", ErrConfig, filepath.Base(path), sanitize.String(err.Error()))
+	}
+	_, werr := f.WriteString(body)
+	cerr := f.Close()
+	if werr != nil {
+		return fmt.Errorf("%w: write %s: %s", ErrConfig, filepath.Base(path), sanitize.String(werr.Error()))
+	}
+	if cerr != nil {
+		return fmt.Errorf("%w: close %s: %s", ErrConfig, filepath.Base(path), sanitize.String(cerr.Error()))
+	}
+	return nil
 }
 
 func (s *Sandbox) launch(release func()) error {
@@ -417,6 +489,9 @@ func (s *Sandbox) launch(release func()) error {
 		"--log-file-name", s.cantonLogPath)
 	if s.authPath != "" {
 		args = append(args, "-c", s.authPath)
+	}
+	if s.participantsConfPath != "" {
+		args = append(args, "-c", s.participantsConfPath)
 	}
 	// env is the child environment, including the auth secret when one
 	// exists. It is applied only for Start and then wiped, so the Cmd
@@ -515,9 +590,10 @@ func (s *Sandbox) accept(pf PortFile) error {
 	if pf.LedgerAPI != s.cfg.Ports.Ledger {
 		return fmt.Errorf("%w: ledgerApi %d, requested %d", ErrPortMismatch, pf.LedgerAPI, s.cfg.Ports.Ledger)
 	}
+	allPorts := s.cfg.allPorts()
 	for _, p := range pf.All {
-		if !slices.Contains(s.cfg.Ports.List(), p) {
-			return fmt.Errorf("%w: port %d outside block %v", ErrPortMismatch, p, s.cfg.Ports.List())
+		if !slices.Contains(allPorts, p) {
+			return fmt.Errorf("%w: port %d outside block %v", ErrPortMismatch, p, allPorts)
 		}
 	}
 	s.ports = pf
@@ -547,7 +623,10 @@ func (s *Sandbox) CheckLoopback() error {
 }
 
 // Ports is the requested block; PortFile is what dpm reported.
-func (s *Sandbox) Ports() Ports       { return s.cfg.Ports }
+func (s *Sandbox) Ports() Ports { return s.cfg.Ports }
+func (s *Sandbox) ExtraParticipants() []ParticipantPorts {
+	return slices.Clone(s.cfg.ExtraParticipants)
+}
 func (s *Sandbox) PortFile() PortFile { return s.ports }
 
 // Pid is the leader's pid, which is also its pgid.
@@ -698,7 +777,7 @@ func (s *Sandbox) drainGroup() error {
 func (s *Sandbox) waitPortsFree() error {
 	deadline := time.Now().Add(s.cfg.SettleBound)
 	for {
-		err := CheckFree(s.cfg.Ports.List())
+		err := CheckFree(s.cfg.allPorts())
 		if err == nil {
 			return nil
 		}
@@ -716,7 +795,16 @@ func (s *Sandbox) tail() string {
 		return ""
 	}
 	lines := strings.Split(strings.TrimRight(string(b), "\n"), "\n")
-	lines = lines[max(0, len(lines)-60):]
+	if len(lines) > 60 {
+		head := lines[:10]
+		tail := lines[len(lines)-50:]
+		omitted := len(lines) - len(head) - len(tail)
+		combined := make([]string, 0, len(head)+1+len(tail))
+		combined = append(combined, head...)
+		combined = append(combined, fmt.Sprintf("... (%d lines omitted) ...", omitted))
+		combined = append(combined, tail...)
+		lines = combined
+	}
 	// authSecret holds the ephemeral secret bytes to scrub from log tails.
 	// The closure is the copy Start kept off the fmt-visible struct. The
 	// AuthConfig field is a fallback for a Sandbox built without that closure.

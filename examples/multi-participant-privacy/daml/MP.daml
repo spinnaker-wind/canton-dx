@@ -1,0 +1,26 @@
+-- Copyright 2026 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Two-participant privacy example: verifies cross-participant visibility
+-- and non-stakeholder isolation across two Canton participants connected to
+-- one local synchronizer.
+module MP where
+
+-- | A confidential note created by one signatory and shared with an optional
+-- list of observers.
+--
+-- Signatories: owner, who creates and vouches for the note.
+-- Observers: watchers, who receive read visibility on create without
+-- authorizing. Any party not in owner or watchers receives no event on its
+-- hosting participant.
+template PrivateNote
+  with
+    owner : Party
+      -- ^ Authorizing signatory hosted on the issuing participant.
+    watchers : [Party]
+      -- ^ Disclosed non-authorizing observers, possibly hosted on another participant.
+    label : Text
+      -- ^ Short human-readable label for the note.
+  where
+    signatory owner
+    observer watchers

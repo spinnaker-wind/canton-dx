@@ -7,3 +7,4 @@
 | Example | What it demonstrates |
 |---|---|
 | [vault-starter-privacy](vault-starter-privacy/README.md) | A multi-party vault model built to show privacy properties, not real lending, with two privacy invariants, a mutation script that introduces a real privacy leak, and a divulgence scenario. |
+| [multi-participant-privacy](multi-participant-privacy/README.md) | A two-participant privacy example (post-`v0.3.0`) with a passing cross-participant visibility scenario (`bank` and `counterparty`) and a planted failing twin. |

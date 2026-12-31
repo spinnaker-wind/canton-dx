@@ -18,7 +18,7 @@ This roadmap is organized by theme (`Now`, `Next`, and `Later`) rather than by f
 
 ## Later (`v0.4+`: production Canton topologies)
 
-- **Multi-participant and multi-domain privacy scenarios:** Extend `cdx` beyond single-sandbox topologies to test cross-participant visibility, multi-domain workflows, and realistic production privacy boundaries.
+- **Multi-participant and multi-domain privacy scenarios:** A first local multi-participant slice (2 to 4 local Canton participants connected to one local synchronizer, Tier `T3`) is implemented in source for release after `v0.3.0`; multi-domain workflows, multi-hosted parties, cross-participant co-signing, and remote clusters remain planned.
 - **Broader Daml semantic verification:** Expand the conformance corpus and the evaluator beyond the cases verified today to cover interfaces (C-06), contract-key lookups (C-07), and rollbacks (C-08). After `v0.3.0`, an `exercise` step can name an interface directly with the optional `interface` key, so a scenario can exercise an interface choice without a wrapper template choice; visibility verdicts for interface exercises remain inconclusive (`UNVERIFIED-SEMANTICS:C-06`).
 
 ## ARM architecture support

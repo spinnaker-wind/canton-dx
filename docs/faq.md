@@ -54,6 +54,8 @@ No. Scenario files have no key for ledger time, so a scenario cannot make a time
 
 No. `cdx explain` explains Canton and Daml ledger error codes from the built-in catalog. A failed `visible`, `not_visible`, or `never` assertion carries a `cdx` reason code, such as `OBSERVED-PRESENT`, which you read in the report. See [Troubleshooting](troubleshooting.md) and [Tutorial 3: debug a failing run](tutorials/03-debug-a-failing-run.md).
 
+`cdx explain` stays an offline catalog of Canton and Daml ledger error codes. It does not replay a transaction or show the values inside it. For witness explanations, use the separate `dpm trace` plugin; see [Using `dpm trace` next to `cdx`](dpm-trace-interop.md). A value-level transaction debugger, `dpm debug`, is proposed in [Canton Dev Fund proposal 1387](https://github.com/canton-foundation/canton-dev-fund/pull/1387). It is not part of the pinned `dpm` 1.1.3 toolchain, and `cdx` does not include a value-level debugger.
+
 ## Does `cdx matrix` check my assertions?
 
 No. `cdx matrix` shows who saw what, one table per step, but it does not evaluate `expect` blocks or invariants. Its exit code says whether the views are decided and agree, not whether the assertions passed. Use `cdx test` for assertions. See [`cdx matrix` reference](cdx-matrix.md).

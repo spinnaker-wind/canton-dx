@@ -32,6 +32,15 @@
       },
       "description": "Relative paths to compiled Daml archives, starting at the Daml project directory."
     },
+    "participants": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/participant"
+      },
+      "description": "Optional multi-participant topology (2 to 4 participants). When omitted, all parties run on one participant. When present, every declared party in parties must appear in exactly one participant, and all actAs parties of a step must share a participant."
+    },
     "parties": {
       "type": "array",
       "minItems": 1,
@@ -58,6 +67,28 @@
     }
   },
   "$defs": {
+    "participant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "parties"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+          "description": "Logical participant identifier, unique within participants."
+        },
+        "parties": {
+          "$ref": "#/$defs/partyList",
+          "description": "Declared scenario parties hosted on this participant."
+        }
+      },
+      "description": "One Canton participant and the scenario parties it hosts."
+    },
     "partyName": {
       "type": "string",
       "minLength": 1,

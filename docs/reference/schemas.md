@@ -19,7 +19,7 @@ Each schema's description names them.
 |---|---|---|---|
 | [`schemas/policy.v1.json`](#schemaspolicyv1json) | cdx mcp policy file v1 | `https://github.com/spinnaker-wind/canton-dx/schemas/policy.v1.json` | 4 |
 | [`schemas/report.v1.json`](#schemasreportv1json) | cdx report v1 | `https://github.com/spinnaker-wind/canton-dx/schemas/report.v1.json` | 7 |
-| [`schemas/scenario.v1.json`](#schemasscenariov1json) | cdx scenario v1 | `https://github.com/spinnaker-wind/canton-dx/schemas/scenario.v1.json` | 6 |
+| [`schemas/scenario.v1.json`](#schemasscenariov1json) | cdx scenario v1 | `https://github.com/spinnaker-wind/canton-dx/schemas/scenario.v1.json` | 7 |
 
 ## schemas/policy.v1.json
 
@@ -204,9 +204,19 @@ A cdx scenario file (*.scenario.yaml), format version 1. The strict YAML loader 
 | `version` | yes | enum | enum: `1`, `"1"` | The format version: the number 1 or the string "1". |
 | `name` | no | string | - | A title for the scenario. |
 | `dars` | yes | array | minItems: 1; items: string (minLength: 1) | Relative paths to compiled Daml archives, starting at the Daml project directory. |
+| `participants` | no | array | minItems: 2; maxItems: 4; items: $ref `#/$defs/participant` | Optional multi-participant topology (2 to 4 participants). When omitted, all parties run on one participant. When present, every declared party in parties must appear in exactly one participant, and all actAs parties of a step must share a participant. |
 | `parties` | yes | array | minItems: 1; uniqueItems: true; items: $ref `#/$defs/partyName` | The party names the scenario uses. |
 | `steps` | yes | array | minItems: 1; items: $ref `#/$defs/step` | - |
 | `invariants` | no | array | minItems: 1; items: $ref `#/$defs/invariant` | Rules that hold over all steps. Read and checked by the loader, and evaluated by cdx test. |
+
+### scenario.v1.json: properties of definition `participant`
+
+One Canton participant and the scenario parties it hosts.
+
+| Property | Required | Type | Constraints | Description |
+|---|---|---|---|---|
+| `name` | yes | string | pattern: `^[A-Za-z][A-Za-z0-9_-]*$`; minLength: 1; maxLength: 32 | Logical participant identifier, unique within participants. |
+| `parties` | yes | $ref `#/$defs/partyList` | - | Declared scenario parties hosted on this participant. |
 
 ### scenario.v1.json: definition `partyName`
 

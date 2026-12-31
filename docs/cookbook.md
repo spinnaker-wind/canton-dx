@@ -259,6 +259,8 @@ echo "exit $?"
 
 The argument can be a code, a file with a saved error body or a log line, or `-` for standard input. A well-formed code that the catalog does not hold, such as `NOT_A_REAL_CODE`, is reported as unknown, and the command still exits `0`. `cdx explain` explains ledger error codes only, not failed privacy assertions; those carry a `cdx` reason code, such as `OBSERVED-PRESENT`, in the report. See [How to explain a ledger error](how-to/explain-an-error.md).
 
+`cdx explain` stays an offline catalog of Canton and Daml ledger error codes. It does not replay a transaction or show the values inside it. For witness explanations, use the separate `dpm trace` plugin; see [Using `dpm trace` next to `cdx`](dpm-trace-interop.md). A value-level transaction debugger, `dpm debug`, is proposed in [Canton Dev Fund proposal 1387](https://github.com/canton-foundation/canton-dev-fund/pull/1387). It is not part of the pinned `dpm` 1.1.3 toolchain, and `cdx` does not include a value-level debugger.
+
 ### Preview one scenario step
 
 `cdx dry-run` prepares one scenario step without committing it. The steps before it run for real on a throwaway sandbox:

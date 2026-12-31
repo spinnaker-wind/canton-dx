@@ -1,0 +1,65 @@
+# Two-participant privacy scenario (passing case):
+# Alice is hosted on participant "bank"; Bob and Carol are hosted on
+# participant "counterparty".
+# Step 1 creates a bank-only note visible only to Alice (neither Bob nor Carol
+# on counterparty sees it).
+# Step 2 creates a cross-participant note visible to Alice (bank) and Bob
+# (counterparty), while Carol (also on counterparty) must NOT see it.
+version: "1"
+name: multi-participant-privacy
+dars:
+  - .daml/dist/multi-participant-privacy-0.0.1.dar
+participants:
+  - name: bank
+    parties:
+      - Alice
+  - name: counterparty
+    parties:
+      - Bob
+      - Carol
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: bank-only-note
+    actAs:
+      - Alice
+    create:
+      template: "#multi-participant-privacy:MP:PrivateNote"
+      args:
+        owner: $Alice
+        watchers: []
+        label: "bank-internal"
+    expect:
+      visible:
+        Alice:
+          - "MP:PrivateNote"
+      not_visible:
+        Bob:
+          - "MP:PrivateNote"
+        Carol:
+          - "MP:PrivateNote"
+  - id: cross-participant-deal
+    actAs:
+      - Alice
+    create:
+      template: "#multi-participant-privacy:MP:PrivateNote"
+      args:
+        owner: $Alice
+        watchers:
+          - $Bob
+        label: "bank-to-bob"
+    expect:
+      visible:
+        Alice:
+          - "MP:PrivateNote"
+        Bob:
+          - "MP:PrivateNote"
+      not_visible:
+        Carol:
+          - "MP:PrivateNote"
+invariants:
+  - never:
+      party: Carol
+      sees: "MP:PrivateNote"

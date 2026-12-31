@@ -16,7 +16,7 @@ import (
 // no auth, one retry block on a busy port. Stop kills the group.
 func startSandbox(ctx context.Context, r startReq) (handle, error) {
 	sb, err := sandbox.Start(ctx, sandbox.Config{Name: "cdx-test", DPM: r.DPM, Dir: r.Dir,
-		Ports: r.Ports, NextPorts: r.Next, TempDir: r.TempDir})
+		Ports: r.Ports, NextPorts: r.Next, TempDir: r.TempDir, ExtraParticipants: r.ExtraParticipants})
 	if err != nil {
 		return nil, err
 	}

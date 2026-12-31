@@ -19,7 +19,7 @@ func TestUnknownKeyNamesTheKey(t *testing.T) {
 		{"version: \"1\"\nname: x\ndars: [a.dar]\nparties: [Alice]\nsteps:\n  - id: a\n    actAS: [Alice]\n    create: {template: \"M:T\", args: {}}\n",
 			`scenario: unknown YAML key: "actAS"; allowed keys here: id, actAs, create, exercise, disclose, expect; line 7`},
 		{"version: \"1\"\nname: x\ndars: [a.dar]\nparty: [Alice]\n",
-			`scenario: unknown YAML key: "party"; allowed keys here: version, name, dars, parties, steps, invariants; line 4`},
+			`scenario: unknown YAML key: "party"; allowed keys here: version, name, dars, participants, parties, steps, invariants; line 4`},
 	}
 	for _, r := range rows {
 		_, err := (YAMLLoader{}).Parse([]byte(r.yaml))
