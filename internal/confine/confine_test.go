@@ -13,8 +13,9 @@ func TestDecide(t *testing.T) {
 		want         Plan
 	}{
 		{"linux", "amd64", PlanInstall},
-		{"linux", "arm64", PlanRefuse},
+		{"linux", "arm64", PlanInstall},
 		{"linux", "386", PlanRefuse},
+		{"linux", "arm", PlanRefuse},
 		{"linux", "riscv64", PlanRefuse},
 		{"linux", "s390x", PlanRefuse},
 		{"darwin", "arm64", PlanUnavailable},

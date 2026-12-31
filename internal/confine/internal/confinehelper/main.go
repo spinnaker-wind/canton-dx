@@ -1,7 +1,7 @@
 // Copyright 2026 The canton-dx Authors
 // SPDX-License-Identifier: Apache-2.0
 
-//go:build linux
+//go:build linux && (amd64 || arm64)
 
 // Command confinehelper is the helper process of the tests of
 // internal/confine (design note docs/design/m4-mcp-readonly.md section 14.10).
@@ -167,14 +167,14 @@ func main() {
 	case "openat":
 		p, _ := syscall.BytePtrFromString(args[1])
 		minusDefault := ^uintptr(99) // AT_FDCWD is -100
-		r1, _, e := syscall.RawSyscall6(257, minusDefault, uintptr(unsafe.Pointer(p)), num(args[0]), 0o600, 0, 0)
+		r1, _, e := syscall.RawSyscall6(nrOpenat, minusDefault, uintptr(unsafe.Pointer(p)), num(args[0]), 0o600, 0, 0)
 		fmt.Printf("SURVIVED r1=%d errno=%d\n", int64(r1), int(e))
 	case "tgkill":
 		pid := os.Getpid()
 		if args[0] == "parent" {
 			pid = os.Getppid()
 		}
-		r1, _, e := syscall.RawSyscall(234, uintptr(pid), uintptr(pid), num(args[1]))
+		r1, _, e := syscall.RawSyscall(nrTgkill, uintptr(pid), uintptr(pid), num(args[1]))
 		fmt.Printf("SURVIVED r1=%d errno=%d\n", int64(r1), int(e))
 	case "positive":
 		positive(args[0], 1)
@@ -189,7 +189,7 @@ func main() {
 		fmt.Println("OK rounds", rounds)
 	case "dumpable":
 		// prctl(PR_GET_DUMPABLE=3): 0 means not dumpable. Plain mode only.
-		d, _, e := syscall.RawSyscall6(157, 3, 0, 0, 0, 0, 0)
+		d, _, e := syscall.RawSyscall6(nrPrctl, 3, 0, 0, 0, 0, 0)
 		var rl syscall.Rlimit
 		if err := syscall.Getrlimit(syscall.RLIMIT_CORE, &rl); err != nil {
 			fmt.Println("GETRLIMIT-FAILED", err)
@@ -224,7 +224,7 @@ func noCoreDumps() error {
 	if err := syscall.Setrlimit(syscall.RLIMIT_CORE, &syscall.Rlimit{Cur: 0, Max: 0}); err != nil {
 		return fmt.Errorf("setrlimit RLIMIT_CORE 0: %w", err)
 	}
-	if _, _, e := syscall.RawSyscall6(157, 4, 0, 0, 0, 0, 0); e != 0 {
+	if _, _, e := syscall.RawSyscall6(nrPrctl, 4, 0, 0, 0, 0, 0); e != 0 {
 		return fmt.Errorf("prctl PR_SET_DUMPABLE 0: %w", e)
 	}
 	return nil
@@ -356,11 +356,11 @@ type sockFprog struct {
 // installRaw installs a filter on the calling thread (flags is 0 or 1 for
 // TSYNC) after setting no_new_privs; it returns the raw result.
 func installRaw(prog []sockFilter, flags uintptr) (uintptr, syscall.Errno) {
-	if _, _, e := syscall.RawSyscall6(157, 38, 1, 0, 0, 0, 0); e != 0 {
+	if _, _, e := syscall.RawSyscall6(nrPrctl, 38, 1, 0, 0, 0, 0); e != 0 {
 		return 0, e
 	}
 	fp := sockFprog{n: uint16(len(prog)), filter: &prog[0]}
-	r1, _, e := syscall.RawSyscall(317, 1, flags, uintptr(unsafe.Pointer(&fp)))
+	r1, _, e := syscall.RawSyscall(nrSeccomp, 1, flags, uintptr(unsafe.Pointer(&fp)))
 	runtime.KeepAlive(prog)
 	return r1, e
 }
@@ -409,12 +409,12 @@ func epermExec(args []string) {
 	const eperm = 1
 	retErrno := uint32(0x00050000 | eperm)
 	prog := []sockFilter{
-		{code: 0x20, k: 0},                 // ld nr
-		{code: 0x15, jt: 0, jf: 1, k: 317}, // jeq seccomp
-		{code: 0x06, k: retErrno},          // ret EPERM
-		{code: 0x15, jt: 0, jf: 1, k: 157}, // jeq prctl
-		{code: 0x06, k: retErrno},          // ret EPERM
-		{code: 0x06, k: 0x7fff0000},        // ret ALLOW
+		{code: 0x20, k: 0},                       // ld nr
+		{code: 0x15, jt: 0, jf: 1, k: nrSeccomp}, // jeq seccomp
+		{code: 0x06, k: retErrno},                // ret EPERM
+		{code: 0x15, jt: 0, jf: 1, k: nrPrctl},   // jeq prctl
+		{code: 0x06, k: retErrno},                // ret EPERM
+		{code: 0x06, k: 0x7fff0000},              // ret ALLOW
 	}
 	runtime.LockOSThread()
 	if r1, e := installRaw(prog, 1); e != 0 || r1 != 0 {

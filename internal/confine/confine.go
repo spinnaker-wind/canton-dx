@@ -2,20 +2,20 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package confine is the kernel confinement of "cdx mcp" (M4 slice S10; design
-// note docs/design/m4-mcp-readonly.md section 14; plan 4.7).
+// note docs/internal/design/m4-mcp-readonly.md section 14; plan 4.7).
 //
 // # What it does, in one paragraph
 //
-// On Linux/amd64 [Apply] installs a seccomp-BPF filter on every thread of the
-// process, once, before the server reads its first byte of input. After that
-// the process can no longer create another process, open or use a network or
-// local socket, write to a file (it can only write to descriptors it already
-// has), or use the kernel features that would let it undo that (ptrace,
-// io_uring, mount, namespaces, loading a second seccomp program ...). A
-// forbidden call does not return an error: the kernel kills the whole process
-// with SIGSYS. The client sees the end of its pipe; the kernel audit log
-// (type=SECCOMP) or dmesg names the call. Apply also puts a ceiling on the
-// process's memory.
+// On linux/amd64 and linux/arm64 [Apply] installs a seccomp-BPF filter on
+// every thread of the process, once, before the server reads its first byte of
+// input. After that the process can no longer create another process, open or
+// use a network or local socket, write to a file (it can only write to
+// descriptors it already has), or use the kernel features that would let it
+// undo that (ptrace, io_uring, mount, namespaces, loading a second seccomp
+// program ...). A forbidden call does not return an error: the kernel kills
+// the whole process with SIGSYS. The client sees the end of its pipe; the
+// kernel audit log (type=SECCOMP) or dmesg names the call. Apply also puts a
+// ceiling on the process's memory.
 //
 // # What it is not
 //
@@ -30,15 +30,15 @@
 //
 // [Decide] is the pure rule; [Apply] is what the process runs.
 //
-//	linux/amd64             PlanInstall: filter installed; any failure is a hard
-//	                        start failure (V7, exit 2). No opt-out, no switch.
-//	linux, any other arch   PlanRefuse: V8, exit 2. An untested filter must not
-//	                        be a hard-start filter. CI on linux/arm64 runs the
-//	                        rest of the suite, but it does not install or test
-//	                        an arm64 seccomp filter. The binary still builds there.
-//	darwin, windows, other  PlanUnavailable: V9 on stderr, the process
-//	                        continues unconfined, as the owner approved. The
-//	                        documentation says so plainly.
+//	linux/amd64, linux/arm64 PlanInstall: filter installed; any failure is a
+//	                         hard start failure (V7, exit 2). No opt-out, no
+//	                         switch.
+//	linux, any other arch    PlanRefuse: V8, exit 2. An untested filter must
+//	                         not be a hard-start filter. The binary still
+//	                         builds there, but "cdx mcp" refuses to start.
+//	darwin, windows, other   PlanUnavailable: V9 on stderr, the process
+//	                         continues unconfined, as designed. The
+//	                         documentation says so plainly.
 //
 // # Files of this package
 //
@@ -47,10 +47,15 @@
 //   - confine_linux.go: the parts that need only the standard library and
 //     build on every Linux architecture: the check of inherited descriptors and
 //     the all-threads read-back [VerifyAllThreads].
-//   - confine_linux_amd64.go: the filter tables, the BPF generator, the
-//     install sequence and [Apply]. The only file that imports
-//     golang.org/x/sys/unix (the guard G1 rule: only this package may).
-//   - confine_linux_other.go: [Apply] for Linux on another architecture.
+//   - confine_linux_seccomp.go: the shared seccomp-BPF assembler, condition
+//     blocks, install sequence, and [Apply] for linux/amd64 and linux/arm64.
+//     Together with confine_linux_amd64.go and confine_linux_arm64.go, this
+//     package is the only one that imports golang.org/x/sys/unix (guard G1).
+//   - confine_linux_amd64.go: the linux/amd64 architecture preamble
+//     (AUDIT_ARCH_X86_64 and x32 rejection), arch_prctl condition, and allowlist.
+//   - confine_linux_arm64.go: the linux/arm64 architecture preamble
+//     (AUDIT_ARCH_AARCH64) and generic-table allowlist.
+//   - confine_linux_other.go: [Apply] for Linux on any other architecture.
 //   - confine_other.go: [Apply] for every other operating system.
 //
 // # Where it is called
@@ -94,7 +99,7 @@ func Decide(goos, goarch string) Plan {
 	if goos != "linux" {
 		return PlanUnavailable
 	}
-	if goarch == "amd64" {
+	if goarch == "amd64" || goarch == "arm64" {
 		return PlanInstall
 	}
 	return PlanRefuse
