@@ -128,6 +128,10 @@ type Summary struct {
 	MainDALF       string
 	Templates      []Template
 	Interfaces     []string
+	// structured is the second-pass decode of full field types and data
+	// type definitions, used to scaffold record, enum, variant, and
+	// ContractId fields. It is nil when that decode failed.
+	structured *structuredInfo
 }
 
 func InspectDAR(darPath string) (*Summary, error) {
@@ -147,17 +151,11 @@ func InspectDAR(darPath string) (*Summary, error) {
 	if info.Size() <= 0 || info.Size() > MaxDARBytes {
 		return nil, fmt.Errorf("%w: DAR size %d bytes outside allowed range (1..%d)", ErrInvalidDAR, info.Size(), MaxDARBytes)
 	}
-	f, err := os.Open(darPath)
+	data, err := os.ReadFile(darPath)
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = f.Close() }()
-
-	zr, err := zip.NewReader(f, info.Size())
-	if err != nil {
-		return nil, fmt.Errorf("%w: not a valid ZIP archive: %v", ErrInvalidDAR, sanitize.String(err.Error()))
-	}
-	return inspectZipReader(zr, filepath.Base(darPath))
+	return InspectDARBytes(data, filepath.Base(darPath))
 }
 
 func InspectDARBytes(data []byte, fallbackName string) (*Summary, error) {
@@ -168,7 +166,15 @@ func InspectDARBytes(data []byte, fallbackName string) (*Summary, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%w: not a valid ZIP archive: %v", ErrInvalidDAR, sanitize.String(err.Error()))
 	}
-	return inspectZipReader(zr, fallbackName)
+	sum, err := inspectZipReader(zr, fallbackName)
+	if err != nil {
+		return nil, err
+	}
+	// Second pass: full field types and data type definitions. A failure
+	// leaves sum.structured nil, which keeps the earlier behavior of
+	// skipping templates with complex fields.
+	attachStructured(sum, data)
+	return sum, nil
 }
 
 func inspectZipReader(zr *zip.Reader, fallbackName string) (*Summary, error) {

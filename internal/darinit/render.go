@@ -113,6 +113,11 @@ func RenderScenarioDetailed(sum *Summary, darRelPath string, opts Options) (*Ren
 	name = normalizeScenarioName(name)
 
 	primary, skipped := pickPrimaryTemplate(sum.Templates)
+	if sum.structured != nil && anyComplex(sum.Templates) {
+		if res, handled, err := renderStructured(sum, darRel, name); handled {
+			return res, err
+		}
+	}
 	if len(skipped) == len(sum.Templates) {
 		var names []string
 		for _, t := range skipped {
