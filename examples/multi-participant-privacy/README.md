@@ -24,7 +24,6 @@ synchronizer:
 ## Run
 
 ```sh illustrative
-```sh
 cdx test examples/multi-participant-privacy/scenarios/two-participant-privacy.scenario.yaml
 cdx test examples/multi-participant-privacy/scenarios/two-participant-privacy-mutant.scenario.yaml
 ```

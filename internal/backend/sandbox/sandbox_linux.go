@@ -133,17 +133,17 @@ func envDenied(k string) bool {
 
 // Config describes one sandbox. Zero durations take the defaults.
 type Config struct {
-	Name    string   // [A-Za-z0-9_-]{1,32}; used in errors and the temp dir name
-	DPM     string   // absolute path to the verified dpm binary
-	Dir     string   // working directory (the Daml project)
-	Ports   Ports    // explicit block, e.g. from an Allocator
+	Name  string // [A-Za-z0-9_-]{1,32}; used in errors and the temp dir name
+	DPM   string // absolute path to the verified dpm binary
+	Dir   string // working directory (the Daml project)
+	Ports Ports  // explicit block, e.g. from an Allocator
 	// ExtraParticipants, when non-empty, adds 1..MaxExtraParticipants
 	// additional local Canton participant nodes (sandbox_p1..sandbox_p3)
 	// inside the same sandbox JVM, each bound to its own explicit
 	// loopback 3-port block and connected to the local synchronizer.
 	ExtraParticipants []ParticipantPorts
-	TempDir string   // parent of the per-sandbox dir; "" means os.TempDir()
-	Env     []string // extra KEY=VALUE; keys from extraAllow only (see envDenied)
+	TempDir           string   // parent of the per-sandbox dir; "" means os.TempDir()
+	Env               []string // extra KEY=VALUE; keys from extraAllow only (see envDenied)
 
 	// Auth, when set, causes Start to write a mode-0600 Human-Optimized
 	// Config Object Notation (HOCON) auth config, pass it to dpm with
@@ -633,8 +633,10 @@ func (s *Sandbox) CheckLoopback() error {
 }
 
 // Ports is the requested block; PortFile is what dpm reported.
-func (s *Sandbox) Ports() Ports                          { return s.cfg.Ports }
-func (s *Sandbox) ExtraParticipants() []ParticipantPorts { return slices.Clone(s.cfg.ExtraParticipants) }
+func (s *Sandbox) Ports() Ports { return s.cfg.Ports }
+func (s *Sandbox) ExtraParticipants() []ParticipantPorts {
+	return slices.Clone(s.cfg.ExtraParticipants)
+}
 func (s *Sandbox) PortFile() PortFile { return s.ports }
 
 // Pid is the leader's pid, which is also its pgid.
