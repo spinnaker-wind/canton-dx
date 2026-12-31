@@ -23,9 +23,10 @@ repository. To check archives you need `sha256sum` (or `shasum`) and
   are planned for the next release after `v0.3.0`. The release files are not signed. There are no published
   OS packages, but a `linux/amd64` container image with `cdx`, the JDK,
   and `dpm` is published for `v0.3.0` at
-  `ghcr.io/spinnaker-wind/canton-dx:v0.3.0` (the `v0.3.0` index and
-  `linux/amd64` image digests are published in the
-  [v0.3.0 release notes](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.3.0));
+  `ghcr.io/spinnaker-wind/canton-dx:v0.3.0` (index digest
+  `sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96`,
+  image digest
+  `sha256:afe0289c692ddd8119066d3d66ed31d54ef284f0532a5ca7020dbec0575ed2f2`);
   see [How to run cdx in a container](how-to/run-in-a-container.md).
 - You can get `cdx` from the release, as described in
   [Install from the v0.3.0 release](installation.md#install-from-the-v030-release),

@@ -22,7 +22,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - **Rollback (C-08) verdicts decided on committed nodes only (behavior change, not yet released):** A node inside a rollback is not a committed effect, and the prepared transaction marks it as such. Rolled-back nodes no longer count toward the ledger-model view of a template: they do not make a party a witness, and they no longer add `UNVERIFIED-SEMANTICS:C-08`. `visible`, `not_visible`, `never`, and `cdx matrix` cells on a template with rolled-back nodes are now decided by the usual rules on the committed nodes and the events each party read. A `visible` assertion can now fail (`OBSERVED-ABSENT`) where it used to be inconclusive, when the party was read completely, saw no event of the template, and witnesses the template only through rolled-back nodes. A party that read an event it must not see still fails (`OBSERVED-PRESENT`), and an absence still needs a complete read, a confirmed commit, and agreement with the ledger model. Interface exercises (C-06) and key lookups (C-07) on committed nodes stay inconclusive. Scenarios whose steps contain no rollback keep byte-identical reports. Planned to ship after `v0.3.0`.
 - **Contract-key (C-07) flagging covers Fetch and Exercise by key (behavior change, more cautious, not yet released):** The prepared-transaction decoder now keeps the `by_key` flag of `Fetch` and `Exercise` nodes, so a contract fetched by key (`fetchByKey`) or a choice exercised by key (`exerciseByKey`) is marked as a contract-key lookup (C-07), like a `query_by_key` node. Before, only `query_by_key` nodes were marked, and a fetch or exercise by key was judged as if no key lookup were involved. Now `visible`, `not_visible`, `never`, and `cdx matrix` cells on the template of such a node are inconclusive `UNVERIFIED-SEMANTICS:C-07`, except that `not_visible` and `never` still fail (`OBSERVED-PRESENT`) when the party read an event it must not see. No verdict becomes stronger: a result can only move from pass, or from a `visible` fail, to inconclusive. A fetch or exercise by key inside a rollback is still not a committed effect and does not count. `cdx matrix` adds a row for a template that a step fetched by key, even when no party read an event of that template. Scenarios whose steps contain no fetch or exercise by key keep byte-identical reports. Planned to ship after `v0.3.0`.
 
-## [0.3.0] - 2026-12-30
+## [0.3.0] - 2026-12-31
 
 ### Added
 
@@ -38,7 +38,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Known limitations
 
-- **Container vulnerability scan:** The only recorded container vulnerability scan is the 2026-12-25 scan of the `v0.2.0` `linux/amd64` container image; the `v0.3.0` container image has not been scanned. See [Run in a container](docs/how-to/run-in-a-container.md#known-container-cves-v020).
+- **Container vulnerability scan:** The v0.3.0 linux/amd64 container image was scanned on 2026-12-31 (UTC) with Trivy v0.77.0. The scan reported 2 CRITICAL, 108 HIGH, 288 MEDIUM, 205 LOW, and 24 UNKNOWN findings. The cdx binary has 0 CRITICAL and 0 HIGH findings. Debian 12 packages have 2 CRITICAL and 103 HIGH findings with no Debian 12 fix reported. The bundled dpm 1.1.3 has 5 HIGH findings for which no released dpm includes fixes; one of them, CVE-2026-97044, could cause a client-side denial of service if dpm processes a crafted hostname. See [Run in a container](docs/how-to/run-in-a-container.md#known-container-cves-v030).
 
 ## [0.2.1] - 2026-12-27
 
