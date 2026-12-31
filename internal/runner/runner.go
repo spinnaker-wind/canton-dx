@@ -858,6 +858,15 @@ func runStep(ctx context.Context, led Ledger, prep Preparer, runID, userID strin
 		if err != nil {
 			return fail(st.ID, err), nil
 		}
+		// A direct interface exercise names the interface in the
+		// ExerciseCommand templateId: the JSON Ledger API v2
+		// ExerciseCommand.templateId is "the template or interface of
+		// the contract", and "to exercise a choice on an interface,
+		// specify the interface identifier in the template_id field".
+		// Without the key the implementing template is sent as before.
+		if st.Exercise.Interface != "" {
+			tmpl = selector.Normalize(st.Exercise.Interface)
+		}
 		cmd, err = encodeExercise(tmpl, cid, st.Exercise.Choice, args)
 		if err != nil {
 			return fail(st.ID, err), nil

@@ -188,7 +188,7 @@ var (
 // author gets the specific "not supported yet" refusal instead of an
 // unknown-key message.
 var yamlKeys = map[string][]string{ctxRoot: {"version", "name", "dars", "participants", "parties", "steps", "invariants"},
-	ctxStep: {"id", "actAs", "create", "exercise", "disclose", "expect"}, ctxCreate: {"template", "args"}, ctxExercise: {"contract", "choice", "args"},
+	ctxStep: {"id", "actAs", "create", "exercise", "disclose", "expect"}, ctxCreate: {"template", "args"}, ctxExercise: {"contract", "choice", "args", "interface"},
 	ctxExpect: {"visible", "not_visible", "authorizers", "fails"}, ctxAuthorizers: {"exactly", "includes", "minimalActAs"}, ctxFails: {"category"},
 	ctxInvariant: {"never"}, ctxNever: {"party", "sees"}, ctxParticipant: {"name", "parties"}}
 
@@ -636,6 +636,10 @@ type yamlExercise struct {
 	Choice string `yaml:"choice"`
 	// Args is the raw args node, as on yamlCreate.
 	Args yaml.Node `yaml:"args"`
+	// Interface is the optional interface identifier of a direct
+	// interface exercise, copied to runmodel.Exercise.Interface.
+	// Empty when the key is absent.
+	Interface string `yaml:"interface"`
 }
 
 // document maps the typed decode onto a [Document], checking the
@@ -680,7 +684,7 @@ func (raw *yamlDoc) document() (*Document, error) {
 			}
 		}
 		if s.Exercise != nil {
-			st.Exercise = &runmodel.Exercise{Contract: s.Exercise.Contract, Choice: s.Exercise.Choice}
+			st.Exercise = &runmodel.Exercise{Contract: s.Exercise.Contract, Choice: s.Exercise.Choice, Interface: s.Exercise.Interface}
 			if st.Exercise.Args, err = yamlArgs(&s.Exercise.Args); err != nil {
 				return nil, err
 			}
@@ -701,6 +705,19 @@ func (raw *yamlDoc) document() (*Document, error) {
 	// (and so before any JVM starts), not after it. Its detail names
 	// input text, which a loader error may not carry, so only the
 	// source line of the offending block is kept.
+	// The interface check is the one Validate runs, for the same
+	// reason as the assertion check above.
+	if at, perr := interfaceProblem(*doc); perr != nil {
+		var se *Error
+		// The typed decode keeps no source node for the exercise
+		// body, so the loader error carries the cleaned step id
+		// from the check's Detail instead of a line number.
+		_ = at
+		if errors.As(perr, &se) {
+			return nil, perr
+		}
+		return nil, yamlErr(ErrInvalidValue, nil)
+	}
 	if at, perr := assertionsProblem(*doc); perr != nil {
 		var se *Error
 		node := &raw.Invariants

@@ -88,7 +88,7 @@ func TestInterfaceExerciseSchemaDeclaresInterface(t *testing.T) {
 	}
 	s := string(a)
 	i := strings.Index(s, "\"$defs\"")
-	j := strings.Index(s[i:], "\"exercise\": {\n")
+	j := strings.Index(s[i:], "\n    \"exercise\": {\n")
 	if j < 0 || !strings.Contains(s[i+j:i+j+900], "\"interface\"") {
 		t.Fatal("schemas/scenario.v1.json exercise does not declare \"interface\"")
 	}
