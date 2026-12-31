@@ -99,7 +99,8 @@ exit 0
 		t.Fatal(err)
 	}
 
-	wantUser := fmt.Sprintf("--user %d:%d", os.Getuid(), os.Getgid())
+	identity := prepareActionTestIdentity(t, script, stubDir)
+	wantUser := fmt.Sprintf("--user %d:%d", identity.uid, identity.gid)
 
 	runAction := func(workdir string, runnerTemp string, extraEnv map[string]string) (int, string, string) {
 		_ = os.Remove(logFile)
@@ -216,9 +217,6 @@ func TestActionSDKDirIsNotChmodded(t *testing.T) {
 	if _, err := exec.LookPath("bash"); err != nil {
 		t.Skip("bash not available")
 	}
-	if os.Getuid() == 0 {
-		t.Skip("the Action refuses to run as root")
-	}
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
 		t.Fatal(err)
@@ -229,6 +227,7 @@ func TestActionSDKDirIsNotChmodded(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(stubDir, "docker"), []byte(stub), 0o700); err != nil {
 		t.Fatal(err)
 	}
+	prepareActionTestIdentity(t, script, stubDir)
 	run := func(sdk string) (int, string) {
 		wd := t.TempDir()
 		if err := os.MkdirAll(filepath.Join(wd, "scenarios"), 0o755); err != nil {
