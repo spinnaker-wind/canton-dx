@@ -268,7 +268,7 @@ func TestSecNoSocketFD(t *testing.T) {
 	// really is non-dumpable (which is why the scan is impossible) and that
 	// an inherited socket makes the real "cdx mcp" refuse to start. A socket
 	// created later is killed by the filter (TestKernelDeniedProcess in
-	// internal/confine). See nondumpable_linux_amd64_test.go.
+	// internal/confine). See nondumpable_linux_test.go. The same non-dumpable fallback applies on linux/arm64, which installs the same filter.
 	//
 	// The scan is impossible in two cases:
 	//   - the test is not root: /proc/<pid>/fd cannot be listed, so no
@@ -280,14 +280,14 @@ func TestSecNoSocketFD(t *testing.T) {
 	//     read (samples > 0, seen == 0).
 	// Root with CAP_SYS_PTRACE reads the descriptors, and the scan runs and
 	// is required, as before.
-	if runtime.GOARCH == "amd64" && os.Geteuid() != 0 {
+	if (runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64") && os.Geteuid() != 0 {
 		if samples != 0 {
 			t.Errorf("%d descriptor samples were read; a non-dumpable server hides /proc/<pid>/fd from the same user", samples)
 		}
 		requireServerNonDumpable(t, p.pid())
 		requireInheritedSocketRefused(t)
 	}
-	rootNoScan := runtime.GOARCH == "amd64" && os.Geteuid() == 0 && seen == 0
+	rootNoScan := (runtime.GOARCH == "amd64" || runtime.GOARCH == "arm64") && os.Geteuid() == 0 && seen == 0
 	if rootNoScan {
 		requireRootCannotReadServerFDs(t, p.pid(), samples)
 		requireServerNonDumpable(t, p.pid())
@@ -297,7 +297,7 @@ func TestSecNoSocketFD(t *testing.T) {
 	if r.code != 0 || r.stderr != "" {
 		t.Errorf("exit %d stderr %q", r.code, r.stderr)
 	}
-	if (runtime.GOARCH != "amd64" || (os.Geteuid() == 0 && !rootNoScan)) && (samples < 5 || seen == 0) {
+	if ((runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64") || (os.Geteuid() == 0 && !rootNoScan)) && (samples < 5 || seen == 0) {
 		t.Errorf("only %d samples and %d descriptors read", samples, seen)
 	}
 	t.Logf("samples %d, descriptors read %d", samples, seen)
