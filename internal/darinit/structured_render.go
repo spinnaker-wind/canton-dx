@@ -48,45 +48,8 @@ type builder struct {
 	// templates maps "Module:Template" to the template.
 	templates map[string]Template
 	lines     int
-}
-
-// subst replaces type variables using env.
-func subst(n *typeNode, env map[string]*typeNode, depth int) *typeNode {
-	budget := MaxStructuredTypeNodes
-	return substBudget(n, env, depth, &budget)
-}
-
-// substBudget is subst with a shared node budget. When env is empty no type
-// variable can be replaced, so the node is returned unchanged and shared
-// subgraphs stay shared. Otherwise each visited node is counted, and the
-// walk stops with a bad node once the budget is exhausted, so a shared type
-// graph cannot be copied into a tree of unbounded size.
-func substBudget(n *typeNode, env map[string]*typeNode, depth int, budget *int) *typeNode {
-	if n == nil || depth > maxTypeDepth*4 {
-		return &typeNode{bad: true}
-	}
-	if len(env) == 0 {
-		return n
-	}
-	*budget--
-	if *budget < 0 {
-		return &typeNode{bad: true}
-	}
-	if n.form == formVar {
-		if v, ok := env[n.varName]; ok {
-			return v
-		}
-		return &typeNode{bad: true}
-	}
-	if len(n.args) == 0 {
-		return n
-	}
-	out := *n
-	out.args = make([]*typeNode, len(n.args))
-	for i, a := range n.args {
-		out.args[i] = substBudget(a, env, depth+1, budget)
-	}
-	return &out
+	// subst shares generic substitution results; created on first use.
+	subst *substCache
 }
 
 // safeName reports whether s is a plain Daml identifier that can be written
@@ -187,11 +150,11 @@ func (b *builder) value(n *typeNode, depth int, stack []string, parties *partySe
 				if f.name == "" || !safeName(f.name) {
 					return nil, nil, "record " + key + " has a field name that cannot be written safely"
 				}
-				v, dd, why := b.value(subst(f.typ, env, 0), depth+1, stack, parties)
+				v, dd, why := b.value(b.substitute(f.typ, env, 0), depth+1, stack, parties)
 				if why != "" {
 					return nil, nil, why
 				}
-				if f.typ != nil && subst(f.typ, env, 0).form == formPrim && subst(f.typ, env, 0).prim == KindParty {
+				if f.typ != nil && b.substitute(f.typ, env, 0).form == formPrim && b.substitute(f.typ, env, 0).prim == KindParty {
 					// Replace the placeholder party with one named after the field.
 					v = scalarNode("$" + parties.renameLast(f.name))
 				}
@@ -220,7 +183,7 @@ func (b *builder) value(n *typeNode, depth int, stack []string, parties *partySe
 			if !safeName(c.name) {
 				return nil, nil, "variant " + key + " has a constructor name that cannot be written safely"
 			}
-			payload, dd, why := b.value(subst(c.typ, env, 0), depth+1, stack, parties)
+			payload, dd, why := b.value(b.substitute(c.typ, env, 0), depth+1, stack, parties)
 			if why != "" {
 				return nil, nil, why
 			}
