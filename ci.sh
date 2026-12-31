@@ -3018,6 +3018,209 @@ step_scaffold_check() {
   log "scaffold-check PASS (${#SCAFFOLD_TEMPLATES[@]} templates and the failing twin)"
 }
 
+# scaffold_job_has FILE JOB STEP: true when the job JOB of the workflow FILE has a line that is
+# "./ci.sh STEP" (a one-line run: or the last line of a multi-line run: block).
+# Used only by scaffold-selftest, to prove the workflow wiring (and its absence in a copy).
+# Since the PR #339 fix (independent security review LOW on #337): the awk output is captured into a variable first.
+# Before, awk piped straight into "grep -Eq" under "set -o pipefail"; grep -q exits at its first
+# match, awk could then be killed by SIGPIPE (exit 141), and pipefail turned that into a false
+# "missing" result, which failed scaffold-selftest and the prepare-spike, proto-gen, dry-run and
+# example selftests that use this helper. A here-string has no upstream process to kill.
+scaffold_job_has() {
+  local job_lines
+  job_lines="$(awk -v job="  $2:" '
+    $0 == job { f = 1; next }
+    /^  [a-z][a-z0-9-]*:/ { f = 0 }
+    f' "$1")"
+  grep -Eq "(run: |^[[:space:]]+)[.]/ci[.]sh $3$" <<<"$job_lines"
+}
+
+# step_scaffold_selftest: no dpm, no java, no sandbox. It builds the real cdx (cdx new is offline),
+# wraps it so that "cdx test" is a small stand-in, and drives scaffold_check_run with a stub dpm.
+# Every failure mode has a planted twin that must be reported: a twin that does not fail, a twin
+# that exits 4, a failing build, a test run with no passed test, a failing cdx test on a good
+# project, a missing J4S flag, and a temporary directory that is left behind.
+step_scaffold_selftest() {
+  local work parent rc t log_file
+  # 1. Script structure: syntax, and shellcheck on this block when shellcheck is installed.
+  bash -n "$ROOT/ci.sh" || die "scaffold-selftest: bash -n ci.sh failed"
+  if command -v shellcheck >/dev/null 2>&1; then
+    work="$(mktemp -d "${TMPDIR:-/tmp}/cdx-scaffold-selftest-XXXXXX")"
+    { printf '#!/usr/bin/env bash\n'; sed -n '/^# BEGIN scaffold-check$/,/^# END scaffold-check$/p' "$ROOT/ci.sh"; } >"$work/block.sh"
+    [[ "$(grep -c '^scaffold_check_run()' "$work/block.sh" || true)" -eq 1 ]] || { rm -rf "$work"; die "scaffold-selftest: could not extract the scaffold block for shellcheck"; }
+    shellcheck -s bash -S warning -e SC2154 "$work/block.sh" || { rm -rf "$work"; die "scaffold-selftest: shellcheck found problems in the scaffold block"; }
+    rm -rf "$work"
+    log "scaffold-selftest: shellcheck clean on the scaffold block"
+  else
+    log "scaffold-selftest: shellcheck is not installed; skipped (bash -n passed)"
+  fi
+  # 2. Workflow wiring: the live step in the sdk job, the selftest in the go job, and no
+  # pull_request_target anywhere. Twin: a copy without the step must be detected.
+  scaffold_job_has .github/workflows/ci.yml sdk scaffold-check || die "scaffold-selftest: the sdk job of ci.yml does not run ./ci.sh scaffold-check"
+  scaffold_job_has .github/workflows/ci.yml go scaffold-selftest || die "scaffold-selftest: the go job of ci.yml does not run ./ci.sh scaffold-selftest"
+  if grep -Eq '^[[:space:]]*pull_request_target[[:space:]]*:' .github/workflows/ci.yml; then die "scaffold-selftest: ci.yml must not use pull_request_target"; fi
+  work="$(mktemp -d "${TMPDIR:-/tmp}/cdx-scaffold-selftest-XXXXXX")"
+  # M3 S6a (independent security review of PR #317/#319 LOW-1): every die below exits the script, which used to leave this
+  # work directory (with the built cdx) in /tmp. The EXIT trap removes it on every exit. The path is
+  # expanded now with printf %q, so the trap does not depend on the local "work" still being set.
+  # An EXIT trap already installed (none today) would be replaced; scaffold-selftest runs as its own step.
+  # shellcheck disable=SC2064
+  trap "rm -rf -- $(printf '%q' "$work")" EXIT
+  grep -v 'ci.sh scaffold-check' .github/workflows/ci.yml >"$work/no-step.yml" || true
+  if scaffold_job_has "$work/no-step.yml" sdk scaffold-check; then rm -rf "$work"; die "scaffold-selftest: the wiring check accepted a workflow without the step"; fi
+  # 2b. Stress check for the SIGPIPE flake fixed above (independent security review LOW on #337): 2000 calls of
+  # scaffold_job_has, alternating the present step (must be true) and the removed step (must be
+  # false), while background CPU load runs. Any wrong answer counts as a failure; the count must be 0.
+  local stress_fail=0 stress_i load_pids=() 
+  for _ in 1 2 3 4; do ( while :; do :; done ) & load_pids+=("$!"); done
+  for (( stress_i = 0; stress_i < 2000; stress_i++ )); do
+    if (( stress_i % 2 == 0 )); then
+      scaffold_job_has .github/workflows/ci.yml sdk scaffold-check || stress_fail=$((stress_fail + 1))
+    else
+      if scaffold_job_has "$work/no-step.yml" sdk scaffold-check; then stress_fail=$((stress_fail + 1)); fi
+    fi
+  done
+  for lp in "${load_pids[@]}"; do kill "$lp" 2>/dev/null || true; done
+  wait "${load_pids[@]}" 2>/dev/null || true
+  [[ "$stress_fail" -eq 0 ]] || die "scaffold-selftest: scaffold_job_has gave ${stress_fail} wrong answers in 2000 calls (SIGPIPE flake)"
+  log "scaffold-selftest: scaffold_job_has stress: 2000 calls under load, ${stress_fail} failures"
+  # 2c. Deterministic twin of 2b (independent security review of PR #340 LOW-D: the stress above catches the old
+  # "awk | grep -Eq" pipe in only about 1 run in 7). The job block here is about 2 MB, far over a pipe
+  # buffer, with the wanted step on its first line. The old form needs awk to keep writing after
+  # "grep -q" has already exited on that first line, so awk is killed by SIGPIPE and pipefail reports
+  # "missing" every time. The fixed function must still say "present", and "absent" for a step that
+  # is not there.
+  {
+    printf 'jobs:\n  sdk:\n    steps:\n      - run: ./ci.sh scaffold-check\n'
+    for (( stress_i = 0; stress_i < 20000; stress_i++ )); do
+      printf '      # padding line %05d keeps this job block far larger than a pipe buffer, abcdefghijklmnopqrstuvwxyz\n' "$stress_i"
+    done
+    printf '  other:\n    steps:\n      - run: ./ci.sh other\n'
+  } >"$work/big.yml"
+  scaffold_job_has "$work/big.yml" sdk scaffold-check || die "scaffold-selftest: scaffold_job_has said the step is missing on a 2 MB job block with the step first (SIGPIPE twin, PR #340 LOW-D)"
+  if scaffold_job_has "$work/big.yml" sdk no-such-step; then die "scaffold-selftest: scaffold_job_has found a step that is not in the 2 MB job block"; fi
+  # The twin must have teeth: the legacy pipe (awk straight into grep -q under pipefail) is expected
+  # to fail on this exact file. Informational only, because the outcome depends on the platform's
+  # grep and pipe sizes, and a platform where it does not fail must not break the build.
+  if ( set -o pipefail; awk -v job="  sdk:" '$0 == job { f = 1; next } /^  [a-z][a-z0-9-]*:/ { f = 0 } f' "$work/big.yml" | grep -Eq "(run: |^[[:space:]]+)[.]/ci[.]sh scaffold-check$" ); then
+    log "scaffold-selftest: note: the legacy awk | grep -q pipe did not fail on this platform for the 2 MB twin"
+  else
+    log "scaffold-selftest: SIGPIPE twin: the legacy pipe fails on the 2 MB block as expected, the fixed function passes"
+  fi
+  # 3. The harness, with the real cdx new and a stub dpm. The stub cdx test is a stand-in: it exits 1
+  # when the first actAs party of a scenario is not the first party of its authorizers expectation
+  # (what the planted change creates), otherwise 0.
+  command -v go >/dev/null || { rm -rf "$work"; die "scaffold-selftest: go is not on PATH, cannot build cdx"; }
+  go build -o "$work/cdx-real" ./cmd/cdx || { rm -rf "$work"; die "scaffold-selftest: go build ./cmd/cdx failed"; }
+  for t in "${SCAFFOLD_TEMPLATES[@]}"; do
+    local help_text; help_text="$("$work/cdx-real" new --help 2>&1)" || true
+    grep -Fq -- "$t" <<<"$help_text" || { rm -rf "$work"; die "scaffold-selftest: cdx new --help does not name the template $t that SCAFFOLD_TEMPLATES lists"; }
+  done
+  cat >"$work/cdx-stub" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+case "${1:-}" in
+  new) exec "$REAL_CDX" "$@" ;;
+  test)
+    # Arguments: "test [--report PATH] SCENARIO". The scenario is the last argument; PATH, when
+    # given, receives a small normalized report. Calls are counted per project directory (the
+    # current directory) so that run 1 and run 2 of the same project can be told apart.
+    [[ "${STUB_MODE:-ok}" != cdx-test-fails ]] || exit 1
+    shift
+    report=""
+    while [[ $# -gt 1 ]]; do
+      if [[ "$1" == --report ]]; then report="$2"; shift 2; else shift; fi
+    done
+    scenario="${1:-}"
+    n=1
+    key="$STUB_DIR/count-$(basename "$PWD")"
+    if [[ -f "$key" ]]; then n=2; fi
+    : >"$key"
+    if [[ -n "$report" && "${STUB_MODE:-ok}" != no-report ]]; then
+      body='{"schema":"stub","steps":[]}'
+      [[ "${STUB_MODE:-ok}" != second-run-differs || "$n" -ne 2 ]] || body='{"schema":"stub","steps":[{"changed":true}]}'
+      printf '%s\n' "$body" >"$report"
+    fi
+    first_act="$(awk '/actAs:/ { getline; gsub(/[ -]/, ""); print; exit }' "$scenario")"
+    first_auth="$(awk '/exactly:/ { getline; gsub(/[ -]/, ""); print; exit }' "$scenario")"
+    if [[ "$first_act" == "$first_auth" ]]; then exit 0; fi
+    case "${STUB_MODE:-ok}" in
+      twin-passes) exit 0 ;;
+      twin-exit-4) exit 4 ;;
+      *) exit 1 ;;
+    esac ;;
+esac
+exit 10
+EOF
+  cat >"$work/dpm-stub" <<'EOF'
+#!/usr/bin/env bash
+printf '%s|%s|%s\n' "$1" "${DPM_AUTO_INSTALL-unset}" "${JAVA_TOOL_OPTIONS-}" >>"$STUB_DIR/dpm.log"
+case "$1:${STUB_MODE:-ok}" in
+  build:build-fails) exit 1 ;;
+  test:no-passed-test) echo "Test Summary: 0 tests"; exit 0 ;;
+  test:*) echo "Test Summary: 1 test passed"; exit 0 ;;
+  build:*) exit 0 ;;
+esac
+exit 3
+EOF
+  chmod +x "$work/cdx-stub" "$work/dpm-stub"
+  parent="$work/parent"
+  mkdir -p "$parent"
+  log_file="$work/last.log"
+  # run_scaffold MODE: one harness run with the stubs; the inherited DPM_AUTO_INSTALL is "true" on
+  # purpose, to prove the harness forces false. Whatever happens, parent must be empty afterwards.
+  run_scaffold() {
+    : >"$work/dpm.log"
+    # M3-X2: the stub cdx counts calls per project directory; start every mode with no counts,
+    # so that "run 2" of a mode is really the second call of that mode.
+    rm -f "$work"/count-*
+    ( export CDX_SCAFFOLD_WORKDIR="$parent" STUB_MODE="$1" STUB_DIR="$work" REAL_CDX="$work/cdx-real" DPM_AUTO_INSTALL=true
+      if [[ "$1" == no-java-flag ]]; then export JAVA_TOOL_OPTIONS="-Xmx64m"; else export JAVA_TOOL_OPTIONS="-XX:-UseBASE64Intrinsics"; fi
+      scaffold_with_workdir scaffold_check_run "$work/cdx-stub" "$work/dpm-stub" ) >"$log_file" 2>&1
+    local r=$?
+    [[ -z "$(ls -A "$parent")" ]] || die "scaffold-selftest: mode $1 left a temporary directory behind"
+    return "$r"
+  }
+  # expect_scaffold MODE WANT MESSAGE: WANT is 0 (must succeed) or fail (must not); MESSAGE must be in the log.
+  expect_scaffold() {
+    rc=0; run_scaffold "$1" || rc=$?
+    if [[ "$2" == 0 ]]; then
+      [[ "$rc" -eq 0 ]] || { cat "$log_file" >&2; die "scaffold-selftest: mode $1: expected success, got ${rc}"; }
+    else
+      [[ "$rc" -ne 0 ]] || die "scaffold-selftest: mode $1: a planted failure was not detected"
+    fi
+    grep -Fq -- "$3" "$log_file" || { cat "$log_file" >&2; die "scaffold-selftest: mode $1: the log lacks: $3"; }
+  }
+  expect_scaffold ok 0 "twin PASS (exit 1)"
+  # M3-X2: the passing run compared two normalized reports for each of the two templates.
+  [[ "$(grep -c 'the two normalized reports are byte-identical' "$log_file" || true)" -eq 2 ]] || die "scaffold-selftest: the passing run did not compare two normalized reports for both templates"
+  # dpm ran build and test for both templates, always with auto-install off and the J4S flag inherited.
+  [[ "$(wc -l <"$work/dpm.log")" -eq 4 ]] || die "scaffold-selftest: expected 4 dpm calls (build and test, two templates), got $(wc -l <"$work/dpm.log")"
+  [[ -z "$(awk -F'|' '$2 != "false" || index($3, "-XX:-UseBASE64Intrinsics") == 0' "$work/dpm.log")" ]] || die "scaffold-selftest: dpm ran without DPM_AUTO_INSTALL=false or without the J4S flag"
+  expect_scaffold twin-passes fail "exited 0, want exactly 1"
+  expect_scaffold twin-exit-4 fail "exited 4, want exactly 1"
+  expect_scaffold build-fails fail "dpm build failed"
+  expect_scaffold no-passed-test fail "reported no passed test"
+  expect_scaffold cdx-test-fails fail "cdx test failed on the generated"
+  # M3-X2 twins: a second run whose normalized report differs, and a run that writes no report.
+  expect_scaffold second-run-differs fail "the two normalized reports differ"
+  expect_scaffold no-report fail "wrote no normalized report"
+  expect_scaffold no-java-flag fail "JAVA_TOOL_OPTIONS is missing"
+  # A harness that leaves its directory behind must fail (its trap is removed on purpose).
+  scaffold_leaky() { trap - EXIT; return 0; }
+  rc=0; ( export CDX_SCAFFOLD_WORKDIR="$parent"; scaffold_with_workdir scaffold_leaky ) >"$log_file" 2>&1 || rc=$?
+  [[ "$rc" -ne 0 ]] || die "scaffold-selftest: a leftover temporary directory was not detected"
+  grep -Fq "was not removed" "$log_file" || die "scaffold-selftest: the leftover directory failure was not the cleanup check"
+  # The planted-twin helper must refuse a scenario it cannot change (a template that moved the line).
+  printf 'version: "1"\n' >"$work/other.yaml"
+  rc=0; ( scaffold_plant_failure "$work/other.yaml" ) >/dev/null 2>&1 || rc=$?
+  [[ "$rc" -ne 0 ]] || die "scaffold-selftest: the twin helper accepted a scenario with no line to change"
+  rm -rf "$work"
+  trap - EXIT
+  log "scaffold-selftest PASS"
+}
+# END scaffold-check
+
 # ---- live sandbox checks for post-v0.3.0 features -----------------------
 # Five live checks, each run by its own step in the sdk job of ci.yml and in
 # the arm64 live job of arm64.yml, after the existing live steps:
@@ -3380,209 +3583,6 @@ step_interface_exercise_check() {
   rm -rf "$work"
   log "interface-exercise-check PASS"
 }
-
-# scaffold_job_has FILE JOB STEP: true when the job JOB of the workflow FILE has a line that is
-# "./ci.sh STEP" (a one-line run: or the last line of a multi-line run: block).
-# Used only by scaffold-selftest, to prove the workflow wiring (and its absence in a copy).
-# Since the PR #339 fix (independent security review LOW on #337): the awk output is captured into a variable first.
-# Before, awk piped straight into "grep -Eq" under "set -o pipefail"; grep -q exits at its first
-# match, awk could then be killed by SIGPIPE (exit 141), and pipefail turned that into a false
-# "missing" result, which failed scaffold-selftest and the prepare-spike, proto-gen, dry-run and
-# example selftests that use this helper. A here-string has no upstream process to kill.
-scaffold_job_has() {
-  local job_lines
-  job_lines="$(awk -v job="  $2:" '
-    $0 == job { f = 1; next }
-    /^  [a-z][a-z0-9-]*:/ { f = 0 }
-    f' "$1")"
-  grep -Eq "(run: |^[[:space:]]+)[.]/ci[.]sh $3$" <<<"$job_lines"
-}
-
-# step_scaffold_selftest: no dpm, no java, no sandbox. It builds the real cdx (cdx new is offline),
-# wraps it so that "cdx test" is a small stand-in, and drives scaffold_check_run with a stub dpm.
-# Every failure mode has a planted twin that must be reported: a twin that does not fail, a twin
-# that exits 4, a failing build, a test run with no passed test, a failing cdx test on a good
-# project, a missing J4S flag, and a temporary directory that is left behind.
-step_scaffold_selftest() {
-  local work parent rc t log_file
-  # 1. Script structure: syntax, and shellcheck on this block when shellcheck is installed.
-  bash -n "$ROOT/ci.sh" || die "scaffold-selftest: bash -n ci.sh failed"
-  if command -v shellcheck >/dev/null 2>&1; then
-    work="$(mktemp -d "${TMPDIR:-/tmp}/cdx-scaffold-selftest-XXXXXX")"
-    { printf '#!/usr/bin/env bash\n'; sed -n '/^# BEGIN scaffold-check$/,/^# END scaffold-check$/p' "$ROOT/ci.sh"; } >"$work/block.sh"
-    [[ "$(grep -c '^scaffold_check_run()' "$work/block.sh" || true)" -eq 1 ]] || { rm -rf "$work"; die "scaffold-selftest: could not extract the scaffold block for shellcheck"; }
-    shellcheck -s bash -S warning -e SC2154 "$work/block.sh" || { rm -rf "$work"; die "scaffold-selftest: shellcheck found problems in the scaffold block"; }
-    rm -rf "$work"
-    log "scaffold-selftest: shellcheck clean on the scaffold block"
-  else
-    log "scaffold-selftest: shellcheck is not installed; skipped (bash -n passed)"
-  fi
-  # 2. Workflow wiring: the live step in the sdk job, the selftest in the go job, and no
-  # pull_request_target anywhere. Twin: a copy without the step must be detected.
-  scaffold_job_has .github/workflows/ci.yml sdk scaffold-check || die "scaffold-selftest: the sdk job of ci.yml does not run ./ci.sh scaffold-check"
-  scaffold_job_has .github/workflows/ci.yml go scaffold-selftest || die "scaffold-selftest: the go job of ci.yml does not run ./ci.sh scaffold-selftest"
-  if grep -Eq '^[[:space:]]*pull_request_target[[:space:]]*:' .github/workflows/ci.yml; then die "scaffold-selftest: ci.yml must not use pull_request_target"; fi
-  work="$(mktemp -d "${TMPDIR:-/tmp}/cdx-scaffold-selftest-XXXXXX")"
-  # M3 S6a (independent security review of PR #317/#319 LOW-1): every die below exits the script, which used to leave this
-  # work directory (with the built cdx) in /tmp. The EXIT trap removes it on every exit. The path is
-  # expanded now with printf %q, so the trap does not depend on the local "work" still being set.
-  # An EXIT trap already installed (none today) would be replaced; scaffold-selftest runs as its own step.
-  # shellcheck disable=SC2064
-  trap "rm -rf -- $(printf '%q' "$work")" EXIT
-  grep -v 'ci.sh scaffold-check' .github/workflows/ci.yml >"$work/no-step.yml" || true
-  if scaffold_job_has "$work/no-step.yml" sdk scaffold-check; then rm -rf "$work"; die "scaffold-selftest: the wiring check accepted a workflow without the step"; fi
-  # 2b. Stress check for the SIGPIPE flake fixed above (independent security review LOW on #337): 2000 calls of
-  # scaffold_job_has, alternating the present step (must be true) and the removed step (must be
-  # false), while background CPU load runs. Any wrong answer counts as a failure; the count must be 0.
-  local stress_fail=0 stress_i load_pids=() 
-  for _ in 1 2 3 4; do ( while :; do :; done ) & load_pids+=("$!"); done
-  for (( stress_i = 0; stress_i < 2000; stress_i++ )); do
-    if (( stress_i % 2 == 0 )); then
-      scaffold_job_has .github/workflows/ci.yml sdk scaffold-check || stress_fail=$((stress_fail + 1))
-    else
-      if scaffold_job_has "$work/no-step.yml" sdk scaffold-check; then stress_fail=$((stress_fail + 1)); fi
-    fi
-  done
-  for lp in "${load_pids[@]}"; do kill "$lp" 2>/dev/null || true; done
-  wait "${load_pids[@]}" 2>/dev/null || true
-  [[ "$stress_fail" -eq 0 ]] || die "scaffold-selftest: scaffold_job_has gave ${stress_fail} wrong answers in 2000 calls (SIGPIPE flake)"
-  log "scaffold-selftest: scaffold_job_has stress: 2000 calls under load, ${stress_fail} failures"
-  # 2c. Deterministic twin of 2b (independent security review of PR #340 LOW-D: the stress above catches the old
-  # "awk | grep -Eq" pipe in only about 1 run in 7). The job block here is about 2 MB, far over a pipe
-  # buffer, with the wanted step on its first line. The old form needs awk to keep writing after
-  # "grep -q" has already exited on that first line, so awk is killed by SIGPIPE and pipefail reports
-  # "missing" every time. The fixed function must still say "present", and "absent" for a step that
-  # is not there.
-  {
-    printf 'jobs:\n  sdk:\n    steps:\n      - run: ./ci.sh scaffold-check\n'
-    for (( stress_i = 0; stress_i < 20000; stress_i++ )); do
-      printf '      # padding line %05d keeps this job block far larger than a pipe buffer, abcdefghijklmnopqrstuvwxyz\n' "$stress_i"
-    done
-    printf '  other:\n    steps:\n      - run: ./ci.sh other\n'
-  } >"$work/big.yml"
-  scaffold_job_has "$work/big.yml" sdk scaffold-check || die "scaffold-selftest: scaffold_job_has said the step is missing on a 2 MB job block with the step first (SIGPIPE twin, PR #340 LOW-D)"
-  if scaffold_job_has "$work/big.yml" sdk no-such-step; then die "scaffold-selftest: scaffold_job_has found a step that is not in the 2 MB job block"; fi
-  # The twin must have teeth: the legacy pipe (awk straight into grep -q under pipefail) is expected
-  # to fail on this exact file. Informational only, because the outcome depends on the platform's
-  # grep and pipe sizes, and a platform where it does not fail must not break the build.
-  if ( set -o pipefail; awk -v job="  sdk:" '$0 == job { f = 1; next } /^  [a-z][a-z0-9-]*:/ { f = 0 } f' "$work/big.yml" | grep -Eq "(run: |^[[:space:]]+)[.]/ci[.]sh scaffold-check$" ); then
-    log "scaffold-selftest: note: the legacy awk | grep -q pipe did not fail on this platform for the 2 MB twin"
-  else
-    log "scaffold-selftest: SIGPIPE twin: the legacy pipe fails on the 2 MB block as expected, the fixed function passes"
-  fi
-  # 3. The harness, with the real cdx new and a stub dpm. The stub cdx test is a stand-in: it exits 1
-  # when the first actAs party of a scenario is not the first party of its authorizers expectation
-  # (what the planted change creates), otherwise 0.
-  command -v go >/dev/null || { rm -rf "$work"; die "scaffold-selftest: go is not on PATH, cannot build cdx"; }
-  go build -o "$work/cdx-real" ./cmd/cdx || { rm -rf "$work"; die "scaffold-selftest: go build ./cmd/cdx failed"; }
-  for t in "${SCAFFOLD_TEMPLATES[@]}"; do
-    local help_text; help_text="$("$work/cdx-real" new --help 2>&1)" || true
-    grep -Fq -- "$t" <<<"$help_text" || { rm -rf "$work"; die "scaffold-selftest: cdx new --help does not name the template $t that SCAFFOLD_TEMPLATES lists"; }
-  done
-  cat >"$work/cdx-stub" <<'EOF'
-#!/usr/bin/env bash
-set -euo pipefail
-case "${1:-}" in
-  new) exec "$REAL_CDX" "$@" ;;
-  test)
-    # Arguments: "test [--report PATH] SCENARIO". The scenario is the last argument; PATH, when
-    # given, receives a small normalized report. Calls are counted per project directory (the
-    # current directory) so that run 1 and run 2 of the same project can be told apart.
-    [[ "${STUB_MODE:-ok}" != cdx-test-fails ]] || exit 1
-    shift
-    report=""
-    while [[ $# -gt 1 ]]; do
-      if [[ "$1" == --report ]]; then report="$2"; shift 2; else shift; fi
-    done
-    scenario="${1:-}"
-    n=1
-    key="$STUB_DIR/count-$(basename "$PWD")"
-    if [[ -f "$key" ]]; then n=2; fi
-    : >"$key"
-    if [[ -n "$report" && "${STUB_MODE:-ok}" != no-report ]]; then
-      body='{"schema":"stub","steps":[]}'
-      [[ "${STUB_MODE:-ok}" != second-run-differs || "$n" -ne 2 ]] || body='{"schema":"stub","steps":[{"changed":true}]}'
-      printf '%s\n' "$body" >"$report"
-    fi
-    first_act="$(awk '/actAs:/ { getline; gsub(/[ -]/, ""); print; exit }' "$scenario")"
-    first_auth="$(awk '/exactly:/ { getline; gsub(/[ -]/, ""); print; exit }' "$scenario")"
-    if [[ "$first_act" == "$first_auth" ]]; then exit 0; fi
-    case "${STUB_MODE:-ok}" in
-      twin-passes) exit 0 ;;
-      twin-exit-4) exit 4 ;;
-      *) exit 1 ;;
-    esac ;;
-esac
-exit 10
-EOF
-  cat >"$work/dpm-stub" <<'EOF'
-#!/usr/bin/env bash
-printf '%s|%s|%s\n' "$1" "${DPM_AUTO_INSTALL-unset}" "${JAVA_TOOL_OPTIONS-}" >>"$STUB_DIR/dpm.log"
-case "$1:${STUB_MODE:-ok}" in
-  build:build-fails) exit 1 ;;
-  test:no-passed-test) echo "Test Summary: 0 tests"; exit 0 ;;
-  test:*) echo "Test Summary: 1 test passed"; exit 0 ;;
-  build:*) exit 0 ;;
-esac
-exit 3
-EOF
-  chmod +x "$work/cdx-stub" "$work/dpm-stub"
-  parent="$work/parent"
-  mkdir -p "$parent"
-  log_file="$work/last.log"
-  # run_scaffold MODE: one harness run with the stubs; the inherited DPM_AUTO_INSTALL is "true" on
-  # purpose, to prove the harness forces false. Whatever happens, parent must be empty afterwards.
-  run_scaffold() {
-    : >"$work/dpm.log"
-    # M3-X2: the stub cdx counts calls per project directory; start every mode with no counts,
-    # so that "run 2" of a mode is really the second call of that mode.
-    rm -f "$work"/count-*
-    ( export CDX_SCAFFOLD_WORKDIR="$parent" STUB_MODE="$1" STUB_DIR="$work" REAL_CDX="$work/cdx-real" DPM_AUTO_INSTALL=true
-      if [[ "$1" == no-java-flag ]]; then export JAVA_TOOL_OPTIONS="-Xmx64m"; else export JAVA_TOOL_OPTIONS="-XX:-UseBASE64Intrinsics"; fi
-      scaffold_with_workdir scaffold_check_run "$work/cdx-stub" "$work/dpm-stub" ) >"$log_file" 2>&1
-    local r=$?
-    [[ -z "$(ls -A "$parent")" ]] || die "scaffold-selftest: mode $1 left a temporary directory behind"
-    return "$r"
-  }
-  # expect_scaffold MODE WANT MESSAGE: WANT is 0 (must succeed) or fail (must not); MESSAGE must be in the log.
-  expect_scaffold() {
-    rc=0; run_scaffold "$1" || rc=$?
-    if [[ "$2" == 0 ]]; then
-      [[ "$rc" -eq 0 ]] || { cat "$log_file" >&2; die "scaffold-selftest: mode $1: expected success, got ${rc}"; }
-    else
-      [[ "$rc" -ne 0 ]] || die "scaffold-selftest: mode $1: a planted failure was not detected"
-    fi
-    grep -Fq -- "$3" "$log_file" || { cat "$log_file" >&2; die "scaffold-selftest: mode $1: the log lacks: $3"; }
-  }
-  expect_scaffold ok 0 "twin PASS (exit 1)"
-  # M3-X2: the passing run compared two normalized reports for each of the two templates.
-  [[ "$(grep -c 'the two normalized reports are byte-identical' "$log_file" || true)" -eq 2 ]] || die "scaffold-selftest: the passing run did not compare two normalized reports for both templates"
-  # dpm ran build and test for both templates, always with auto-install off and the J4S flag inherited.
-  [[ "$(wc -l <"$work/dpm.log")" -eq 4 ]] || die "scaffold-selftest: expected 4 dpm calls (build and test, two templates), got $(wc -l <"$work/dpm.log")"
-  [[ -z "$(awk -F'|' '$2 != "false" || index($3, "-XX:-UseBASE64Intrinsics") == 0' "$work/dpm.log")" ]] || die "scaffold-selftest: dpm ran without DPM_AUTO_INSTALL=false or without the J4S flag"
-  expect_scaffold twin-passes fail "exited 0, want exactly 1"
-  expect_scaffold twin-exit-4 fail "exited 4, want exactly 1"
-  expect_scaffold build-fails fail "dpm build failed"
-  expect_scaffold no-passed-test fail "reported no passed test"
-  expect_scaffold cdx-test-fails fail "cdx test failed on the generated"
-  # M3-X2 twins: a second run whose normalized report differs, and a run that writes no report.
-  expect_scaffold second-run-differs fail "the two normalized reports differ"
-  expect_scaffold no-report fail "wrote no normalized report"
-  expect_scaffold no-java-flag fail "JAVA_TOOL_OPTIONS is missing"
-  # A harness that leaves its directory behind must fail (its trap is removed on purpose).
-  scaffold_leaky() { trap - EXIT; return 0; }
-  rc=0; ( export CDX_SCAFFOLD_WORKDIR="$parent"; scaffold_with_workdir scaffold_leaky ) >"$log_file" 2>&1 || rc=$?
-  [[ "$rc" -ne 0 ]] || die "scaffold-selftest: a leftover temporary directory was not detected"
-  grep -Fq "was not removed" "$log_file" || die "scaffold-selftest: the leftover directory failure was not the cleanup check"
-  # The planted-twin helper must refuse a scenario it cannot change (a template that moved the line).
-  printf 'version: "1"\n' >"$work/other.yaml"
-  rc=0; ( scaffold_plant_failure "$work/other.yaml" ) >/dev/null 2>&1 || rc=$?
-  [[ "$rc" -ne 0 ]] || die "scaffold-selftest: the twin helper accepted a scenario with no line to change"
-  rm -rf "$work"
-  trap - EXIT
-  log "scaffold-selftest PASS"
-}
-# END scaffold-check
 
 # BEGIN prepare-spike (M3 S0-ci, plan question Q-M3-1)
 # One auth-off dpm sandbox on its own explicit port block, then
