@@ -59,20 +59,21 @@ need_docker() {
   docker buildx version >/dev/null 2>&1 || die "docker buildx is not available"
 }
 
-# Stage the verified linux/amd64 release archive and SHA256SUMS into release/.
+# Stage the verified linux release archive for PLATFORM_ARCH and SHA256SUMS into release/.
 stage_release() {
   local version="$1" src="$2" f
+  local archive="cdx_${version}_linux_${PLATFORM_ARCH}.tar.gz"
   [[ -n "$src" ]] || die "no release directory: pass --release-dir or set RUNNER_TEMP"
   [[ -d "$src" && ! -L "$src" ]] || die "release directory missing or a symlink: $src"
   if [[ "$(cd "$src" && pwd)" != "$ROOT/release" ]]; then
     rm -rf -- release
     mkdir -p -- release
-    for f in "cdx_${version}_linux_amd64.tar.gz" SHA256SUMS; do
+    for f in "$archive" SHA256SUMS; do
       [[ -f "$src/$f" && ! -L "$src/$f" ]] || die "missing $f in $src"
       cp -- "$src/$f" "release/$f"
     done
   fi
-  for f in "cdx_${version}_linux_amd64.tar.gz" SHA256SUMS; do
+  for f in "$archive" SHA256SUMS; do
     [[ -f "release/$f" && ! -L "release/$f" ]] || die "missing release/$f"
   done
   (cd release && sha256sum -c --ignore-missing SHA256SUMS) || die "release archive checksum mismatch"
@@ -98,9 +99,9 @@ build() {
   local epoch
   epoch="$(date -u -d "$created" +%s)" || die "cannot parse --created"
 
-  log "building $tag for linux/amd64"
+  log "building $tag for linux/${PLATFORM_ARCH}"
   SOURCE_DATE_EPOCH="$epoch" docker buildx build \
-    --platform linux/amd64 \
+    --platform "linux/${PLATFORM_ARCH}" \
     --provenance=false \
     --build-arg "BASE_IMAGE=$(pin BASE_IMAGE)" \
     --build-arg "BASE_IMAGE_INDEX_DIGEST=$(pin BASE_IMAGE_INDEX_DIGEST)" \
@@ -114,6 +115,10 @@ build() {
     --build-arg "TEMURIN_LINUX_X64_SHA256=$(pin TEMURIN_LINUX_X64_SHA256)" \
     --build-arg "DPM_LINUX_AMD64_URL=$(pin DPM_LINUX_AMD64_URL)" \
     --build-arg "DPM_LINUX_AMD64_SHA256=$(pin DPM_LINUX_AMD64_SHA256)" \
+    --build-arg "TEMURIN_LINUX_AARCH64_URL=$(pin TEMURIN_LINUX_AARCH64_URL)" \
+    --build-arg "TEMURIN_LINUX_AARCH64_SHA256=$(pin TEMURIN_LINUX_AARCH64_SHA256)" \
+    --build-arg "DPM_LINUX_ARM64_URL=$(pin DPM_LINUX_ARM64_URL)" \
+    --build-arg "DPM_LINUX_ARM64_SHA256=$(pin DPM_LINUX_ARM64_SHA256)" \
     --build-arg "VERSION=$version" \
     --build-arg "REVISION=$revision" \
     --build-arg "CREATED=$created" \
@@ -146,7 +151,10 @@ verify() {
   }
   run() { docker run --rm --network none "$@"; }
 
-  check "platform" "linux/amd64" "$(docker image inspect "$image" --format '{{.Os}}/{{.Architecture}}')"
+  local got_platform
+  got_platform="$(docker image inspect "$image" --format '{{.Os}}/{{.Architecture}}')"
+  # Callers that omit --platform still require linux/amd64, as before.
+  check "platform" "${VERIFY_PLATFORM:-linux/amd64}" "$got_platform"
   check "user" "10001:10001" "$(docker image inspect "$image" --format '{{.Config.User}}')"
   check "id" "uid=10001 gid=10001" "$(run --entrypoint id "$image" -u | sed 's/^/uid=/') $(run --entrypoint id "$image" -g | sed 's/^/gid=/')"
   check "label licenses" "Apache-2.0" "$(docker image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.licenses"}}')"
@@ -224,11 +232,29 @@ verify() {
   log "image verification passed"
 }
 
+# PLATFORM_ARCH is amd64 unless --platform linux/arm64 is given.
+# Existing callers that omit --platform keep building linux/amd64.
+PLATFORM_ARCH=amd64
+VERIFY_PLATFORM=""
+
 main() {
   local version="" revision="" created="" output="" release_dir="" tag="" verify_tar=""
   if [[ "${1:-}" == --verify ]]; then
-    [[ $# -eq 2 ]] || die "usage: --verify PATH"
-    verify "$2"
+    shift
+    [[ $# -ge 1 ]] || die "usage: --verify PATH [--platform linux/amd64|linux/arm64]"
+    verify_tar="$1"
+    shift
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --platform)
+          [[ "${2:-}" == linux/amd64 || "${2:-}" == linux/arm64 ]] || die "--platform must be linux/amd64 or linux/arm64"
+          VERIFY_PLATFORM="${2:-}"
+          shift 2
+          ;;
+        *) die "unexpected argument: $1" ;;
+      esac
+    done
+    verify "$verify_tar"
     return
   fi
   while [[ $# -gt 0 ]]; do
@@ -239,6 +265,11 @@ main() {
       --output) output="${2:-}"; shift 2 ;;
       --release-dir) release_dir="${2:-}"; shift 2 ;;
       --tag) tag="${2:-}"; shift 2 ;;
+      --platform)
+        [[ "${2:-}" == linux/amd64 || "${2:-}" == linux/arm64 ]] || die "--platform must be linux/amd64 or linux/arm64"
+        PLATFORM_ARCH="${2#linux/}"
+        shift 2
+        ;;
       *) die "unexpected argument: $1" ;;
     esac
   done

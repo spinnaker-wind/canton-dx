@@ -1,0 +1,129 @@
+# Copyright 2026 The canton-dx Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Test-only multi-architecture container workflow.
+# Builds the candidate image natively for linux/amd64 on ubuntu-24.04 and for
+# linux/arm64 on ubuntu-24.04-arm, then smoke-tests each image on that same
+# runner. It does not use QEMU, does not log in to a registry, does not push,
+# and publishes nothing. Permissions are read-only and no secret is used.
+name: container-multiarch-smoke
+
+on:
+  pull_request:
+    branches: [main, a/arm64-release]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-multiarch-smoke-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  image:
+    name: native ${{ matrix.platform }} image
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 70
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-24.04
+            machine: x86_64
+          - platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+            machine: aarch64
+    env:
+      VERSION: "0.3.0"
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOTELEMETRY: "off"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Assert the runner architecture
+        run: |
+          set -euo pipefail
+          uname -m
+          test "$(uname -s)" = Linux
+          test "$(uname -m)" = "${{ matrix.machine }}"
+
+      - name: Install Go from go.dev (pinned tarball, sha256-checked)
+        run: ./ci.sh go-install
+
+      - name: Assert pinned Go toolchain
+        run: ./ci.sh go-assert
+
+      - name: Populate the module cache
+        run: go mod download
+
+      - name: Install pinned cyclonedx-gomod
+        run: ./ci.sh release-dry-run
+
+      - name: Build and verify the release archives
+        run: |
+          set -euo pipefail
+          rm -rf -- "$RUNNER_TEMP/cdx-release-build"
+          mkdir -p -- "$RUNNER_TEMP/cdx-release-build"
+          bash tooling/release-dry-run.sh --version "$VERSION" --out-dir "$RUNNER_TEMP/cdx-release-build"
+          bash tooling/release-dry-run.sh --verify-dir "$RUNNER_TEMP/cdx-release-build" --version "$VERSION"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the native image (export to a file; never push)
+        run: |
+          set -euo pipefail
+          bash tooling/container-build.sh \
+            --platform "${{ matrix.platform }}" \
+            --version "$VERSION" \
+            --revision "$(git rev-parse HEAD)" \
+            --created "$(git show -s --format=%cI HEAD)" \
+            --release-dir "$RUNNER_TEMP/cdx-release-build" \
+            --output "type=docker,dest=$RUNNER_TEMP/canton-dx-image.tar"
+
+      - name: Verify the image contents
+        run: bash tooling/container-build.sh --verify "$RUNNER_TEMP/canton-dx-image.tar" --platform "${{ matrix.platform }}"
+
+      - name: Smoke-test the image natively
+        env:
+          IMAGE: canton-dx:0.3.0
+        run: |
+          set -euo pipefail
+          docker load -i "$RUNNER_TEMP/canton-dx-image.tar"
+          test "$(docker image inspect "$IMAGE" --format '{{.Os}}/{{.Architecture}}')" = "${{ matrix.platform }}"
+          test "$(docker image inspect "$IMAGE" --format '{{.Config.User}}')" = "10001:10001"
+          docker run --rm --network none "$IMAGE" version
+          docker run --rm --network none --entrypoint uname "$IMAGE" -m | tee /tmp/image-machine
+          test "$(cat /tmp/image-machine)" = "${{ matrix.machine }}"
+
+          docker volume create cdx-multiarch-sdk
+          docker volume create cdx-multiarch-work
+          docker run --rm -v cdx-multiarch-sdk:/var/lib/cdx/.dpm \
+            --entrypoint /usr/local/bin/canton-dx-sdk-setup "$IMAGE"
+          tar -C examples/vault-starter-privacy -cf - . |
+            docker run --rm -i -v cdx-multiarch-work:/work --entrypoint tar "$IMAGE" -xf - -C /work
+          docker run --rm --network none \
+            -v cdx-multiarch-sdk:/var/lib/cdx/.dpm \
+            -v cdx-multiarch-work:/work -w /work \
+            "$IMAGE" test scenarios/main.scenario.yaml
+          set +e
+          docker run --rm --network none \
+            -v cdx-multiarch-sdk:/var/lib/cdx/.dpm \
+            -v cdx-multiarch-work:/work -w /work \
+            "$IMAGE" test scenarios/divulgence-never-twin.scenario.yaml
+          rc=$?
+          set -e
+          test "$rc" -eq 1
+          docker volume rm cdx-multiarch-sdk cdx-multiarch-work

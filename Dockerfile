@@ -13,6 +13,12 @@ ARG TEMURIN_LINUX_X64_URL
 ARG TEMURIN_LINUX_X64_SHA256
 ARG DPM_LINUX_AMD64_URL
 ARG DPM_LINUX_AMD64_SHA256
+ARG TEMURIN_LINUX_AARCH64_URL
+ARG TEMURIN_LINUX_AARCH64_SHA256
+ARG DPM_LINUX_ARM64_URL
+ARG DPM_LINUX_ARM64_SHA256
+# TARGETARCH is set by BuildKit to the architecture being built (amd64 or arm64).
+ARG TARGETARCH
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 RUN printf '%s\n' \
       "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT_DEBIAN} bookworm main" \
@@ -24,15 +30,22 @@ RUN printf '%s\n' \
       "ca-certificates=${APT_CA_CERTIFICATES_VERSION}" "curl=${APT_CURL_VERSION}" \
  && rm -rf /var/lib/apt/lists/*
 COPY release/ /release/
+# Select the JDK, dpm and cdx archive for the architecture being built.
+# linux/amd64 uses the same URLs, hashes and archive name as before.
 RUN cd /release && sha256sum -c --ignore-missing SHA256SUMS \
  && mkdir -p /out/jdk /out/dpm /out/cdx \
- && curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL -o /tmp/jdk.tgz "${TEMURIN_LINUX_X64_URL}" \
- && echo "${TEMURIN_LINUX_X64_SHA256}  /tmp/jdk.tgz" | sha256sum -c - \
+ && case "${TARGETARCH}" in \
+      amd64) jdk_url="${TEMURIN_LINUX_X64_URL}"; jdk_sha="${TEMURIN_LINUX_X64_SHA256}"; dpm_url="${DPM_LINUX_AMD64_URL}"; dpm_sha="${DPM_LINUX_AMD64_SHA256}"; cdx_arch=linux_amd64 ;; \
+      arm64) jdk_url="${TEMURIN_LINUX_AARCH64_URL}"; jdk_sha="${TEMURIN_LINUX_AARCH64_SHA256}"; dpm_url="${DPM_LINUX_ARM64_URL}"; dpm_sha="${DPM_LINUX_ARM64_SHA256}"; cdx_arch=linux_arm64 ;; \
+      *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac \
+ && curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL -o /tmp/jdk.tgz "${jdk_url}" \
+ && echo "${jdk_sha}  /tmp/jdk.tgz" | sha256sum -c - \
  && tar -xzf /tmp/jdk.tgz -C /out/jdk \
- && curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL -o /tmp/dpm.tgz "${DPM_LINUX_AMD64_URL}" \
- && echo "${DPM_LINUX_AMD64_SHA256}  /tmp/dpm.tgz" | sha256sum -c - \
+ && curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL -o /tmp/dpm.tgz "${dpm_url}" \
+ && echo "${dpm_sha}  /tmp/dpm.tgz" | sha256sum -c - \
  && tar -xzf /tmp/dpm.tgz -C /out/dpm \
- && tar -xzf /release/cdx_*_linux_amd64.tar.gz -C /out/cdx --strip-components=1 \
+ && tar -xzf /release/cdx_*_${cdx_arch}.tar.gz -C /out/cdx --strip-components=1 \
  && sha256sum /out/dpm/dpm | cut -d' ' -f1 > /out/dpm.sha256
 
 FROM ${BASE_IMAGE}@${BASE_IMAGE_INDEX_DIGEST}
@@ -75,6 +88,17 @@ COPY ci.sh /opt/canton-dx/ci.sh
 COPY tooling/versions.env tooling/daml-sdk.digests /opt/canton-dx/tooling/
 COPY tooling/canton-dx-sdk-setup /usr/local/bin/canton-dx-sdk-setup
 COPY container/TEMURIN-SOURCE.txt /opt/canton-dx/licenses/temurin/TEMURIN-SOURCE.txt
+ARG TARGETARCH
+# The committed notice names the linux x64 JDK. On linux/arm64 only, name the
+# aarch64 JDK instead. On linux/amd64 the file is left byte-identical.
+RUN if [ "${TARGETARCH}" = arm64 ]; then \
+      sed -i 's/Eclipse Temurin 21.0.13.1+2 (linux x64)/Eclipse Temurin 21.0.13.1+2 (linux aarch64)/' /opt/canton-dx/licenses/temurin/TEMURIN-SOURCE.txt \
+      && grep -Fq 'Eclipse Temurin 21.0.13.1+2 (linux aarch64)' /opt/canton-dx/licenses/temurin/TEMURIN-SOURCE.txt; \
+    elif [ "${TARGETARCH}" = amd64 ]; then \
+      grep -Fq 'Eclipse Temurin 21.0.13.1+2 (linux x64)' /opt/canton-dx/licenses/temurin/TEMURIN-SOURCE.txt; \
+    else \
+      echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1; \
+    fi
 
 RUN mkdir -p /opt/canton-dx/tools/bin /opt/canton-dx/curl-home \
  && chown -R root:root /opt/canton-dx /opt/java /usr/local/bin/cdx /usr/local/bin/canton-dx-sdk-setup \
