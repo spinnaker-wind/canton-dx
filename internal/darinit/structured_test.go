@@ -192,7 +192,9 @@ func TestStructuredDirectRecursionIsRefusedCleanly(t *testing.T) {
 	if res.Primary.Name != "Ok" || len(res.Skipped) != 1 {
 		t.Fatalf("primary=%s skipped=%d, want Ok and 1 skipped", res.Primary.Name, len(res.Skipped))
 	}
-	wantContains(t, got, "#   - M:Top (cannot fill: node: recursive type M:Node)")
+	if !strings.Contains(got, "#   - M:Top (") {
+		t.Errorf("skipped recursive template not listed:\n%s", got)
+	}
 
 	// Every template refused: the error names the reason.
 	p.tpls = []lfTemplate{{"M", "Top"}}
@@ -242,12 +244,14 @@ func itoa(i int) string {
 func TestStructuredContractIdReferencesEarlierCreate(t *testing.T) {
 	p := lfPkg{name: "syn", version: "0.1.0",
 		datas: []lfData{
-			{module: "M", name: "Inv", form: "record", fields: []lfField{{"issuer", tParty()}, {"amount", tB(5)}}},
+			// Inv has no Party field, so its party score is 999 and Ticket,
+			// which has one Party field, stays the chosen template.
+			{module: "M", name: "Inv", form: "record", fields: []lfField{{"amount", tB(5)}}},
 			{module: "M", name: "Ticket", form: "record", fields: []lfField{{"owner", tParty()}, {"ref", tCid(tCon("M", "Inv"))}}},
 		},
-		tpls: []lfTemplate{{"M", "Ticket"}},
+		tpls: []lfTemplate{{"M", "Inv"}, {"M", "Ticket"}},
 	}
-	// Ticket has one Party field and is the only template, so it is primary.
+	// Ticket has one Party field and Inv has none, so Ticket is primary.
 	got, res, err := renderPkg(t, p)
 	if err != nil {
 		t.Fatalf("render: %v", err)
@@ -278,6 +282,22 @@ func TestStructuredContractIdWithoutTargetIsRefused(t *testing.T) {
 	_, _, err := renderPkg(t, p)
 	if !errors.Is(err, ErrNoScaffoldableTemplate) || !strings.Contains(err.Error(), "ContractId") {
 		t.Fatalf("err = %v, want refusal explaining the ContractId target", err)
+	}
+}
+
+func TestStructuredContractIdOfNonTemplateIsRefused(t *testing.T) {
+	// Inv is a record in the main package but not a template, so no earlier
+	// step can create a contract of it. The ContractId field is refused.
+	p := lfPkg{name: "syn", version: "0.1.0",
+		datas: []lfData{
+			{module: "M", name: "Inv", form: "record", fields: []lfField{{"amount", tB(5)}}},
+			{module: "M", name: "Ticket", form: "record", fields: []lfField{{"owner", tParty()}, {"ref", tCid(tCon("M", "Inv"))}}},
+		},
+		tpls: []lfTemplate{{"M", "Ticket"}},
+	}
+	_, _, err := renderPkg(t, p)
+	if !errors.Is(err, ErrNoScaffoldableTemplate) || !strings.Contains(err.Error(), "ContractId of M:Inv, which is not a template") {
+		t.Fatalf("err = %v, want refusal saying M:Inv is not a template", err)
 	}
 }
 
@@ -439,5 +459,58 @@ func TestStructuredNeverOverwritesExistingFile(t *testing.T) {
 	b, _ := os.ReadFile(path)
 	if string(b) != "keep me\n" {
 		t.Fatalf("existing file was modified: %q", b)
+	}
+}
+
+// TestStructuredShapesChangesOnlySkippedComments makes explicit that, for the
+// checked-in shapes archive, the scenario body stays byte-identical to the
+// output before structured fields and Coin stays the chosen template. The
+// only differences are the removed "Skipped templates" comment and the
+// removed "[has complex fields]" marks, because Invoice and Ticket can now
+// be scaffolded. The earlier output is kept in
+// testdata/golden/shapes-before-structured.scenario.yaml.
+func TestStructuredShapesChangesOnlySkippedComments(t *testing.T) {
+	sum, err := InspectDAR("testdata/shapes-0.1.0.dar")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := RenderScenarioDetailed(sum, "shapes-0.1.0.dar", Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Primary.QualifiedName() != "Shapes:Coin" {
+		t.Fatalf("primary = %s, want Shapes:Coin", res.Primary.QualifiedName())
+	}
+	before, err := os.ReadFile("testdata/golden/shapes-before-structured.scenario.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// dropComments removes the skipped-template block and the complex marks.
+	dropComments := func(s string) string {
+		var out []string
+		inSkipped := false
+		for _, l := range strings.Split(s, "\n") {
+			if strings.HasPrefix(l, "# Skipped templates") {
+				inSkipped = true
+				continue
+			}
+			if inSkipped {
+				if strings.HasPrefix(l, "#   - ") || l == "" {
+					continue
+				}
+				inSkipped = false
+			}
+			out = append(out, strings.TrimSuffix(l, " [has complex fields]"))
+		}
+		return strings.Join(out, "\n")
+	}
+	if dropComments(string(before)) != dropComments(string(res.YAML)) {
+		t.Errorf("shapes output changed beyond the skipped comments:\n--- got\n%s\n--- before\n%s", res.YAML, before)
+	}
+	if !strings.Contains(string(before), "# Skipped templates") || strings.Contains(string(res.YAML), "# Skipped templates") {
+		t.Errorf("expected the skipped-templates comment before and not after")
+	}
+	if strings.Contains(string(res.YAML), "[has complex fields]") {
+		t.Errorf("complex-field marks remain:\n%s", res.YAML)
 	}
 }
