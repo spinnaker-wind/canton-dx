@@ -75,10 +75,14 @@ jobs:
       - name: Build and verify the release archives
         run: |
           set -euo pipefail
+          # The previous step installed the pinned cyclonedx-gomod into $RUNNER_TEMP/cdx-tools.
+          # A direct call of the script needs that absolute path; the script re-checks its sha256.
+          export CDX_CYCLONEDX_GOMOD="$RUNNER_TEMP/cdx-tools/cyclonedx-gomod"
           rm -rf -- "$RUNNER_TEMP/cdx-release-build"
           mkdir -p -- "$RUNNER_TEMP/cdx-release-build"
           bash tooling/release-dry-run.sh --version "$VERSION" --out-dir "$RUNNER_TEMP/cdx-release-build"
           bash tooling/release-dry-run.sh --verify-dir "$RUNNER_TEMP/cdx-release-build" --version "$VERSION"
+          (cd "$RUNNER_TEMP/cdx-release-build" && sha256sum -c SHA256SUMS)
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
