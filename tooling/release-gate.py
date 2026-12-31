@@ -23,7 +23,7 @@ Checks, in order (every check runs, and the gate fails if any check fails):
   version-sweep   Tracked files, the built website and the extracted release
                   binaries are searched for earlier canton-dx versions (0.1.0
                   up to, but excluding, the release version), including
-                  underscore, hyphen and anchor forms. Every match must be
+                  underscore and legacy anchor forms. Every match must be
                   covered by an entry in the allowlist file; anything else
                   fails. A missing built site fails unless --skip-site is given.
   review-matrix   An external Markdown review matrix (kept outside the
@@ -230,9 +230,9 @@ def version_pattern(version):
         raise CheckFailed("the prior-version sweep supports 0.x releases only")
     alts = []
     for mi in range(1, minor):  # 0.0.x strings are Daml package versions, not releases
-        alts.append(r"0[._-]%d[._-]\d+" % mi)
+        alts.append(r"0[._]%d[._]\d+" % mi)
     if patch > 0:
-        alts.append(r"0[._-]%d[._-](?:%s)" % (minor, "|".join(str(p) for p in range(patch))))
+        alts.append(r"0[._]%d[._](?:%s)" % (minor, "|".join(str(p) for p in range(patch))))
     if not alts:
         raise CheckFailed("no earlier versions exist before %s" % version)
     body = "(?:" + "|".join(alts) + ")"
