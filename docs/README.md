@@ -11,6 +11,7 @@ This index lists every user-facing and contributor page under `docs/`, other tha
 | Page | Description |
 |---|---|
 | [Two-minute read-only tour](tour.md) | Captured-output walkthrough showing how `cdx` catches a planted privacy leak in `vault-starter-privacy`, with no install needed. |
+| [Multi-participant privacy example](../examples/multi-participant-privacy/README.md) | Two-participant privacy example (post-`v0.3.0`) with a passing cross-participant scenario (`bank` and `counterparty`) and a planted failing twin. |
 | [About canton-dx](about.md) | What "DX" stands for, how `cdx` is run, naming trivia, and the design ideas behind the tool. |
 | [Installation](installation.md) | Install `cdx` from the v0.3.0 release (download, checksum check, unpack, `cdx version`), or install the pinned Go, JDK, dpm, and Daml SDK toolchain on Linux x86-64 and build `cdx` from source. |
 | [Quickstart: run cdx test, cdx matrix, and cdx dry-run](quickstart.md) | Scaffold a starter project with `cdx new --template multi-party demo`, run its scenario with `cdx test`, print the visibility matrix with `cdx matrix`, and preview a step with `cdx dry-run`. |
