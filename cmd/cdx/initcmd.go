@@ -36,12 +36,19 @@ Flags:
 DAR must be an existing regular .dar file. If the
 output file already exists, cdx init refuses to overwrite it (exit 4).
 
-cdx init reads only the DAR's main package. It writes one create step
-for one template whose fields are Party, Text, Int, Bool, Numeric,
-Date, Time, Unit, Optional, or List, and fills those fields with
-starter values (for example "1.0" and 2026-01-01). Templates with
-record, enum, variant, or ContractId fields are skipped and named on
-stderr. If every template is skipped, cdx init writes nothing and
+cdx init reads only the DAR's main package. It chooses one template
+and writes a create step for it, filling Party, Text, Int, Bool,
+Numeric, Date, Time, Unit, Optional, and List fields with starter
+values (for example "1.0" and 2026-01-01). Record fields become
+mappings, enum fields become the first constructor, and variant
+fields become the first constructor with its payload. A ContractId
+field refers to a contract of its target template created by an
+earlier step, which cdx init adds before the chosen template's step.
+A template is skipped, and named on stderr, when a field cannot be
+filled: a directly recursive type, nesting deeper than 8 levels, a
+type from an imported package, a type synonym, or a ContractId whose
+target is not a scaffoldable template in the main package or forms a
+cycle. If every template is skipped, cdx init writes nothing and
 exits 4. It does not read ensure clauses, signatory expressions, or
 interface choices, so the starter scenario can still fail cdx test;
 review and edit it before relying on it. The file is created with
