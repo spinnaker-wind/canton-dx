@@ -46,3 +46,7 @@ never an input to a `cdx` verdict.
 
 `cdx` remains the tool that asserts per-party visibility in CI; `dpm trace`
 explains witnesses but does not assert them.
+
+## Value-level inspection and `dpm debug`
+
+`dpm trace` explains witnesses. It does not, by itself, show the values that made a Daml check fail. A value-level transaction debugger, `dpm debug`, is proposed in [Canton Dev Fund proposal 1387](https://github.com/canton-foundation/canton-dev-fund/pull/1387) as part of `dpm trace`. It is proposed, not shipped, and it is not part of the pinned `dpm` 1.1.3 toolchain. `cdx` does not build a value-level debugger; `cdx explain` remains the offline error-code catalog.

@@ -38,7 +38,7 @@
       "items": {
         "$ref": "#/$defs/participant"
       },
-      "description": "Optional multi-participant topology (2 to 4 local participants). When omitted, all parties run on one sandbox participant. When present, every declared party in parties must appear in exactly one participant, and all actAs parties of a step must share a participant."
+      "description": "Optional multi-participant topology (2 to 4 participants). When omitted, all parties run on one participant. When present, every declared party in parties must appear in exactly one participant, and all actAs parties of a step must share a participant."
     },
     "parties": {
       "type": "array",
@@ -86,7 +86,7 @@
           "description": "Declared scenario parties hosted on this participant."
         }
       },
-      "description": "One local Canton participant node and the scenario parties it hosts."
+      "description": "One Canton participant and the scenario parties it hosts."
     },
     "partyName": {
       "type": "string",

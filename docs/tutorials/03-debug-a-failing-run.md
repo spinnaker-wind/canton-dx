@@ -212,6 +212,8 @@ echo "exit $?"
 
 This prints the catalog entry for `CONTRACT_NOT_FOUND`, with its summary, likely cause, and remediation steps, and exits `0`. A well-formed code that the catalog does not hold is reported as unknown, and the command still exits `0`. See [How to explain a ledger error](../how-to/explain-an-error.md).
 
+`cdx explain` stays an offline catalog of Canton and Daml ledger error codes. It does not replay a transaction or show the values inside it. For witness explanations, use the separate `dpm trace` plugin; see [Using `dpm trace` next to `cdx`](../dpm-trace-interop.md). A value-level transaction debugger, `dpm debug`, is proposed in [Canton Dev Fund proposal 1387](https://github.com/canton-foundation/canton-dev-fund/pull/1387). It is not part of the pinned `dpm` 1.1.3 toolchain, and `cdx` does not include a value-level debugger.
+
 ## 6. Fix and run again
 
 In this tutorial the failure was planted, so the fix is to go back to the unmutated example. In your own model, change the signatories, observers, or choice (consuming or non-consuming) that made the party a witness, or change the assertion if it stated the wrong property. Then run `cdx test` again and check that the exit code is `0` and every assertion in the report is `pass`.

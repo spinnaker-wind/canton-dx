@@ -204,14 +204,14 @@ A cdx scenario file (*.scenario.yaml), format version 1. The strict YAML loader 
 | `version` | yes | enum | enum: `1`, `"1"` | The format version: the number 1 or the string "1". |
 | `name` | no | string | - | A title for the scenario. |
 | `dars` | yes | array | minItems: 1; items: string (minLength: 1) | Relative paths to compiled Daml archives, starting at the Daml project directory. |
-| `participants` | no | array | minItems: 2; items: $ref `#/$defs/participant` | Optional multi-participant topology (2 to 4 local participants). When omitted, all parties run on one sandbox participant. When present, every declared party in parties must appear in exactly one participant, and all actAs parties of a step must share a participant. |
+| `participants` | no | array | minItems: 2; items: $ref `#/$defs/participant` | Optional multi-participant topology (2 to 4 participants). When omitted, all parties run on one participant. When present, every declared party in parties must appear in exactly one participant, and all actAs parties of a step must share a participant. |
 | `parties` | yes | array | minItems: 1; uniqueItems: true; items: $ref `#/$defs/partyName` | The party names the scenario uses. |
 | `steps` | yes | array | minItems: 1; items: $ref `#/$defs/step` | - |
 | `invariants` | no | array | minItems: 1; items: $ref `#/$defs/invariant` | Rules that hold over all steps. Read and checked by the loader, and evaluated by cdx test. |
 
 ### scenario.v1.json: properties of definition `participant`
 
-One local Canton participant node and the scenario parties it hosts.
+One Canton participant and the scenario parties it hosts.
 
 | Property | Required | Type | Constraints | Description |
 |---|---|---|---|---|

@@ -159,6 +159,7 @@ When `len(scenario.Participants) > 0`:
 - **Per-participant JWT authentication enforcement** (same local unauthenticated sandbox posture as T2).
 - **`cdx mcp` confinement changes** (seccomp-BPF filters and read-only policy are untouched; `internal/mcptools/schemas/scenario.v1.json` is kept byte-equal with `schemas/scenario.v1.json` so `validate_scenario` recognizes `participants`).
 - **`cdx dry-run` multi-participant execution** (dry-run remains single-participant `T1` prepare).
+- **Value-level transaction debugging.** `cdx` does not build a value-level debugger. `cdx explain` stays the offline error-code catalog. `dpm trace` is the separate plugin for witness explanations, and `dpm debug` is proposed (Canton Dev Fund PR #1387), not shipped, and not part of pinned `dpm` 1.1.3.
 
 ## 8. Test Plan
 
@@ -177,4 +178,23 @@ When `len(scenario.Participants) > 0`:
    - Example project `examples/multi-participant-privacy/` with two scenarios:
      - Passing scenario (`two-participant-privacy.scenario.yaml`): `Alice` on `bank`, `Bob` and `Carol` on `counterparty`. Verifies bank-only contract is invisible to `Bob` and `Carol` on `counterparty`, and cross-participant contract is visible to `Alice` (on `bank`) and `Bob` (on `counterparty`) while invisible to `Carol` (on `counterparty`). Must exit `0`.
      - Planted failing twin (`two-participant-privacy-mutant.scenario.yaml`): adds `Carol` as observer while keeping `not_visible: { Carol: [...] }`. Must exit `1` with `OBSERVED-PRESENT`.
-   - Wired into `ci.sh` (`multi-participant-check`), `.github/workflows/ci.yml` (`sdk` job), and `.github/workflows/arm64.yml`.
+   - The example and its planted twin are committed. The live CI check (`multi-participant-check` in `ci.sh`, `ci.yml`, and `arm64.yml`) is not wired yet, so a live run of two participants under pinned `dpm sandbox` 3.7.4 is not yet proven.
+
+## 9. Prior art, and why not canton-devkit LocalNet or Dev Fund #935
+
+Two existing efforts already start and check multi-participant Canton networks:
+
+- **canton-devkit LocalNet from a config file.** [canton-devkit](https://github.com/bitdynamics-ab/canton-devkit) added a config-driven LocalNet flow: start a LocalNet from a config file (#474), create the parties and resources the config declares (#478), check a running LocalNet against that config (#479), and cover the flow end to end (#481). Later changes run DAR and token commands across synchronizers and validators (#485).
+- **Canton Dev Fund proposal #935, Multi-Synchronizer Tooling.** [Proposal #935](https://github.com/canton-foundation/canton-dev-fund/pull/935) is an approved Dev Fund proposal for tooling around multi-synchronizer setups.
+
+`cdx` does its own local multi-participant sandbox for this first slice, for these reasons:
+
+- The slice needs no Docker, no LocalNet, and no new dependency. It reuses the pinned `dpm sandbox` (dpm 1.1.3, Canton 3.7.4) and the existing sandbox lifecycle: process-group isolation, loopback-only checks, log isolation, reaping, and orphan checks.
+- The value of the slice is the privacy assertions (`visible`, `not_visible`, `never`) over observations read from each party's own participant. That is separate from starting or operating a LocalNet.
+- A LocalNet or multi-synchronizer backend remains a later option. This slice does not grow a second orchestration layer for it.
+
+Compatibility: the user-facing `participants` declaration names only a logical participant `name` and the `parties` hosted there. It has no sandbox node names, ports, Docker settings, or LocalNet settings. The same scenario file can later be pointed at a devkit-managed LocalNet, including a multi-synchronizer LocalNet, without changing the scenario syntax. Backend choice stays outside the scenario file.
+
+Neutrality rule: `schemas/scenario.v1.json` (and its byte-equal copy under `internal/mcptools/schemas/`) must not name a backend, a sandbox node, a port, or a loopback address in the `participants` property or the `participant` definition. The current backend may be described in prose docs, but not in the schema that editors and a later backend share.
+
+Benchmark kept in view: canton-devkit #479 checks a running network against its config. The matching `cdx` behavior is the pre-step check that every declared participant is ready and that party topology has converged, failing closed before step 1. That check is implemented in the runner, but it is not yet proven by a live two-participant CI run.
