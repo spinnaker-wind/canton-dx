@@ -104,6 +104,64 @@ class GateTests(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0, r.stdout)
         self.assertIn("SHA256SUMS does not verify", r.stdout)
 
+    def test_compare_modules_metadata_ignores_only_binary_path(self):
+        # The unshipped "go version -m" metadata records where each build
+        # staged its binary. Only that path may differ.
+        body = "\tpath\tgithub.com/spinnaker-wind/canton-dx/cmd/cdx\n\tdep\texample.com/dep\tv1.0.0\th1:abc=\n"
+        pairs = []
+        for name in ("linux_amd64", "darwin_arm64"):
+            pairs.append("modules_%s.txt" % name)
+
+        def releases(label, second_first="/b/stage/cdx: go1.27.5", second_body=body,
+                     filename=None):
+            a, b = self.make_release(label + "-a"), self.make_release(label + "-b")
+            for f in pairs:
+                (a / f).write_text("/a/stage/cdx: go1.27.5\n" + body)
+                (b / f).write_text("/b/stage/cdx: go1.27.5\n" + body)
+            target = filename or pairs[0]
+            if filename is None:
+                (b / target).write_text(second_first + "\n" + second_body)
+            for d in (a, b):
+                lines = [hashlib.sha256(p.read_bytes()).hexdigest() + "  " + p.name
+                         for p in sorted(d.iterdir())
+                         if p.name != "SHA256SUMS" and not p.name.startswith("modules_")]
+                (d / "SHA256SUMS").write_text("\n".join(lines) + "\n")
+            return a, b
+
+        a, b = releases("meta-ok")
+        r = gate("compare", "--dir-a", a, "--dir-b", b)
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+        # A different Go version on the same first line must fail.
+        a, b = releases("meta-go", second_first="/b/stage/cdx: go1.27.4")
+        r = gate("compare", "--dir-a", a, "--dir-b", b)
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+        # A changed dependency, or a path appearing on a later line, must fail.
+        for label, changed in (("meta-dep", body.replace("v1.0.0", "v1.0.1")),
+                               ("meta-later", body + "/b/stage/cdx: go1.27.5\n")):
+            a, b = releases(label, second_body=changed)
+            r = gate("compare", "--dir-a", a, "--dir-b", b)
+            self.assertNotEqual(r.returncode, 0, r.stdout)
+
+        # A malformed first line is not normalized.
+        a, b = releases("meta-malformed", second_first="unexpected go1.27.5")
+        r = gate("compare", "--dir-a", a, "--dir-b", b)
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+        # Metadata listed as a released, checksummed file must be identical.
+        a, b = releases("meta-checksummed")
+        sums(a)
+        sums(b)
+        r = gate("compare", "--dir-a", a, "--dir-b", b)
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
+        # The same kind of difference in a shipped archive must fail.
+        a, b = self.make_release("shipped-a", b"/a/stage/cdx: go1.27.5\n"), \
+            self.make_release("shipped-b", b"/b/stage/cdx: go1.27.5\n")
+        r = gate("compare", "--dir-a", a, "--dir-b", b)
+        self.assertNotEqual(r.returncode, 0, r.stdout)
+
     # ---------------------------------------------------------- sweep
     def make_repo(self, files):
         repo = self.tmp / "repo"

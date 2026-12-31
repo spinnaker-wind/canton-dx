@@ -17,7 +17,10 @@ Checks, in order (every check runs, and the gate fails if any check fails):
                   tooling/release-dry-run.sh in its own fresh clone of the
                   candidate commit, with its own GOCACHE, GOTMPDIR and TMPDIR.
                   The two output directories must be byte-identical, and
-                  SHA256SUMS must verify in both.
+                  SHA256SUMS must verify in both. The only exception is the
+                  first line of the unshipped modules_<os>_<arch>.txt metadata:
+                  the path of the staged binary is ignored there, while the
+                  Go version and every following line must still match.
   go-version      "go version -m" of the cdx binary in every release archive
                   reports go<GO_VERSION> on its first line.
   version-sweep   Tracked files, the built website and the extracted release
@@ -132,17 +135,60 @@ def list_files(d):
     return out
 
 
+# tooling/release-dry-run.sh saves "go version -m" output next to the release
+# files as modules_<os>_<arch>.txt. These files are local build metadata: they
+# are not inside the archives, not listed in SHA256SUMS and not uploaded as
+# release assets. The first line is "<path of staged binary>: <go version>".
+# Each independent build stages its binary in a different temporary directory,
+# so only that path is expected to differ between two identical builds.
+MODULES_METADATA_FILE = re.compile(r"modules_(?:linux_amd64|darwin_arm64)\.txt")
+MODULES_FIRST_LINE = re.compile(rb"(?P<path>/[^\n]*/cdx): (?P<go>go[^\s]+)")
+
+
+def normalized_modules_metadata(path):
+    """Return metadata bytes with only the first line's binary path replaced.
+
+    The Go version, the line ending and every later byte (package path,
+    modules, dependencies and build settings) are preserved exactly. A file
+    whose first line does not have the expected form is returned unchanged,
+    so it is compared byte for byte. If the directory's SHA256SUMS lists this
+    metadata file, it is treated as a release asset and also left unchanged.
+    """
+    path = Path(path)
+    data = path.read_bytes()
+    sums = path.parent / "SHA256SUMS"
+    if sums.is_file():
+        for line in sums.read_text(errors="replace").splitlines():
+            parts = line.split(maxsplit=1)
+            if len(parts) == 2 and parts[1].lstrip("*").removeprefix("./") == path.name:
+                return data
+    first, sep, rest = data.partition(b"\n")
+    m = MODULES_FIRST_LINE.fullmatch(first)
+    if not m:
+        return data
+    return b"<binary path>: " + m.group("go") + sep + rest
+
+
 def compare_release_dirs(a, b):
     fa, fb = list_files(a), list_files(b)
     if not fa:
         raise CheckFailed("release directory is empty: %s" % a)
     problems = []
+    normalized = []
     for name in sorted(set(fa) | set(fb)):
         if name not in fa:
             problems.append("only in second build: " + name)
         elif name not in fb:
             problems.append("only in first build: " + name)
         elif fa[name] != fb[name]:
+            # Compare unshipped module metadata again after removing only the
+            # staged binary path. All other files must be strictly identical.
+            if MODULES_METADATA_FILE.fullmatch(name):
+                na = normalized_modules_metadata(Path(a) / name)
+                nb = normalized_modules_metadata(Path(b) / name)
+                if na == nb:
+                    normalized.append(name)
+                    continue
             problems.append("differs: %s (%s vs %s)" % (name, fa[name], fb[name]))
     for d in (a, b):
         sums = Path(d) / "SHA256SUMS"
@@ -154,7 +200,7 @@ def compare_release_dirs(a, b):
             problems.append("SHA256SUMS does not verify in %s: %s" % (d, res.stdout.strip()))
     if problems:
         raise CheckFailed("release builds are not identical:\n  " + "\n  ".join(problems))
-    return {"files": fa}
+    return {"files": fa, "normalized_binary_path_in": normalized}
 
 
 def build_twice(repo, commit, version, evidence):
@@ -430,7 +476,13 @@ def cmd_all(a):
         failures.append("reproducibility")
 
     binaries = {}
-    if results.get("reproducibility", {}).get("status") == "PASS":
+    # Extract from build A whenever its output exists, even if the two builds
+    # differ, so the Go version and binary sweep still report independently.
+    if results.get("reproducibility", {}).get("status") == "PASS" or (
+        results["commit"]["status"] == "PASS"
+        and (evidence / "release-A" / "SHA256SUMS").is_file()
+        and all((evidence / ("build-%s.log" % n)).is_file() for n in ("A", "B"))
+    ):
         try:
             binaries = extract_binaries(evidence / "release-A", a.version, evidence / "binaries")
         except CheckFailed as e:
