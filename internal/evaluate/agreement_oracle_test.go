@@ -127,7 +127,7 @@ var agreeRows = []agreeRow{
 	{id: "D14", in: func(t testing.TB) Input {
 		return Input{Steps: one(vis("Bob", "Iou:Iou"), with(committed(rolledBack(t)), func(e *StepEvidence) { e.Reads = reads(ReadComplete, abc, "Alice") }))}
 		// D14: Bob read completely and saw no Iou, and witnesses the Iou only
-		// through the rolled-back create, so the assertion fails.
+		// through the rolled-back lookup, so the assertion fails.
 	}, outcome: F, reason: ReasonObservedAbsent},
 	{id: "D15", in: func(t testing.TB) Input { return Input{Steps: one(vis("Bob", "Iou:Iou"), committed(divulged(t)))} }, outcome: I, reason: "UNVERIFIED-SEMANTICS:C-05"},
 	{id: "D16", in: func(t testing.TB) Input {

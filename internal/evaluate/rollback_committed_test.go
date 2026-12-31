@@ -16,9 +16,10 @@ import (
 // skips it. These tests pin the verdicts that follow from that, and the
 // guards that must stay inconclusive.
 //
-// Fixture rolledBack: Alice's exercise of Iou:Iou holds a rollback around
-// a create of Iou:Iou signed by Alice with observer Bob. committed reads
-// every party completely; Alice and Bob saw an Iou event, Charlie did not.
+// Fixture rolledBack: Alice's exercise of Iou:Iou holds a non-effectful
+// rollback around a lookup by key of Iou:Iou whose maintainers are Alice
+// and Bob (see evaluate_oracle_test.go). committed reads every party
+// completely; Alice and Bob saw an Iou event, Charlie did not.
 
 func checkRollbackRow(t *testing.T, r oracleRow) {
 	t.Helper()
@@ -37,7 +38,7 @@ func TestRollbackVisiblePassesOnObservedPresence(t *testing.T) {
 
 func TestRollbackVisibleFailsWhenAbsentAndNoCommittedWitness(t *testing.T) {
 	// Bob read completely and saw no Iou; he witnesses the Iou only
-	// through the rolled-back create, so no committed node makes him a
+	// through the rolled-back lookup, so no committed node makes him a
 	// witness.
 	checkRollbackRow(t, oracleRow{id: "RB02", in: func(t testing.TB) Input {
 		return Input{Steps: one(vis("Bob", "Iou:Iou"), with(committed(rolledBack(t)), func(e *StepEvidence) { e.Reads = reads(ReadComplete, abc, "Alice") }))}
@@ -81,7 +82,7 @@ func TestRollbackKeepsCommittedWitnessMismatch(t *testing.T) {
 
 func TestRollbackDoesNotLiftInterfaceGate(t *testing.T) {
 	// The committed outer exercise goes through an interface (C-06).
-	// Dropping the rolled-back create must not lift C-06.
+	// Leaving out the rolled-back lookup must not lift C-06.
 	checkRollbackRow(t, oracleRow{id: "RB09", in: func(t testing.TB) Input {
 		return Input{Steps: one(notVis("Charlie", "Iou:Iou"), committed(ifaceInRollback(t)))}
 	}, outcome: I, reason: "UNVERIFIED-SEMANTICS:C-06"})

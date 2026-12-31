@@ -1,0 +1,47 @@
+version: "1"
+name: rollback-committed
+dars:
+  - .daml/dist/rollback-committed-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: create-asset
+    actAs:
+      - Alice
+    create:
+      template: "#rollback-committed:Rollback:Asset"
+      args:
+        owner: $Alice
+        watcher: $Bob
+        assetId: "asset-1"
+  - id: create-gate
+    actAs:
+      - Alice
+    create:
+      template: "#rollback-committed:Rollback:Gate"
+      args:
+        owner: $Alice
+  # Alice looks the Asset up by key inside try, throws, and catches.
+  # The rollback is non-effectful, so the ledger commits the step, and
+  # the only committed effects are the exercise of Gate and the Receipt.
+  - id: try-lookup-then-commit
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[Rollback:Gate]"
+      choice: TryLookupThenCommit
+      args:
+        assetId: "asset-1"
+    expect:
+      visible:
+        Alice:
+          - "Rollback:Receipt"
+      not_visible:
+        Bob:
+          - "Rollback:Receipt"
+          - "Rollback:Asset"
+        Carol:
+          - "Rollback:Receipt"
+          - "Rollback:Asset"

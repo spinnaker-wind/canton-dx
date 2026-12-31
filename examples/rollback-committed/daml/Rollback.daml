@@ -1,0 +1,57 @@
+module Rollback where
+
+import DA.Exception (throw)
+
+-- RollbackSignal is the exception that the try block throws and the
+-- catch block handles, so the actions of the try block are rolled back.
+exception RollbackSignal
+  with
+    msg : Text
+  where
+    message "rollback signal"
+
+-- Asset is a keyed contract. Alice signs it and Bob observes it, so Bob
+-- is a stakeholder of every committed Asset event.
+template Asset
+  with
+    owner : Party
+    watcher : Party
+    assetId : Text
+  where
+    signatory owner
+    observer watcher
+
+    key (owner, assetId) : (Party, Text)
+    maintainer key._1
+
+-- Receipt is created after the catch block, so it is a committed effect
+-- of the same transaction. Only its signatory owner sees it.
+template Receipt
+  with
+    owner : Party
+  where
+    signatory owner
+
+-- Gate is the contract whose choice runs the non-effectful rollback.
+template Gate
+  with
+    owner : Party
+  where
+    signatory owner
+
+    -- TryLookupThenCommit looks the Asset up by key (lookupByKey) inside a try block,
+    -- throws, and catches the exception. The lookup is not a create or an
+    -- exercise, so the rollback is non-effectful and the Canton ledger
+    -- accepts the transaction. The choice then creates a Receipt for the
+    -- owner. The lookup's maintainers are the owner only.
+    nonconsuming choice TryLookupThenCommit : ContractId Receipt
+      with
+        assetId : Text
+      controller owner
+      do
+        try do
+          _ <- lookupByKey @Asset (owner, assetId)
+          throw RollbackSignal with msg = "rolled back"
+        catch
+          (_ : RollbackSignal) -> pure ()
+        create Receipt with owner

@@ -40,7 +40,7 @@ var matrixRows = []mRow{
 	{id: "M07", ev: func(testing.TB) StepEvidence { return notRun }, party: "Charlie", ref: "Iou:Iou", state: MatrixInconclusive, reason: ReasonStepNotRun},
 	{id: "M08", ev: func(testing.TB) StepEvidence { return committed(nil) }, party: "Charlie", ref: "Iou:Iou", state: MatrixInconclusive, reason: ReasonDerivedUnavailable},
 	// M09: Charlie read completely and saw no Iou, and witnesses no
-	// committed Iou node (the Iou create is inside a rollback).
+	// committed Iou node (the Iou lookup by key is inside a rollback).
 	{id: "M09", ev: func(t testing.TB) StepEvidence { return committed(rolledBack(t)) }, party: "Charlie", ref: "Iou:Iou", state: MatrixNotVisible},
 	{id: "M10", ev: func(t testing.TB) StepEvidence { return committed(iface(t)) }, party: "Bob", ref: "Iou:Iou", state: MatrixVisible},
 	{id: "M11", ev: func(t testing.TB) StepEvidence {

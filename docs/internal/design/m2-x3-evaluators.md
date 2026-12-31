@@ -177,7 +177,8 @@ Charlie; template `Iou:Iou` (package name `iou`). "plain" = Alice
 creates an Iou with observer Bob (derived witnesses Alice, Bob); a
 committed step reads every party completely, Alice and Bob saw the Iou,
 the commit is confirmed and the root is a create signed by Alice.
-"rolled back" = the create sits inside a rollback (C-08); "divulged" =
+"rolled back" = a lookup by key of the Iou, maintained by Alice and
+Bob, sits inside a non-effectful rollback (C-08); "divulged" =
 Alice's exercise of another template with choice observer Bob creates
 the Iou for Alice, so Bob witnesses it only via the ancestor (C-05);
 "interface" = an interface exercise of the Iou with choice observer Bob
