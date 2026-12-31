@@ -3227,6 +3227,8 @@ EOF
 # the arm64 live job of arm64.yml, after the existing live steps:
 #   init-structured-check      cdx init with record, enum, variant, ContractId fields
 #   interface-exercise-check   an interface choice exercised on the interface
+#   rollback-check             rollback (C-08) verdicts on committed nodes only,
+#                              for a non-effectful rollback (lookup by key in try)
 # Each check copies its fixture under examples/ into a fresh temporary
 # directory, builds it with the pinned dpm, runs cdx test, and asserts the
 # expected exit code and verdict text. Any other result fails the step.
@@ -3441,6 +3443,70 @@ step_interface_exercise_check() {
   live_check_cleanup
   [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (direct exit ${direct_rc}, template-path exit ${template_rc}); see the output and reports above"
   log "${label} PASS (direct interface exercise exit 0, retire-direct ok)"
+}
+
+# ---- 4. rollback (C-08) live check ---------------------------------------
+ROLLBACK_REL="examples/rollback-committed"
+
+# step_rollback_check: builds the rollback fixture and runs
+# rollback.scenario.yaml. In step try-lookup-then-commit, Alice looks the
+# Asset up by key inside a try block, throws, and catches the exception, so
+# the rollback is non-effectful (a lookup, not a create) and the Canton
+# ledger commits the step. The only committed effects are the exercise of
+# Gate and the Receipt that Alice creates after the catch.
+# Before nodes inside a rollback were left out of the ledger-model view,
+# the rolled-back lookup marked the Asset with UNVERIFIED-SEMANTICS:C-08
+# and UNVERIFIED-SEMANTICS:C-07, so the Asset assertions were inconclusive
+# (exit 6). Now the verdicts are decided on committed nodes only.
+# Expected:
+#   exit 0; neither UNVERIFIED-SEMANTICS:C-08 nor UNVERIFIED-SEMANTICS:C-07
+#   anywhere in the report;
+#   try-lookup-then-commit.expect.visible[Alice][Rollback:Receipt] = pass;
+#   not_visible Bob and Carol on Rollback:Receipt = pass;
+#   not_visible Bob and Carol on Rollback:Asset = pass;
+#   step try-lookup-then-commit = ok; every other assertion passes.
+# On failure the step prints the first error line of the report and of
+# cdx's stderr, then the report, stdout and stderr, so the cause can be
+# reviewed. No assertion is loosened to get a pass.
+step_rollback_check() {
+  local label="rollback-check" rc bad=0 report first
+  live_check_setup "$label"
+  live_check_fixture "$label" "$ROLLBACK_REL" 'rollback-committed-*.dar'
+  live_check_test "$label" "$LIVE_WORK/rollback" "$LIVE_PROJ" rollback.scenario.yaml
+  rc="$LIVE_RC"
+  report="$LIVE_WORK/rollback.json"
+  [[ "$rc" -eq 0 ]] || { log "${label}: cdx test exited ${rc}, want 0"; bad=1; }
+  if [[ -f "$report" ]]; then
+    for c in C-08 C-07; do
+      if grep -q "UNVERIFIED-SEMANTICS:${c}" "$report"; then
+        log "${label}: report still holds UNVERIFIED-SEMANTICS:${c}"; bad=1
+      fi
+    done
+  else
+    log "${label}: no report ${report}"; bad=1
+  fi
+  live_assert_report "${label}" "$report" '{"assertions": {
+    "try-lookup-then-commit.expect.visible[Alice][Rollback:Receipt]": ["pass", ""],
+    "try-lookup-then-commit.expect.not_visible[Bob][Rollback:Receipt]": ["pass", ""],
+    "try-lookup-then-commit.expect.not_visible[Bob][Rollback:Asset]": ["pass", ""],
+    "try-lookup-then-commit.expect.not_visible[Carol][Rollback:Receipt]": ["pass", ""],
+    "try-lookup-then-commit.expect.not_visible[Carol][Rollback:Asset]": ["pass", ""]},
+    "other_assertions_pass": true,
+    "steps": {"create-asset": "ok", "create-gate": "ok", "try-lookup-then-commit": "ok"}}' || bad=1
+  if [[ "$bad" -ne 0 ]]; then
+    if [[ -f "$report" ]]; then
+      first="$(grep -o '"reason": "[^"]*"' "$report" | grep -v 'STEP-NOT-RUN' | head -n 1 || true)"
+      log "${label}: first error line in report: ${first:-none}"
+    fi
+    first="$(grep -m 1 -i 'error\|fail\|reject' "$LIVE_WORK/rollback.err" || true)"
+    log "${label}: first error line on stderr: ${first:-none}"
+    printf -- '----- %s: stderr of cdx test -----\n' "$label" >&2
+    cat "$LIVE_WORK/rollback.err" >&2 || true
+  fi
+  live_check_dump "$label" "$report"
+  live_check_cleanup
+  [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (exit ${rc}); see the output and report above"
+  log "${label} PASS (exit 0, committed-only verdicts pass, no C-08 or C-07 in the report)"
 }
 
 # BEGIN prepare-spike (M3 S0-ci, plan question Q-M3-1)
@@ -6704,6 +6770,7 @@ for s in "$@"; do
     scaffold-check) step_scaffold_check ;;
     init-structured-check) step_init_structured_check ;;
     interface-exercise-check) step_interface_exercise_check ;;
+    rollback-check) step_rollback_check ;;
     scaffold-selftest) step_scaffold_selftest ;;
     prepare-spike) step_prepare_spike ;;
     prepare-spike-selftest) step_prepare_spike_selftest ;;
