@@ -137,7 +137,8 @@ Each step has an `id`, an `actAs` list, and exactly one of `create` or
 | Key | Value |
 |---|---|
 | `contract` | The contract to exercise, usually a selector such as `"$create-note.created[C01:ObservedNote]"`. |
-| `choice` | The template choice name. An `exercise` step cannot name a Daml interface choice directly (the schema has no `interface` field); to exercise an interface choice, call a template choice that exercises it inside its body, noting that interface visibility semantics remain inconclusive (`UNVERIFIED-SEMANTICS:C-06`). |
+| `choice` | The choice name: a template choice, or, when `interface` is set, a choice of that interface. Without `interface`, an interface choice can still be reached by calling a template choice that exercises it inside its body. Either way, interface visibility semantics remain inconclusive (`UNVERIFIED-SEMANTICS:C-06`). |
+| `interface` | Optional, not yet released (planned for after `v0.3.0`). The interface identifier for a direct interface exercise, written like a template reference: `Module:Interface` or `#package-name:Module:Interface`. When present, `cdx` sends it as the `templateId` of the JSON Ledger API v2 `ExerciseCommand`, which is how that API exercises a choice on an interface. The value must follow the template reference grammar (at most 256 bytes); a malformed value is refused before the sandbox starts, and the error names the step. Whether the interface exists, is implemented by the contract, and declares the choice is decided by the participant when the command is submitted. Steps without `interface` are unchanged. |
 | `args` | A mapping of the choice's arguments to values. Use `{}` when there are none. |
 
 ### `disclose`
