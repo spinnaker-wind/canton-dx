@@ -41,7 +41,7 @@ This index lists every user-facing and contributor page under `docs/`, other tha
 | [How to start a Daml project with cdx new](how-to/new-project.md) | Install `cdx`, create a project in an empty directory, choose a template, and build and run the generated scenario. |
 | [How to run cdx in CI](how-to/run-in-ci.md) | Use `--report`, `--junit`, and `--golden`, read JUnit XML, fail the job on exit code, and save reports as a GitHub Actions artifact. |
 | [How to run cdx in a container](how-to/run-in-a-container.md) | Run `cdx` from the published `v0.3.0` GHCR `linux/amd64` image: one-time SDK volume setup, mounted project runs, host-user mode, and CI usage. |
-| [How to use the `cdx` GitHub Action](how-to/github-action.md) | Run `cdx test` in GitHub Actions with the digest-pinned GHCR image, SARIF 2.1.0, and PR annotations. |
+| [How to use the `cdx` GitHub Action](how-to/github-action.md) | Run `cdx test` in GitHub Actions with the GHCR image, which defaults to the v0.3.0 tag with optional digest pinning, SARIF 2.1.0, and PR annotations. |
 | [How to dry-run one scenario step with cdx dry-run](how-to/dry-run-a-step.md) | Prepare one scenario step or ad-hoc command without committing, inspect text or JSON output, and read exit codes. |
 | [How to explain a ledger error with cdx explain](how-to/explain-an-error.md) | Look up a ledger error by code, saved file, or standard input, interpret unknown codes, and handle exit 4. |
 | [How to connect an MCP client to cdx mcp](how-to/mcp-client.md) | Configure an MCP client with absolute paths, `--workspace`, optional `--policy`, the five read-only tools, and platform confinement. |

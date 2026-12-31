@@ -206,3 +206,113 @@ exit 0
 		}
 	}
 }
+
+// TestActionSDKDirIsNotChmodded checks that actions/cdx/run.sh creates a
+// missing SDK directory with mode 0700, reuses an existing private directory
+// owned by the runner user without changing its mode, and refuses an existing
+// directory that is group- or world-accessible or a symbolic link, leaving
+// its mode unchanged.
+func TestActionSDKDirIsNotChmodded(t *testing.T) {
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash not available")
+	}
+	if os.Getuid() == 0 {
+		t.Skip("the Action refuses to run as root")
+	}
+	root, err := filepath.Abs(filepath.Join("..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := filepath.Join(root, "actions", "cdx", "run.sh")
+	stubDir := t.TempDir()
+	stub := "#!/usr/bin/env bash\ncase \"${1:-}\" in\n  run)\n    for arg in \"$@\"; do\n      if [[ \"$arg\" == \"version\" ]]; then echo \"cdx 0.3.0 (sdk pin 3.7.4, dpm pin 1.1.3)\"; fi\n    done ;;\nesac\nexit 0\n"
+	if err := os.WriteFile(filepath.Join(stubDir, "docker"), []byte(stub), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	run := func(sdk string) (int, string) {
+		wd := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(wd, "scenarios"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(wd, "scenarios", "main.scenario.yaml"), []byte("version: 1\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command("bash", script)
+		cmd.Env = []string{
+			"PATH=" + stubDir + ":" + os.Getenv("PATH"),
+			"RUNNER_TEMP=" + t.TempDir(),
+			"CDX_SCENARIO=scenarios/main.scenario.yaml",
+			"CDX_WORKDIR=" + wd,
+			"CDX_SDK_DIR=" + sdk,
+		}
+		out, err := cmd.CombinedOutput()
+		rc := 0
+		if err != nil {
+			if ee, ok := err.(*exec.ExitError); ok {
+				rc = ee.ExitCode()
+			} else {
+				t.Fatalf("exec error: %v", err)
+			}
+		}
+		return rc, string(out)
+	}
+	mode := func(p string) os.FileMode {
+		fi, err := os.Lstat(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fi.Mode().Perm()
+	}
+
+	// Missing directory: created with mode 0700.
+	created := filepath.Join(t.TempDir(), "new-sdk")
+	if rc, out := run(created); rc != 0 {
+		t.Fatalf("new SDK dir: rc=%d out=%s", rc, out)
+	}
+	if m := mode(created); m != 0o700 {
+		t.Errorf("new SDK dir mode=%o, want 0700", m)
+	}
+
+	// Existing private directory with mode 0500: accepted, mode unchanged.
+	private := filepath.Join(t.TempDir(), "private-sdk")
+	if err := os.Mkdir(private, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(private, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	if rc, out := run(private); rc != 0 {
+		t.Fatalf("existing private SDK dir: rc=%d out=%s", rc, out)
+	}
+	if m := mode(private); m != 0o500 {
+		t.Errorf("existing private SDK dir mode changed to %o, want 0500", m)
+	}
+
+	// Existing directory with mode 0755: refused, mode unchanged.
+	shared := filepath.Join(t.TempDir(), "shared-sdk")
+	if err := os.Mkdir(shared, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(shared, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if rc, out := run(shared); rc != 4 || !strings.Contains(out, "must be private") {
+		t.Errorf("shared SDK dir: rc=%d out=%s, want rc=4", rc, out)
+	}
+	if m := mode(shared); m != 0o755 {
+		t.Errorf("shared SDK dir mode changed to %o, want 0755", m)
+	}
+
+	// Symbolic link to a private directory: refused.
+	target := filepath.Join(t.TempDir(), "target")
+	if err := os.Mkdir(target, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "link-sdk")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	if rc, out := run(link); rc != 4 {
+		t.Errorf("symlink SDK dir: rc=%d out=%s, want rc=4", rc, out)
+	}
+}

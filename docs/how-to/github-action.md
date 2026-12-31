@@ -11,7 +11,7 @@ Always pin the Action reference to a full 40-character commit SHA:
 
 ## Host-user mode and permissions
 
-The Action runs every container command in host-user mode (`docker --user "$(id -u):$(id -g)"`, refusing UID 0), stores the verified Daml SDK in a runner-owned mode-`0700` directory under `$RUNNER_TEMP/canton-dx-dpm`, and passes `docker -e HOME=/tmp` to `cdx test`. Because the container runs as the runner user, `.daml/dist/` and mode-`0600` JSON/JUnit/SARIF reports are owned by the runner user and readable by subsequent upload steps without changing checkout ownership.
+The Action runs every container command in host-user mode (`docker --user "$(id -u):$(id -g)"`, refusing UID 0), stores the verified Daml SDK in a runner-owned private directory under `$RUNNER_TEMP/canton-dx-dpm` (created with mode `0700`; an existing `sdk-dir` is never chmodded and is refused with exit 4 unless it is a real directory owned by the runner user with no group or other permissions), and passes `docker -e HOME=/tmp` to `cdx test`. Because the container runs as the runner user, `.daml/dist/` and mode-`0600` JSON/JUnit/SARIF reports are owned by the runner user and readable by subsequent upload steps without changing checkout ownership.
 
 ## Minimal workflow (PR annotations + SARIF + JUnit)
 

@@ -24,7 +24,7 @@ inputs:
     required: false
     default: "."
   sdk-dir:
-    description: "Optional host directory (mode 0700, runner-owned) for the verified Daml SDK (default: $RUNNER_TEMP/canton-dx-dpm)."
+    description: "Optional host directory for the verified Daml SDK (default: $RUNNER_TEMP/canton-dx-dpm). A new directory is created with mode 0700. An existing directory must be runner-owned and private (no group or other permissions); it is never chmodded."
     required: false
     default: ""
   report:

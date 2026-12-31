@@ -119,10 +119,30 @@ if [[ "$got_ver" != "$EXPECTED_VERSION" ]]; then
   exit 2
 fi
 
-# Prepare a runner-owned mode-0700 host directory for the pinned Daml SDK
+# Prepare a runner-owned private host directory for the pinned Daml SDK
 # (matching docs/how-to/run-in-a-container.md "Optional host-user mode").
-mkdir -p -m 700 "$sdk_dir"
-chmod 700 "$sdk_dir"
+# A directory created here gets mode 0700. An existing directory is never
+# chmodded: it is used only if it is a real directory (not a symbolic link),
+# owned by the runner user, and has no group or other permission bits.
+# Anything else is refused with exit 4.
+if [[ -e "$sdk_dir" || -L "$sdk_dir" ]]; then
+  if [[ -L "$sdk_dir" || ! -d "$sdk_dir" ]]; then
+    echo "::error::SDK directory must be a real directory, not a symbolic link or file: $sdk_dir" >&2
+    exit 4
+  fi
+  sdk_owner="$(stat -c %u "$sdk_dir")"
+  sdk_mode="$(stat -c %a "$sdk_dir")"
+  if [[ "$sdk_owner" != "$uid" ]]; then
+    echo "::error::existing SDK directory is not owned by the runner user (uid $uid): $sdk_dir" >&2
+    exit 4
+  fi
+  if (( (8#$sdk_mode & 8#077) != 0 )); then
+    echo "::error::existing SDK directory must be private (no group or other permissions, for example mode 0700); got mode $sdk_mode: $sdk_dir" >&2
+    exit 4
+  fi
+else
+  mkdir -p -m 700 "$sdk_dir"
+fi
 abs_sdk_dir="$(cd "$sdk_dir" && pwd -P)"
 
 docker run --rm   --user "${uid}:${gid}"   -v "$abs_sdk_dir":/var/lib/cdx/.dpm   --entrypoint /usr/local/bin/canton-dx-sdk-setup   "$image"
