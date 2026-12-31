@@ -97,13 +97,13 @@ steps:
 Running N separate `dpm sandbox` JVMs would create N disconnected synchronizers that cannot transact with one another, and would multiply JVM memory and cold-start time. Instead, `cdx` boots **one** `dpm sandbox` process configured with:
 
 - The built-in `sandbox` participant (representing `participants[0]`), bound to the standard 6-port block (`--ledger-api-port`, `--admin-api-port`, `--sequencer-public-port`, `--sequencer-admin-port`, `--mediator-admin-port`, `--json-api-port`).
-- `N - 1` additional local Canton participants with fixed internal node identifiers `cdx_p1`, `cdx_p2`, `cdx_p3` (representing `participants[1..N-1]`), declared in a generated mode-0600 HOCON file `participants.conf` inside the per-sandbox `0700` temp directory and passed to `dpm sandbox` via `-c`.
+- `N - 1` additional local Canton participants with fixed internal node identifiers `sandbox_p1`, `sandbox_p2`, `sandbox_p3` (representing `participants[1..N-1]`), declared in a generated mode-0600 HOCON file `participants.conf` inside the per-sandbox `0700` temp directory and passed to `dpm sandbox` via `-c`.
 - Each extra participant receives its own disjoint 3-port block (`ledger-api`, `admin-api`, `http-ledger-api`), explicitly bound to `127.0.0.1`, with `storage.type = memory`.
-- A generated mode-0600 Canton bootstrap script `participants-bootstrap.sc` (passed via `--bootstrap`) connects each extra participant `cdx_p1`..`cdx_p(N-1)` to the local synchronizer at `http://127.0.0.1:<SequencerPublic>` (or uses Canton's local synchronizer connection).
+- A generated mode-0600 Canton bootstrap script `participants-bootstrap.sc` (passed via `--bootstrap`) connects each extra participant `sandbox_p1`..`sandbox_p(N-1)` to the local synchronizer at `http://127.0.0.1:<SequencerPublic>` (or uses Canton's local synchronizer connection).
 
 ### Security and Injection Resistance
 
-- User-supplied participant names (e.g., `bank`, `counterparty`) **never** appear in the generated HOCON config or bootstrap script. Only the fixed ASCII identifiers `cdx_p1`..`cdx_p3` and validated numeric ports (`1024..65535`) are written to those files.
+- User-supplied participant names (e.g., `bank`, `counterparty`) **never** appear in the generated HOCON config or bootstrap script. Only the fixed ASCII identifiers `sandbox_p1`..`sandbox_p3` and validated numeric ports (`1024..65535`) are written to those files.
 - All `6 + 3*(N-1)` ports are validated disjoint, reserved on `127.0.0.1` via `reserve(...)` immediately before `exec`, verified loopback-only by `CheckLoopback()` (which inspects every socket of the entire process group), and verified free after teardown.
 - The process group (`setsid`), pgid verification, `JAVA_TOOL_OPTIONS=-XX:-UseBASE64Intrinsics`, `--log-file-name` isolation, SIGINT/SIGKILL teardown, `reap_run`, and `orphan-check` are reused without modification.
 
@@ -168,7 +168,7 @@ When `len(scenario.Participants) > 0`:
    - Rejects: 0 or 1 participant, >4 participants, bad or duplicate participant names, empty participant `parties`, undeclared party, unassigned party, party assigned to two participants, cross-participant `actAs`.
 2. **Sandbox Backend Unit Tests (`internal/backend/sandbox/multiparticipant_linux_test.go`):**
    - Disjoint port allocation and validation for `N` participants (rejects overlaps and out-of-range ports).
-   - Generated HOCON config and bootstrap script contain only fixed internal names (`cdx_p1`..`cdx_p3`) and loopback addresses `127.0.0.1`.
+   - Generated HOCON config and bootstrap script contain only fixed internal names (`sandbox_p1`..`sandbox_p3`) and loopback addresses `127.0.0.1`.
    - Fake-`dpm` launch test verifies `-c` and `--bootstrap` flags and clean teardown.
 3. **Runner Unit Tests (`internal/runner/multiparticipant_test.go`):**
    - Fake multi-participant ledger & observers verify: DAR uploaded to all participants, each party allocated on its assigned participant, steps routed to hosting participant, cross-participant `visible` and `not_visible` pass, planted visibility leak on participant B fails with `OBSERVED-PRESENT`, and report sets `meta.backend = "sandbox-multi-participant"` and `meta.tier = "T3"`.

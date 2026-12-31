@@ -433,7 +433,7 @@ func schemaKeyProblems(s map[string]any, keys map[string][]string) []string {
 	// where maps each walk context to the schema path of its object.
 	where := map[string][]string{ctxRoot: nil, ctxStep: {"$defs", "step"}, ctxCreate: {"$defs", "create"}, ctxExercise: {"$defs", "exercise"},
 		ctxExpect: {"$defs", "expect"}, ctxAuthorizers: {"$defs", "authorizers"}, ctxFails: {"$defs", "fails"}, ctxInvariant: {"$defs", "invariant"},
-		ctxNever: {"$defs", "invariant", "properties", "never"}}
+		ctxNever: {"$defs", "invariant", "properties", "never"}, ctxParticipant: {"$defs", "participant"}}
 	for ctx, path := range where {
 		node := schemaNode(s, path...)
 		props := schemaNode(node, "properties")

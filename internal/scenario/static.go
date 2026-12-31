@@ -33,7 +33,7 @@ import "github.com/spinnaker-wind/canton-dx/internal/runmodel"
 func ValidateStatic(doc Document) error {
 	// checks mirrors the list inside Validate; keep the two in step (the
 	// equivalence test fails if they drift).
-	for _, fn := range []func(Document) error{checkSteps, checkPartyRefs, checkUserRefs, checkStepRefs, checkAssertions, checkSecrets} {
+	for _, fn := range []func(Document) error{checkSteps, checkPartyRefs, checkParticipants, checkUserRefs, checkStepRefs, checkAssertions, checkSecrets} {
 		// err is why that check failed; nil means it passed.
 		if err := fn(doc); err != nil {
 			return err
