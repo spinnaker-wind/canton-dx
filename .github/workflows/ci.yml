@@ -191,6 +191,29 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Full history so the change classifier can diff the base and head commits.
+          fetch-depth: 0
+
+      # Faster path for docs/website-only changes. The classifier prints "docs"
+      # only when the event is a pull request or a push to main and every changed
+      # path is on its strict allowlist; every other case, and any error, prints
+      # "full". This job keeps its name and always reports a conclusion, so the
+      # required checks, the landing checks and the nightly schedule are unchanged.
+      # On the docs path the Daml, sandbox and corpus steps below are skipped and
+      # the documentation and website checks at the end of this job run instead.
+      - name: Classify change scope (docs/website-only or full)
+        id: scope
+        env:
+          CDX_EVENT: ${{ github.event_name }}
+          CDX_REF: ${{ github.ref }}
+          CDX_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          CDX_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          scope="$(python3 -I -B tooling/ci-change-scope.py)"
+          case "$scope" in docs|full) ;; *) scope=full ;; esac
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "change scope: $scope"
       # Refs: CI-RUNNER-KILLS (council 2026-12-16 Fix 5). Log the pid, pgid and sid of this step's
       # shell, its ancestors and Runner.Worker at job start, then start the kernel signal-sender
       # trace (ftrace, root via sudo, no package installed; see tooling/ci-signal-trace.sh). It
@@ -202,6 +225,7 @@ jobs:
           bash tooling/ci-signal-trace.sh jobinfo "$RUNNER_TEMP/cdx-jobinfo.txt"
           bash tooling/ci-signal-trace.sh start
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.scope.outputs.scope != 'docs'
         with:
           distribution: temurin
           java-version: "21.0.13.1+2"
@@ -212,21 +236,29 @@ jobs:
           cache-jdk: false
           problem-matcher: false
       - name: Assert JDK build and prove JAVA_TOOL_OPTIONS took effect
+        if: steps.scope.outputs.scope != 'docs'
         run: ./ci.sh java-assert
       - name: Install dpm CLI (pinned release, sha256-checked, version asserted)
+        if: steps.scope.outputs.scope != 'docs'
         run: ./ci.sh dpm-cli
       - name: Verify pinned SDK digests in the registry (before any install)
+        if: steps.scope.outputs.scope != 'docs'
         run: ./ci.sh sdk-precheck
       - name: Install Daml SDK with the verified dpm CLI (no SDK cache in M0)
+        if: steps.scope.outputs.scope != 'docs'
         run: ./ci.sh sdk-install
       - name: Re-verify pinned SDK digests in the registry (after install)
+        if: steps.scope.outputs.scope != 'docs'
         run: ./ci.sh sdk-precheck
       - name: Verify installed SDK content (blob hashes, pinned manifests, active SDK)
+        if: steps.scope.outputs.scope != 'docs'
         run: ./ci.sh sdk-postcheck
       - name: Build the M0 smoke Daml package (pinned SDK, no auto-install)
+        if: steps.scope.outputs.scope != 'docs'
         timeout-minutes: 10
         run: ./ci.sh daml-build
       - name: Sandbox smoke test, S4 two-sandbox experiment, and e5 runner hook
+        if: steps.scope.outputs.scope != 'docs'
         timeout-minutes: 25
         run: |
           set -euo pipefail
@@ -248,6 +280,7 @@ jobs:
           ./ci.sh sandbox-smoke sandbox-s4 e5-hook
 
       - name: "Example check (M3 S11-ci) - vault-starter-privacy builds, passes dpm test and cdx test; mutation twin exits 1 naming invariant 2"
+        if: steps.scope.outputs.scope != 'docs'
         timeout-minutes: 15
         run: |
           set -euo pipefail
@@ -263,6 +296,7 @@ jobs:
           ./ci.sh example-check
 
       - name: Detect whether the C-01 two-run golden job can run
+        if: steps.scope.outputs.scope != 'docs'
         id: e2-ready
         run: |
           set -euo pipefail
@@ -273,7 +307,7 @@ jobs:
             echo "::notice title=scenario1-golden-twice::skipped: preconditions not met (cdx test is not registered, or C-01 or its golden is missing, or cdx test --help does not list --report). A skip is not a pass of Criterion M1-E2."
           fi
       - name: Run C-01 twice and cmp normalized reports
-        if: steps.e2-ready.outputs.ready == 'true'
+        if: steps.scope.outputs.scope != 'docs' && steps.e2-ready.outputs.ready == 'true'
         timeout-minutes: 25
         run: |
           set -euo pipefail
@@ -294,6 +328,7 @@ jobs:
           ./ci.sh scenario1-golden-twice
 
       - name: "Corpus (#89) - dpm build and dpm test for all five packages"
+        if: steps.scope.outputs.scope != 'docs'
         timeout-minutes: 30
         run: |
           set -euo pipefail
@@ -309,6 +344,7 @@ jobs:
           ./ci.sh corpus-test
 
       - name: "Corpus - cdx test --golden twice for all five cases, then orphan check"
+        if: steps.scope.outputs.scope != 'docs'
         timeout-minutes: 30
         run: |
           set -euo pipefail
@@ -324,6 +360,7 @@ jobs:
           ./ci.sh corpus-golden
 
       - name: "Scaffold - cdx new projects build, pass dpm test and cdx test; planted twin exits 1"
+        if: steps.scope.outputs.scope != 'docs'
         timeout-minutes: 20
         run: |
           set -euo pipefail
@@ -339,6 +376,7 @@ jobs:
           ./ci.sh scaffold-check
 
       - name: "Prepare spike (M3 S0) - JSON prepare on an auth-off sandbox, ledger end unchanged, no execute"
+        if: steps.scope.outputs.scope != 'docs'
         timeout-minutes: 15
         run: |
           set -euo pipefail
@@ -354,6 +392,7 @@ jobs:
           ./ci.sh prepare-spike
 
       - name: "Dry-run check (M3 S9) - cdx dry-run twice per target on a live sandbox, ledger end unchanged, normalized views equal"
+        if: steps.scope.outputs.scope != 'docs'
         timeout-minutes: 25
         run: |
           set -euo pipefail
@@ -369,6 +408,22 @@ jobs:
           ./ci.sh dry-run-check
 
       # Refs: CI-RUNNER-KILLS (Fix 5). Always print who sent which signal to whom during this job.
+      # Docs/website-only path: documentation checks and a website build.
+      # Runs only when the classifier selected "docs".
+      - name: Docs and website checks (docs/website-only changes)
+        if: steps.scope.outputs.scope == 'docs'
+        run: |
+          set -euo pipefail
+          ./ci.sh go-install
+          ./ci.sh go-assert
+          go test -count=1 ./internal/docscheck
+          node --version
+          cd website
+          npm ci --ignore-scripts
+          npm run build
+          test -f dist/index.html
+          node --test scripts/sync-content.test.mjs
+
       - name: Signal-sender trace report (SIGHUP/INT/QUIT/ABRT/KILL/TERM sender, target, ancestry)
         if: always()
         timeout-minutes: 3

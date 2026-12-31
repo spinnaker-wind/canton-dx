@@ -174,6 +174,8 @@ jobs:
           # push: the pushed commit. workflow_dispatch: the sha input, as before.
           ref: ${{ github.event_name == 'push' && github.sha || inputs.sha }}
           persist-credentials: false
+          # Full history so the change classifier can diff the previous main commit.
+          fetch-depth: 0
 
       # Refs: CI-RUNNER-KILLS (council 2026-12-16 Fix 5). Log the pid, pgid and sid of this step's
       # shell and its ancestors at job start. This job runs in a container, so Runner.Worker is in
@@ -205,7 +207,26 @@ jobs:
         timeout-minutes: 1
         run: bash tooling/ci-leak-check.sh snapshot "$RUNNER_TEMP/cdx-procs-before-go-test.txt"
 
+      # Faster path for docs/website-only pushes to main. Prints "docs" only when
+      # the event is a push to main and every changed path is on the strict
+      # allowlist in tooling/ci-change-scope.py; workflow_dispatch and any error
+      # print "full". The job name is unchanged.
+      - name: Classify change scope (docs/website-only or full)
+        id: scope
+        env:
+          CDX_EVENT: ${{ github.event_name }}
+          CDX_REF: ${{ github.ref }}
+          CDX_BASE: ${{ github.event.before }}
+          CDX_HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          scope="$(python3 -I -B tooling/ci-change-scope.py)"
+          case "$scope" in docs|full) ;; *) scope=full ;; esac
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "change scope: $scope"
+
       - name: Run docs/quickstart.md as written, then corpus-golden, then ci.sh all-go
+        if: steps.scope.outputs.scope != 'docs'
         env:
           EVENT_NAME: ${{ github.event_name }}
           SHA_INPUT: ${{ inputs.sha }}
@@ -241,6 +262,17 @@ jobs:
           # Note: no DPM_REGISTRY, JAVA_HOME, JAVA_TOOL_OPTIONS or Go PATH is set
           # here. The script also starts the doc's blocks from `env -i`.
           bash tooling/quickstart-run.sh --install-harness-prereqs
+
+      # Docs/website-only path: documentation checks instead of the quickstart,
+      # corpus and all-go run. docs/quickstart.md and docs/installation.md are not
+      # on the allowlist, so a change to either always takes the full path.
+      - name: Documentation checks (docs/website-only changes)
+        if: steps.scope.outputs.scope == 'docs'
+        run: |
+          set -euo pipefail
+          ./ci.sh go-install
+          ./ci.sh go-assert
+          go test -count=1 ./internal/docscheck
 
       # Refs: CI-RUNNER-KILLS (Fix 5). Fail loudly, with a process table, if any *.test, cdx or
       # test-temp binary survived the go test runs of ci.sh all-go inside the step above.

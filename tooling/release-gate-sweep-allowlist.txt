@@ -1,0 +1,54 @@
+# Prior-version sweep allowlist for tooling/release-gate.py.
+#
+# Each entry is: area:path-glob | match-regex | reason
+#   area       tree (tracked files), site (built website, paths relative to
+#              the site directory) or binary (release binaries, named by target)
+#   path-glob  shell glob matched against the path inside that area
+#   match-regex regular expression that the matched version text must match
+#   reason     why this earlier-version text is expected
+# A match that no entry covers fails the gate. Review this file whenever the
+# release version changes.
+
+tree:CHANGELOG.md | .* | historical record of earlier releases
+site:*/changelog/* | .* | the website renders CHANGELOG.md
+tree:SECURITY.md | .* | supported-versions table lists earlier unsupported releases
+site:*/security/* | .* | the website renders SECURITY.md
+tree:docs/distribution.md | .* | lists every published release
+site:*/docs/distribution/* | .* | the website renders docs/distribution.md
+tree:docs/installation.md | ^v0[._-]1[._-]3$|^v013$ | legacy anchor kept for existing bookmarks
+site:*/docs/installation/* | ^v0[._-]1[._-]3$|^v013$ | legacy anchor kept for existing bookmarks
+tree:docs/installation.md | ^v0[._-]2[._-]0$|^v020$ | legacy anchor kept for existing bookmarks
+site:*/docs/installation/* | ^v0[._-]2[._-]0$|^v020$ | legacy anchor kept for existing bookmarks
+tree:docs/how-to/run-in-a-container.md | ^v0\.2\.0$ | records the 2026-12-25 scan of the v0.2.0 container image
+site:*/docs/how-to/run-in-a-container/* | ^v0\.2\.0$ | records the 2026-12-25 scan of the v0.2.0 container image
+tree:docs/upstream-watch.md | ^v0\.2\.0$ | cites a design document as it was at v0.2.0
+site:*/docs/upstream-watch/* | ^v0\.2\.0$ | cites a design document as it was at v0.2.0
+tree:docs/README.md | ^v0\.1\.5$ | version of the separate dpm-trace plugin, not of canton-dx
+site:*/docs/* | ^v0\.1\.5$ | version of the separate dpm-trace plugin, not of canton-dx
+tree:docs/dpm-trace-interop.md | ^v0\.1\.5$ | version of the separate dpm-trace plugin, not of canton-dx
+tree:llms.txt | ^v0\.1\.5$ | version of the separate dpm-trace plugin, not of canton-dx
+site:*/llms.txt | ^v0\.1\.5$ | version of the separate dpm-trace plugin, not of canton-dx
+tree:.github/workflows/release.yml | ^0\.1\.0$ | syntax example and default input of the manual release build
+tree:.github/workflows/publish-ghcr.yml | ^v0\.2\.0$ | syntax example in the release_tag input and its validation message
+ tree:docs/how-to/release-workflow.md | ^0\.1\.0$ | syntax example for the release version input
+site:*/docs/how-to/release-workflow/* | ^0\.1\.0$ | syntax example for the release version input
+tree:tooling/container-build.sh | ^0\.2\.0$ | syntax example in the usage text
+tree:tooling/depcheck.py | .* | example Go pseudo-version in a comment
+tree:tooling/depcheck_test.py | .* | test fixture versions
+tree:docs/internal/* | .* | internal design history
+tree:cmd/cdx/initcmd.go | ^0\.1\.0$ | demo-0.1.0.dar is an example Daml package version
+tree:docs/reference/cli.md | ^0\.1\.0$ | demo-0.1.0.dar is an example Daml package version
+site:*/docs/reference/cli/* | ^0\.1\.0$ | demo-0.1.0.dar is an example Daml package version
+binary:* | ^0\.1\.0$ | demo-0.1.0.dar is an example Daml package version in cdx init help
+tree:cmd/cdx/*_test.go | .* | test fixtures and historical comments
+tree:internal/*_test.go | .* | test fixtures and historical comments
+tree:internal/*/testdata/* | .* | test fixtures, including Daml package versions
+tree:internal/*/*/testdata/* | .* | test fixtures, including Daml package versions
+tree:internal/errcatalog/*.go | ^v0\.1\.0$ | historical comment about product v0.1.0
+tree:internal/evaluate/*.go | ^v0\.1\.0$ | historical comment about product v0.1.0
+tree:internal/prepared/* | ^v0\.1\.0$ | historical comment about product v0.1.0
+tree:internal/runner/*_test.go | .* | test fixtures
+tree:website/package-lock.json | .* | dependency versions unrelated to canton-dx releases
+tree:website/scripts/sync-content.mjs | ^v0\.1\.0$ | outdated comment only; the active link target is the current release
+tree:docs/how-to/release-workflow.md | ^v0\.1\.1$ | historical note about the v0.1.1 release
+site:*/docs/how-to/release-workflow/* | ^v0\.1\.1$ | historical note about the v0.1.1 release
