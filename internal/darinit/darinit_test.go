@@ -307,8 +307,10 @@ func TestRealCompiledDARs(t *testing.T) {
 	if res.Primary.Name != "Coin" {
 		t.Errorf("shapes primary = %s, want Coin (Invoice and Ticket have complex fields)", res.Primary.QualifiedName())
 	}
-	if len(res.Skipped) != 2 || !strings.Contains(string(res.YAML), "# Skipped templates") {
-		t.Errorf("shapes skipped = %d, want 2 with a skipped-templates comment", len(res.Skipped))
+	// Invoice (enum and record fields) and Ticket (ContractId) are now
+	// scaffoldable, so nothing is skipped.
+	if len(res.Skipped) != 0 || strings.Contains(string(res.YAML), "# Skipped templates") {
+		t.Errorf("shapes skipped = %d, want 0", len(res.Skipped))
 	}
 }
 
