@@ -126,7 +126,7 @@ Two trees are built from it:
   fetching actor and fetched-contract signatory as "observed absent, derived
   witness" (a `CDX-W-DERIVED-MISMATCH` the API, not the model, causes). A
   fetch is always a leaf, so dropping it changes no other node's witnesses.
-  Rollback and key-query nodes stay: the derive engine marks them and every
+  A committed fetch by key is also omitted from the comparison tree, but its template is carried beside it (evaluate.Derived.KeyFetches), where it adds C-07 to the assertions on that template and a row to the matrix, without making any party a witness. Rollback and key-query nodes stay: the derive engine marks them and every
   node beneath a rollback as unverified (C-07, C-08), which only ever makes
   an assertion inconclusive.
 
