@@ -16,7 +16,6 @@ import (
 	"github.com/spinnaker-wind/canton-dx/internal/junit"
 	"github.com/spinnaker-wind/canton-dx/internal/ledger"
 	"github.com/spinnaker-wind/canton-dx/internal/parties"
-	"github.com/spinnaker-wind/canton-dx/internal/prepared"
 	"github.com/spinnaker-wind/canton-dx/internal/safeio"
 	"github.com/spinnaker-wind/canton-dx/internal/sanitize"
 	"github.com/spinnaker-wind/canton-dx/internal/selector"
@@ -58,17 +57,12 @@ var (
 	mpTopologyTimeout = 30 * time.Second
 	// mpTopologyPoll is the polling interval for topology convergence.
 	mpTopologyPoll = 100 * time.Millisecond
-	// mpWitnessTimeout bounds waiting for a non-submitting participant
-	// that hosts a derived-witness party to index the committed update.
+	// mpWitnessTimeout bounds waiting for every non-submitting participant
+	// to index the committed update, including participants with no derived
+	// witness, because a divulgence to a non-stakeholder can arrive late.
 	mpWitnessTimeout = 5 * time.Second
-	// mpWitnessPoll is the polling interval for witness participant indexing.
+	// mpWitnessPoll is the polling interval for non-submitting participant indexing.
 	mpWitnessPoll = 50 * time.Millisecond
-	// mpNonWitnessSettle is retained so existing tests can still name the
-	// old 250 ms settle window. Observation no longer uses it: every
-	// non-submitting participant is polled until its ledger end advances
-	// or mpWitnessTimeout expires, because a divulgence to a party that
-	// is not a derived witness can arrive after 250 ms.
-	mpNonWitnessSettle = 250 * time.Millisecond
 )
 
 // runMultiParticipant executes a scenario with len(sc.Participants) > 0
@@ -213,7 +207,7 @@ func runMultiParticipant(ctx context.Context, sc Scenario, deps Deps) (*Report, 
 			var primaryAfter int64
 			obs, projs, primaryAfter, err = observeMultiParticipantStep(
 				ctx, deps.Participants, partOrder, primaryName, hostName,
-				beforeByPart, partPartyIDs, out.prep,
+				beforeByPart, partPartyIDs,
 			)
 			if errors.As(err, &inc) && outcome == exitcode.OutcomePass {
 				caseOutcome, caseReason = exitcode.OutcomeInconclusive, clip(sanitize.String(inc.Reason))
@@ -436,13 +430,7 @@ func observeMultiParticipantStep(
 	primaryName, hostName string,
 	beforeByPart map[string]int64,
 	partPartyIDs map[string][]string,
-	prep *PrepareResult,
 ) (*artifact.Observed, []Projection, int64, error) {
-	// prep is unused for the wait decision: every non-submitting
-	// participant is polled until its ledger end advances or
-	// mpWitnessTimeout expires.
-	_ = prep
-
 	obs := &artifact.Observed{ByParty: make(map[string]artifact.PartyObservation)}
 	var allProjs []Projection
 	var primaryAfter int64
@@ -530,30 +518,5 @@ func syncNonSubmittingParticipant(ctx context.Context, end LedgerEnder, before i
 			return readLedgerEnd(ctx, end)
 		case <-tick.C:
 		}
-	}
-}
-
-// collectPreparedWitnesses walks prepared transaction nodes and records
-// every party that is a signatory, stakeholder, acting party, or choice
-// observer so non-submitting participants hosting those parties are polled
-// until their ledger end advances.
-func collectPreparedWitnesses(nodes []*prepared.Node, dst map[string]bool) {
-	for _, n := range nodes {
-		if n == nil || n.InRollback {
-			continue
-		}
-		for _, p := range n.Signatories {
-			dst[p] = true
-		}
-		for _, p := range n.Stakeholders {
-			dst[p] = true
-		}
-		for _, p := range n.ActingParties {
-			dst[p] = true
-		}
-		for _, p := range n.ChoiceObservers {
-			dst[p] = true
-		}
-		collectPreparedWitnesses(n.Children, dst)
 	}
 }

@@ -125,8 +125,7 @@ When `len(scenario.Participants) > 0`:
    - Read `before[p] = LedgerEnd(p)` on every participant `p`.
    - Route `SubmitAndWait` (and `Prepare`, when enabled) to the participant hosting `step.ActAs[0]`.
    - After commit, synchronize non-submitting participants:
-     - For any non-submitting participant `p` that hosts a derived-witness party (from `Prepare`), poll `LedgerEnd(p)` until `after[p] > before[p]` (bounded timeout) so indexer lag never causes a false `not_visible`.
-     - For any other non-submitting participant `p`, wait a brief bounded settle window (e.g., 250 ms) and read `after[p] = LedgerEnd(p)`. If an unexpected leak occurred (such as a planted mutant), Canton delivers the event to `p` and `after[p] > before[p]`.
+     - For every non-submitting participant `p`, whether or not it hosts a derived-witness party, poll `LedgerEnd(p)` until `after[p] > before[p]` or the 5 s witness timeout expires. A late divulgence to a non-stakeholder can arrive on a participant with no derived witness, so the absence of a derived witness is not treated as proof that nothing will arrive.
    - Call each participant's `Observer.Observe(ctx, before[p], after[p])` and combine the per-party projections into `steps[i].observed.byParty`.
 6. **Assertions & Report:**
    - Existing `expect.visible`, `expect.not_visible`, `expect.authorizers`, `expect.fails`, and `invariants` evaluators run unchanged over the combined per-party projections.
