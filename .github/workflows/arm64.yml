@@ -76,6 +76,36 @@ jobs:
       - name: gofmt, vet, test, build (native linux/arm64)
         run: ./ci.sh fmt vet test build
 
+      - name: Record linux/arm64 MCP and confinement test results
+        run: |
+          set -euo pipefail
+          # The normal test step is not verbose, so skipped tests are invisible
+          # in its log. Re-run the MCP and confinement packages with -json and
+          # print every top-level test result, so a skip cannot hide.
+          mkdir -p "$RUNNER_TEMP/arm64-test-results"
+          go test -race -json -count=1 ./cmd/cdx ./internal/confine > "$RUNNER_TEMP/arm64-test-results/tests.json"
+          python3 - "$RUNNER_TEMP/arm64-test-results/tests.json" <<'PY'
+          import json, sys
+          results = {}
+          for line in open(sys.argv[1], encoding="utf-8"):
+              line = line.strip()
+              if not line.startswith("{"):
+                  continue
+              ev = json.loads(line)
+              test = ev.get("Test")
+              action = ev.get("Action")
+              if not test or "/" in test or action not in ("pass", "fail", "skip"):
+                  continue
+              results[(ev.get("Package", ""), test)] = action
+          counts = {"pass": 0, "fail": 0, "skip": 0}
+          for (pkg, test), action in sorted(results.items()):
+              counts[action] += 1
+              print(f"{action.upper():4} {pkg} {test}")
+          print(f"SUMMARY pass={counts['pass']} fail={counts['fail']} skip={counts['skip']} total={len(results)}")
+          if counts["fail"]:
+              sys.exit(1)
+          PY
+
       - name: Release dry-run (builds and verifies the linux/arm64 archive twice)
         run: ./ci.sh release-dry-run
 
