@@ -388,6 +388,39 @@ Keyless `cosign` signing and OpenSSF Scorecard are deferred (see
 [Still deferred](#still-deferred)). If signing is approved
 later, this page will describe how to verify a signature.
 
+## Container image build reproducibility
+
+`tooling/container-build.sh` builds the candidate image and exports it as a docker image tar. It never pushes.
+
+The build already pins the base image by digest, the Debian snapshot timestamps and apt package versions, and the Temurin and dpm downloads by URL and sha256. The cdx archive placed in the build context comes from the release dry-run, which checks its own archives byte for byte. The script sets `SOURCE_DATE_EPOCH` from the created-time argument, which the container workflows set to the commit time. Buildx passes that value to the Dockerfile frontend. BuildKit uses it for the image config `created` time. File timestamps inside the image are rewritten to that value only when the exporter option `rewrite-timestamp=true` is set.
+
+This change adds four hardening steps:
+
+- The docker exporter is called with `rewrite-timestamp=true`.
+- The Dockerfile removes `/var/log/apt`, `/var/log/dpkg.log`, and `/var/log/alternatives.log` after each apt install. apt and dpkg write the build time into those logs, and that text is file content, so rewriting timestamps does not make it stable.
+- After `useradd`, the Dockerfile sets the cdx password-change day in `/etc/shadow` to 0. `useradd` records the day the account was created, which changes with the build date.
+- The Dockerfile removes `/var/cache/ldconfig/aux-cache` after each apt install. That cache records inode numbers, change times and device ids, which differ between builds.
+
+`tooling/container-build.sh` also accepts a no-cache option, which passes the matching no-cache option to buildx. The container workflows do not pass it.
+
+### Local double-build check
+
+```sh illustrative
+bash tooling/container-repro-check.sh --version 0.3.0 --release-dir DIR
+```
+
+`DIR` must contain `cdx_0.3.0_linux_amd64.tar.gz` and `SHA256SUMS`, or the matching arm64 archive when the arm64 platform is selected. The script builds the image twice with the no-cache option, gives the copied context files a different modification time before each build, and compares the config digest and the ordered layer digests inside the two exported tars. If they differ, it lists the files in the differing layers whose metadata or content differ. It prints the sha256 of each outer tar, but that checksum is not the pass condition.
+
+The check needs Docker and Buildx, with a builder that can export `type=docker,dest=PATH`. If either is missing, the script exits 2 and builds nothing. It does not install anything, log in, or push.
+
+This check has not been run on the machine that prepared this change, because Docker and Buildx were not installed there.
+
+### Observed CI comparison
+
+Two independent linux/amd64 CI builds of the same commit, `d688073386faac512c71b5467710034449b4e838`, in the container-smoke and container-scan workflows, produced byte-identical image tars. The manifest digest, the config digest, and all layer digests were identical. Both builds used the four hardening steps above: `rewrite-timestamp=true`, removal of the apt and dpkg logs, the cdx password-change day in `/etc/shadow` set to 0, and removal of `/var/cache/ldconfig/aux-cache`. On the preceding commit, before the aux-cache removal, two such builds differed only in `/var/cache/ldconfig/aux-cache`.
+
+This result covers those two linux/amd64 builds. arm64 and multi-arch builds were not compared on the same commit. No CI check enforces reproducibility yet.
+
 ## The module path
 
 **The Go module path matches the repository path.** It was changed to
