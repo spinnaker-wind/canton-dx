@@ -1,0 +1,81 @@
+# Live fetch-informee example (D-3 revisit).
+# A committed fetch produces no LEDGER_EFFECTS event, so the fetch node is
+# not compared with any observation. It still informs the fetched
+# contract's signatories and the fetch's acting parties. A not_visible
+# assertion on the fetched template by such a party must therefore not
+# pass: it is inconclusive DERIVED-MISMATCH, and the run exits 6.
+#   - fetch-by-id and fetch-by-key: Alice (signatory and acting party of
+#     the fetch) not_visible Keys:Asset is inconclusive DERIVED-MISMATCH;
+#     Bob (contract observer only, not a fetch informee) and Carol
+#     (non-stakeholder) not_visible Keys:Asset pass.
+#   - rolled-back-fetch-by-key: the fetch is not committed, so Alice
+#     not_visible Keys:Asset passes.
+version: "1"
+name: contract-key-flags-fetch-informee
+dars:
+  - .daml/dist/contract-key-flags-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: create-asset
+    actAs:
+      - Alice
+    create:
+      template: "#contract-key-flags:Keys:Asset"
+      args:
+        owner: $Alice
+        watcher: $Bob
+        assetId: "asset-1"
+  - id: create-gate
+    actAs:
+      - Alice
+    create:
+      template: "#contract-key-flags:Keys:Gate"
+      args:
+        owner: $Alice
+  - id: fetch-by-id
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[Keys:Gate]"
+      choice: FetchAssetById
+      args:
+        cid: "$create-asset.created[Keys:Asset]"
+    expect:
+      not_visible:
+        Alice:
+          - "Keys:Asset"
+        Bob:
+          - "Keys:Asset"
+        Carol:
+          - "Keys:Asset"
+  - id: rolled-back-fetch-by-key
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[Keys:Gate]"
+      choice: TryFetchAsset
+      args:
+        assetId: "asset-1"
+    expect:
+      not_visible:
+        Alice:
+          - "Keys:Asset"
+  - id: fetch-by-key
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[Keys:Gate]"
+      choice: FetchAsset
+      args:
+        assetId: "asset-1"
+    expect:
+      not_visible:
+        Alice:
+          - "Keys:Asset"
+        Bob:
+          - "Keys:Asset"
+        Carol:
+          - "Keys:Asset"

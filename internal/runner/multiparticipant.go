@@ -610,7 +610,13 @@ func emptyReadAllowed(witnessesKnown, hostsWitness bool) bool {
 // participant that hosts it. Expected assertions are not consulted.
 //
 // known is false when there is no prepared tree, the tree cannot be
-// derived, or a witness party is not hosted by any declared participant.
+// derived, the derived witness set is empty, a witness party is not
+// hosted by any declared participant, or any committed node is still an
+// undecided contract-key node (CaseKeyLookup, C-07: a positive or
+// non-exhaustive query_by_key, or a keyed Fetch or Exercise whose key
+// maintainers are missing or not a subset of its signatories). The
+// derived witnesses of such a node may be incomplete, so the witness
+// set of the whole transaction is treated as unknown.
 // Callers must then refuse an unchanged non-submitting ledger end.
 func witnessHostingParticipants(prep *PrepareResult, partPartyIDs map[string][]string) (map[string]bool, bool) {
 	hosts := map[string]bool{}
@@ -624,6 +630,11 @@ func witnessHostingParticipants(prep *PrepareResult, partPartyIDs map[string][]s
 	res, err := derive.Derive(tx)
 	if err != nil || len(res.Witnesses) == 0 {
 		return hosts, false
+	}
+	for _, nr := range res.Nodes {
+		if slices.Contains(nr.Unverified, derive.CaseKeyLookup) {
+			return map[string]bool{}, false
+		}
 	}
 	partyHost := map[string]string{}
 	for pName, ids := range partPartyIDs {

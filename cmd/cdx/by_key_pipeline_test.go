@@ -188,3 +188,31 @@ func TestC07VerdictsThroughPreparedPipeline(t *testing.T) {
 		})
 	}
 }
+
+func TestFetchWitnessBlocksAbsencePassThroughPipeline(t *testing.T) {
+	for _, byKey := range []bool{false, true} {
+		name := "by id"
+		if byKey {
+			name = "by key"
+		}
+		t.Run(name, func(t *testing.T) {
+			doc, rep := c02Fixture(truthfulCobs)
+			p := rep.Records[1].Prepare.Tree.Roots[0]
+			f := &prepared.Node{ID: "f", Kind: "fetch", PackageName: p.PackageName, TemplateID: c02Pkg + ":C02:Other",
+				Signatories: []string{"Alice::1"}, Stakeholders: []string{"Alice::1"}, ActingParties: []string{"Alice::1"},
+				ByKey: byKey, Children: []*prepared.Node{}}
+			if byKey {
+				f.KeyMaintainers = []string{"Alice::1"}
+			}
+			p.Children = append(p.Children, f)
+			doc.Steps[1].Expect = &scenario.Expect{NotVisible: []scenario.PartyTemplates{{Party: "Alice", Templates: []string{"C02:Other"}}, {Party: "Dave", Templates: []string{"C02:Other"}}}}
+			got := outcomes(evalFixture(t, doc, rep, evidenceFull))
+			if w := "inconclusive/" + evaluate.ReasonDerivedMismatch; got["ping.expect.not_visible[Alice][C02:Other]"] != w {
+				t.Errorf("Alice = %q, want %q", got["ping.expect.not_visible[Alice][C02:Other]"], w)
+			}
+			if w := "pass/"; got["ping.expect.not_visible[Dave][C02:Other]"] != w {
+				t.Errorf("Dave = %q, want %q", got["ping.expect.not_visible[Dave][C02:Other]"], w)
+			}
+		})
+	}
+}

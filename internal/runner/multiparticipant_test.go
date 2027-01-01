@@ -614,3 +614,34 @@ func TestWitnessHostingParticipantsEmptyWitnessSetNotKnown(t *testing.T) {
 		t.Fatalf("empty witness set: hosts=%v known=%t, want empty, false", hosts, known)
 	}
 }
+
+func TestWitnessHostingParticipantsUndecidedKeyNodeNotKnown(t *testing.T) {
+	base := func(child *prepared.Node) *PrepareResult {
+		return &PrepareResult{Tree: &prepared.Tree{Roots: []*prepared.Node{{
+			ID: "0", Kind: "exercise", Signatories: []string{"alice::1"}, Stakeholders: []string{"alice::1"},
+			ActingParties: []string{"alice::1"}, Children: []*prepared.Node{child},
+		}}}}
+	}
+	parts := map[string][]string{"p1": {"alice::1"}, "p2": {"bob::1"}}
+	cases := []struct {
+		name      string
+		child     *prepared.Node
+		wantKnown bool
+	}{
+		{"positive query_by_key", &prepared.Node{ID: "q", Kind: "query_by_key", KeyMaintainers: []string{"alice::1"}, QueryExhaustive: true, QueryFound: true}, false},
+		{"non-exhaustive query_by_key", &prepared.Node{ID: "q", Kind: "query_by_key", KeyMaintainers: []string{"alice::1"}}, false},
+		{"fetch by key without maintainers", &prepared.Node{ID: "f", Kind: "fetch", Signatories: []string{"alice::1"}, Stakeholders: []string{"alice::1"}, ActingParties: []string{"alice::1"}, ByKey: true}, false},
+		{"exercise by key with maintainer outside signatories", &prepared.Node{ID: "x", Kind: "exercise", Signatories: []string{"alice::1"}, Stakeholders: []string{"alice::1"}, ActingParties: []string{"alice::1"}, KeyMaintainers: []string{"bob::1"}, ByKey: true}, false},
+		{"fetch with by_key unset and maintainer outside signatories", &prepared.Node{ID: "f", Kind: "fetch", Signatories: []string{"alice::1"}, Stakeholders: []string{"alice::1"}, ActingParties: []string{"alice::1"}, KeyMaintainers: []string{"bob::1"}}, false},
+		{"exhaustive negative query_by_key (decided)", &prepared.Node{ID: "q", Kind: "query_by_key", KeyMaintainers: []string{"alice::1"}, QueryExhaustive: true}, true},
+		{"fetch by key with valid maintainers (decided)", &prepared.Node{ID: "f", Kind: "fetch", Signatories: []string{"alice::1"}, Stakeholders: []string{"alice::1"}, ActingParties: []string{"alice::1"}, KeyMaintainers: []string{"alice::1"}, ByKey: true}, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			_, known := witnessHostingParticipants(base(c.child), parts)
+			if known != c.wantKnown {
+				t.Errorf("known = %t, want %t", known, c.wantKnown)
+			}
+		})
+	}
+}

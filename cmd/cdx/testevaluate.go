@@ -301,7 +301,28 @@ func derivedOf(rec runner.StepRecord, events []ledgerEvent, symbols map[string]s
 			keyFetches = append(keyFetches, templates[nr.ID])
 		}
 	}
-	return stepDerived{eval: &evaluate.Derived{Result: cmpRes, Templates: templates, KeyFetches: keyFetches}, report: repRes.ReportDerived()}
+	// Every committed fetch (by contract id or by key) is carried with
+	// its witnesses, so an absence claim never passes for a party that
+	// witnesses the fetch. Rolled-back fetches are not committed.
+	var fetches []evaluate.FetchWitness
+	symRepRes, err := derive.Derive(symTrees.Report)
+	if err != nil {
+		return stepDerived{reason: evaluate.ReasonDerivedUnavailable}
+	}
+	symFetchWitnesses := map[string][]string{}
+	for _, nr := range symRepRes.Nodes {
+		if nr.Kind == derive.KindFetch {
+			symFetchWitnesses[nr.ID] = nr.Witnesses
+		}
+	}
+	for _, nr := range repRes.Nodes {
+		if nr.Kind == derive.KindFetch && !slices.Contains(nr.Unverified, derive.CaseRollback) {
+			// Witnesses come from the symbolic report tree, because
+			// assertions name symbolic parties.
+			fetches = append(fetches, evaluate.FetchWitness{Template: templates[nr.ID], Witnesses: slices.Clone(symFetchWitnesses[nr.ID])})
+		}
+	}
+	return stepDerived{eval: &evaluate.Derived{Result: cmpRes, Templates: templates, KeyFetches: keyFetches, Fetches: fetches}, report: repRes.ReportDerived()}
 }
 
 // committedOf converts the decoded committed events into the mapping

@@ -169,6 +169,27 @@ type Derived struct {
 	// C-07 to assertions on its template and adds no witness. Fetches
 	// inside a rollback are not listed.
 	KeyFetches []Template
+	// Fetches lists every committed Fetch node (by contract id or by
+	// key) of the step, with its template and the parties that witness
+	// it (its informees, signatories and acting parties, plus parties
+	// that witness it through an ancestor). The comparison tree drops
+	// every fetch node (decision D-3) because LEDGER_EFFECTS never
+	// carries fetch events. These entries add no witness to the derived
+	// view, so visible assertions and agreement diagnostics are
+	// unchanged; they only stop an absence claim (not_visible, never,
+	// and a matrix cell) from passing for a party that witnesses the
+	// fetch. Fetches inside a rollback are not listed.
+	Fetches []FetchWitness
+}
+
+// FetchWitness is one committed Fetch node carried beside the
+// comparison tree.
+type FetchWitness struct {
+	// Template is the fetched contract's template.
+	Template Template
+	// Witnesses are the fetch's witnesses: signatories and acting
+	// parties, plus parties that witness it through an ancestor.
+	Witnesses []string
 }
 
 // StepEvidence is everything Evaluate knows about one step.
@@ -520,6 +541,15 @@ func (e evaluator) absent(ev StepEvidence, party, ref string) (exitcode.Outcome,
 	if r, ok := e.unverifiedReason(dv, m); ok {
 		return inconclusive(r, m)
 	}
+	if e.fetchWitness(ev.Derived, party, ref) {
+		// A committed fetch never supports an absence pass for a party
+		// that witnesses it: the ledger model informs that party of the
+		// fetch, and LEDGER_EFFECTS carries no fetch event that could
+		// confirm or refute it. The claim stays inconclusive.
+		m["derived"] = derivedWitness
+		m["fetchWitness"] = true
+		return inconclusive(ReasonDerivedMismatch, m)
+	}
 	if ov.state == observedAmbiguous {
 		return inconclusive(ReasonAmbiguousTemplate, m)
 	}
@@ -790,6 +820,22 @@ func (e evaluator) derivedView(d *Derived, party, ref string) derivedView {
 	dv.cases = sortedKeys(cases)
 	dv.agreementCases = sortedKeys(agreementCases)
 	return dv
+}
+
+// fetchWitness reports whether party witnesses a committed Fetch node
+// of template ref that is carried in d.Fetches. An unreadable template
+// on a fetch counts as a match (fail closed), so it can only block an
+// absence pass, never allow one.
+func (e evaluator) fetchWitness(d *Derived, party, ref string) bool {
+	if d == nil {
+		return false
+	}
+	for _, f := range d.Fetches {
+		if e.match(ref, f.Template) != matchNo && slices.Contains(f.Witnesses, party) {
+			return true
+		}
+	}
+	return false
 }
 
 // unverifiedReason applies rule 6: it returns the reason for the first

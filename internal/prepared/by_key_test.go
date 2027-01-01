@@ -99,11 +99,13 @@ func TestDecodeRejectsKeyWithoutMaintainers(t *testing.T) {
 		strs(5, "alice"), strs(6, "alice"), strs(7, "alice"), sub(9, emptyKey),
 	)))
 	exNoMaint := node("0", v1node(3, exercise("#c1", "Touch", false, nil, sub(15, emptyKey))))
+	createNoMaint := node("0", v1node(1, create("#c1", []string{"alice"}, []string{"alice", "bob"}, sub(8, emptyKey))))
 	qbkNoMaint := node("0", v1node(5, msg(
 		str(1, "2"), str(2, "keys"), sub(3, ident3("pkg1", "Keys", "Asset")),
 		vint(4, 1), sub(5, emptyKey),
 	)))
 	for name, rawNode := range map[string][]byte{
+		"create":       createNoMaint,
 		"fetch":        fetchNoMaint,
 		"exercise":     exNoMaint,
 		"query_by_key": qbkNoMaint,
