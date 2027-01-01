@@ -18,6 +18,7 @@ import (
 	"strings"
 	"testing"
 
+	interactive "github.com/spinnaker-wind/canton-dx/internal/prepared/pb/com/daml/ledger/api/v2/interactive"
 	txv1 "github.com/spinnaker-wind/canton-dx/internal/prepared/pb/com/daml/ledger/api/v2/interactive/transaction/v1"
 )
 
@@ -29,7 +30,7 @@ import (
 // still accepted as kind "rollback".
 func TestConvertRefusesUnknownOrUnsetNodeType(t *testing.T) {
 	// Control: a genuine rollback node converts to kind "rollback".
-	rb, err := convert(&rawNode{id: "7", v1: &txv1.Node{NodeType: &txv1.Node_Rollback{Rollback: &txv1.Rollback{}}}}, false)
+	rb, err := convert(&rawNode{id: "7", v1: &txv1.Node{NodeType: &txv1.Node_Rollback{Rollback: &txv1.Rollback{}}}}, false, interactive.HashingSchemeVersion_HASHING_SCHEME_VERSION_V2)
 	if err != nil || rb == nil || rb.Kind != "rollback" {
 		t.Fatalf("control: a rollback node converted to %+v, err %v; want kind rollback", rb, err)
 	}
@@ -46,7 +47,7 @@ func TestConvertRefusesUnknownOrUnsetNodeType(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			n, err := convert(&rawNode{id: "42", v1: tc.v1}, tc.inRollback)
+			n, err := convert(&rawNode{id: "42", v1: tc.v1}, tc.inRollback, interactive.HashingSchemeVersion_HASHING_SCHEME_VERSION_V2)
 			if err == nil {
 				t.Fatalf("convert accepted a node with an %s: node %+v", tc.name, n)
 			}

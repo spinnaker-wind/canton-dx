@@ -142,7 +142,7 @@ func Decode(b []byte, scheme interactive.HashingSchemeVersion) (*Tree, error) {
 	if err := rejectUnknown(pt.ProtoReflect(), 0); err != nil {
 		return nil, err
 	}
-	t, err := build(&pt)
+	t, err := build(&pt, scheme)
 	if err != nil {
 		return nil, err
 	}
@@ -208,7 +208,26 @@ type rawNode struct {
 	rollback bool
 }
 
-func build(pt *interactive.PreparedTransaction) (*Tree, error) {
+// versionAllowed reports whether a DamlTransaction.version or a node
+// lf_version is accepted for this hashing scheme.
+//
+// 2.1 and 2.2 are accepted under both V2 and V3. Canton 3.7.4 labels a
+// hashing-scheme V3 prepared transaction that carries contract keys with
+// the major version "2" on the transaction and on each node. That payload
+// uses the same transaction/v1 protobuf already decoded for 2.1 and 2.2;
+// the key field is already read into KeyMaintainers, and unknown fields
+// are still rejected. "2" is accepted only under hashing scheme V3,
+// because the participant refuses to prepare a keyed node under V2.
+// Every other label, including "2" under V2, "2.dev" and the empty
+// string, stays rejected.
+func versionAllowed(v string, scheme interactive.HashingSchemeVersion) bool {
+	if allowedVersions[v] {
+		return true
+	}
+	return v == "2" && scheme == interactive.HashingSchemeVersion_HASHING_SCHEME_VERSION_V3
+}
+
+func build(pt *interactive.PreparedTransaction, scheme interactive.HashingSchemeVersion) (*Tree, error) {
 	tx, md := pt.GetTransaction(), pt.GetMetadata()
 	if tx == nil {
 		return nil, errors.New("prepared transaction: missing transaction")
@@ -216,7 +235,7 @@ func build(pt *interactive.PreparedTransaction) (*Tree, error) {
 	if md == nil || md.GetSubmitterInfo() == nil || len(md.GetSubmitterInfo().GetActAs()) == 0 {
 		return nil, errors.New("prepared transaction: missing metadata or submitter act_as")
 	}
-	if !allowedVersions[tx.GetVersion()] {
+	if !versionAllowed(tx.GetVersion(), scheme) {
 		return nil, fmt.Errorf("prepared transaction: unsupported transaction version %q", sanitize.String(tx.GetVersion()))
 	}
 	nodes, roots := tx.GetNodes(), tx.GetRoots()
@@ -290,7 +309,7 @@ func build(pt *interactive.PreparedTransaction) (*Tree, error) {
 		if f.depth > MaxDepth {
 			return nil, fmt.Errorf("prepared transaction: tree depth exceeds the cap of %d", MaxDepth)
 		}
-		n, err := convert(rn, f.inRollback)
+		n, err := convert(rn, f.inRollback, scheme)
 		if err != nil {
 			return nil, err
 		}
@@ -329,11 +348,11 @@ func need(ok bool, id, what string) error {
 	return fmt.Errorf("prepared transaction: node %q is missing required %s", sanitize.String(id), what)
 }
 
-func convert(rn *rawNode, inRollback bool) (*Node, error) {
+func convert(rn *rawNode, inRollback bool, scheme interactive.HashingSchemeVersion) (*Node, error) {
 	n := &Node{ID: rn.id, InRollback: inRollback, Children: []*Node{}}
 	var errs []error
 	checkVersion := func(v string) {
-		if !allowedVersions[v] {
+		if !versionAllowed(v, scheme) {
 			errs = append(errs, fmt.Errorf("prepared transaction: node %q has unsupported lf_version %q", sanitize.String(rn.id), sanitize.String(v)))
 		}
 	}

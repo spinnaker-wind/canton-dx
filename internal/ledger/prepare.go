@@ -31,7 +31,7 @@ import (
 // (rejectLegacy) lets it through; the ban is unchanged.
 const prepareSubmissionPath = "/v2/interactive-submission/prepare"
 
-// HashingSchemeV2 is the only hashing scheme this client requests.
+// HashingSchemeV2 is the hashing scheme this client requests first.
 // Canton's hashing scheme decides how the prepared transaction is
 // hashed for signing. V2 is the scheme the project's architecture
 // decision #2 and #5 pin for v0.1. The client sets it explicitly on
@@ -39,6 +39,14 @@ const prepareSubmissionPath = "/v2/interactive-submission/prepare"
 // can change, and a request that names the scheme cannot silently be
 // answered under another one (the response is checked against it).
 const HashingSchemeV2 = "HASHING_SCHEME_VERSION_V2"
+
+// HashingSchemeV3 is requested only after the participant refuses the
+// V2 prepare with FAILED_TO_PREPARE_TRANSACTION. Canton 3.7.4 refuses a
+// keyed node under hashing scheme V2 ("Cannot hash node with LF
+// serialization version V2 using hashing scheme V2") and prepares the
+// same command under V3. The hash is still the participant's value and
+// is not recomputed locally.
+const HashingSchemeV3 = "HASHING_SCHEME_VERSION_V3"
 
 const (
 	// maxIDBytes caps CommandID, in bytes. Canton limits a command id to
@@ -167,8 +175,8 @@ type prepareWire struct {
 	// PackageIDSelectionPreference is "packageIdSelectionPreference";
 	// always sent, never nil (so it encodes as [], not null).
 	PackageIDSelectionPreference []string `json:"packageIdSelectionPreference"`
-	// HashingSchemeVersion is "hashingSchemeVersion"; always
-	// HashingSchemeV2.
+	// HashingSchemeVersion is "hashingSchemeVersion": HashingSchemeV2,
+	// or HashingSchemeV3 on the one retry after a V2 prepare refusal.
 	HashingSchemeVersion string `json:"hashingSchemeVersion"`
 }
 
@@ -192,6 +200,10 @@ func hasControl(s string) bool {
 // repeat any caller value, because values (party ids, blobs) may be
 // sensitive; it names the field and the rule only.
 func newPrepareWire(req PrepareRequest) (prepareWire, error) {
+	return newPrepareWireScheme(req, HashingSchemeV2)
+}
+
+func newPrepareWireScheme(req PrepareRequest, scheme string) (prepareWire, error) {
 	if req.CommandID == "" || len(req.CommandID) > maxIDBytes || hasControl(req.CommandID) {
 		return prepareWire{}, fmt.Errorf("ledger: prepare: commandId must be 1-%d bytes without control characters", maxIDBytes)
 	}
@@ -245,7 +257,7 @@ func newPrepareWire(req PrepareRequest) (prepareWire, error) {
 		ReadAs:                       req.ReadAs,
 		SynchronizerID:               req.SynchronizerID,
 		PackageIDSelectionPreference: req.PackageIDSelectionPreference,
-		HashingSchemeVersion:         HashingSchemeV2,
+		HashingSchemeVersion:         scheme,
 	}
 	if w.PackageIDSelectionPreference == nil {
 		// Never null: the participant needs the field present as [].
@@ -294,9 +306,29 @@ func newPrepareWire(req PrepareRequest) (prepareWire, error) {
 // The path passes the package's legacy-endpoint ban. It is safe to
 // call from several goroutines.
 func (c *Client) PrepareSubmission(ctx context.Context, req PrepareRequest) (*PreparedSubmission, error) {
+	res, err := c.prepareOnce(ctx, req, HashingSchemeV2)
+	if err == nil {
+		return res, nil
+	}
+	// A keyed command is refused under hashing scheme V2 with
+	// FAILED_TO_PREPARE_TRANSACTION. Retry once under V3. Any other
+	// failure, and a failed V3 retry, returns the original V2 error,
+	// so existing rejections keep the same status and code.
+	var se *StatusError
+	if !errors.As(err, &se) || se.Status != 400 || se.Code != "FAILED_TO_PREPARE_TRANSACTION" {
+		return nil, err
+	}
+	res3, err3 := c.prepareOnce(ctx, req, HashingSchemeV3)
+	if err3 != nil {
+		return nil, err
+	}
+	return res3, nil
+}
+
+func (c *Client) prepareOnce(ctx context.Context, req PrepareRequest, scheme string) (*PreparedSubmission, error) {
 	// body is the validated, typed request; c.do marshals it with
 	// encoding/json.
-	body, err := newPrepareWire(req)
+	body, err := newPrepareWireScheme(req, scheme)
 	if err != nil {
 		return nil, err
 	}
@@ -329,11 +361,11 @@ func (c *Client) PrepareSubmission(ctx context.Context, req PrepareRequest) (*Pr
 	if err != nil || len(hash) != preparedHashBytes {
 		return nil, fmt.Errorf("ledger: prepare submission: preparedTransactionHash is not %d bytes of standard base64", preparedHashBytes)
 	}
-	if out.HashingSchemeVersion != HashingSchemeV2 {
+	if out.HashingSchemeVersion != scheme {
 		// The server value is not repeated: it is untrusted text.
-		return nil, fmt.Errorf("ledger: prepare submission: response hashingSchemeVersion is not %s", HashingSchemeV2)
+		return nil, fmt.Errorf("ledger: prepare submission: response hashingSchemeVersion is not %s", scheme)
 	}
-	res := &PreparedSubmission{Transaction: tx, HashingSchemeVersion: HashingSchemeV2}
+	res := &PreparedSubmission{Transaction: tx, HashingSchemeVersion: scheme}
 	copy(res.Hash[:], hash)
 	if len(out.CostEstimation) > 0 && string(out.CostEstimation) != "null" {
 		res.CostEstimation = out.CostEstimation
