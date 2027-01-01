@@ -163,6 +163,12 @@ type Derived struct {
 	// Templates maps a node id to its template. Every node except a
 	// rollback node (which has no template) must have an entry.
 	Templates map[string]Template
+	// KeyFetches lists the templates of committed Fetch nodes resolved
+	// by key (fetchByKey). The comparison tree drops every fetch node
+	// (decision D-3), so these are carried beside it. Each entry adds
+	// C-07 to assertions on its template and adds no witness. Fetches
+	// inside a rollback are not listed.
+	KeyFetches []Template
 }
 
 // StepEvidence is everything Evaluate knows about one step.
@@ -755,6 +761,14 @@ func (e evaluator) derivedView(d *Derived, party, ref string) derivedView {
 		}
 		if slices.Contains(nr.ViaAncestor, party) {
 			cases[caseDivulgence] = true
+		}
+	}
+	for _, t := range d.KeyFetches {
+		switch e.match(ref, t) {
+		case matchUnknown:
+			return derivedView{state: derivedAmbiguous}
+		case matchYes:
+			cases[derive.CaseKeyLookup] = true
 		}
 	}
 	dv.cases = sortedKeys(cases)

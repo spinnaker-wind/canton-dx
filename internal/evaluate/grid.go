@@ -202,6 +202,12 @@ func stepTemplates(ev StepEvidence) []string {
 				add(ev.Derived.Templates[n.ID])
 			}
 		}
+		// A template fetched by key gets a matrix row even when no
+		// observed event or comparison-tree node names it, so the
+		// matrix shows its C-07 verdict.
+		for _, t := range ev.Derived.KeyFetches {
+			add(t)
+		}
 	}
 	for _, r := range ev.Reads {
 		for _, t := range r.Events {

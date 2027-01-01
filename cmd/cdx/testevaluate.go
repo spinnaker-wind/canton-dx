@@ -291,7 +291,17 @@ func derivedOf(rec runner.StepRecord, events []ledgerEvent, symbols map[string]s
 		}
 		templates[id] = evaluate.Template{ID: t.ID, PackageName: t.PackageName}
 	}
-	return stepDerived{eval: &evaluate.Derived{Result: cmpRes, Templates: templates}, report: repRes.ReportDerived()}
+	// The report tree keeps fetch nodes; the comparison tree does not.
+	// Carry the C-07 mark of every committed fetch by key into the
+	// evaluator without adding the fetch as a witness. A rolled-back
+	// fetch stays ignored, as every other rolled-back node is.
+	var keyFetches []evaluate.Template
+	for _, nr := range repRes.Nodes {
+		if nr.Kind == derive.KindFetch && slices.Contains(nr.Unverified, derive.CaseKeyLookup) && !slices.Contains(nr.Unverified, derive.CaseRollback) {
+			keyFetches = append(keyFetches, templates[nr.ID])
+		}
+	}
+	return stepDerived{eval: &evaluate.Derived{Result: cmpRes, Templates: templates, KeyFetches: keyFetches}, report: repRes.ReportDerived()}
 }
 
 // committedOf converts the decoded committed events into the mapping

@@ -120,6 +120,8 @@ type Node struct {
 	Interface bool
 	// KeyMaintainers are the maintainers of a looked-up key (lookup).
 	KeyMaintainers []string
+	// ByKey says the contract was resolved by key (fetch, exercise).
+	ByKey bool
 	// Children are the nested nodes, in order (exercise, rollback).
 	Children []Node
 }
@@ -300,7 +302,8 @@ func (w *walker) visit(n Node, parent string, depth int, parentWitnesses, inheri
 		unv = addCase(unv, CaseRollback)
 	}
 	own := slices.Clone(unv)
-	if n.Kind == KindLookupByKey {
+	if n.Kind == KindLookupByKey || n.ByKey {
+		// A query_by_key node, or a Fetch or Exercise resolved by key.
 		own = addCase(own, CaseKeyLookup)
 	}
 	w.out = append(w.out, NodeResult{
@@ -445,6 +448,9 @@ func (v *validator) node(n Node, depth int) error {
 	}
 	if !consumingOK && (n.Consuming || n.Interface) {
 		return bad("consuming or interface on a non-exercise")
+	}
+	if n.ByKey && n.Kind != KindFetch && n.Kind != KindExercise {
+		return bad("byKey on a node that is not a fetch or exercise")
 	}
 	if !children && len(n.Children) > 0 {
 		return bad("children not allowed for this kind")

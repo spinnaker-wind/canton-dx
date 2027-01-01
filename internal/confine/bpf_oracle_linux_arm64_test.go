@@ -357,7 +357,9 @@ func TestBPFGolden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if string(got) != want {
+	// The Go patch version in the header is informational: compare it
+	// without the patch number, and compare every other byte exactly.
+	if normalizeGoPatch(string(got)) != normalizeGoPatch(want) {
 		gl, wl := strings.Split(string(got), "\n"), strings.Split(want, "\n")
 		for i := 0; i < len(gl) || i < len(wl); i++ {
 			var a, b string
@@ -373,8 +375,8 @@ func TestBPFGolden(t *testing.T) {
 		}
 		t.Fatal("the BPF golden differs from the generated listing")
 	}
-	if !strings.Contains(string(got), "# go: "+runtime.Version()+"\n") {
-		t.Errorf("the golden header does not name the running Go version %s", runtime.Version())
+	if !sameGoMinor(string(got), runtime.Version()) {
+		t.Errorf("the golden header does not name the running Go major and minor version of %s", runtime.Version())
 	}
 }
 

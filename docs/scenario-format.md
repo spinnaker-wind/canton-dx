@@ -267,6 +267,8 @@ assertion. Each assertion ends as one of:
 
 **Rolled-back creates are rejected by the ledger.** The Canton ledger rejects a transaction whose rollback undoes a create or an exercise, with HTTP 400 and the code `DAML_EFFECTFUL_ROLLBACK_ERROR`. `cdx` then marks that step as failed, records its `<step>.fails` assertion as `inconclusive` with the ledger error (including `code=DAML_EFFECTFUL_ROLLBACK_ERROR`) as the reason, records the step's other assertions as `inconclusive` (`STEP-NOT-RUN`), and exits `6`. Such a scenario therefore gets no rollback verdict; rewrite it so that the `try` block only fetches or looks up contracts.
 
+**Contract-key lookups (not yet released, planned for after `v0.3.0`).** A contract-key lookup is a `query_by_key` node, or a `Fetch` or `Exercise` node whose prepared `by_key` flag is set (`fetchByKey`, `exerciseByKey`). Each such committed node is marked C-07, so `visible`, `not_visible`, `never`, and `cdx matrix` cells on its template are inconclusive `UNVERIFIED-SEMANTICS:C-07`. `not_visible` and `never` still fail (`OBSERVED-PRESENT`) when the party read an event it must not see. A key lookup inside a rollback is not a committed effect and does not count. `cdx matrix` adds a row for a template that a step fetched by key, even when no party read an event of that template.
+
 There is no option to downgrade `inconclusive`.
 
 Whenever the party's read and the ledger model disagree about a template, the
