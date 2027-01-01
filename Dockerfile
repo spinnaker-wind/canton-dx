@@ -20,6 +20,8 @@ ARG DPM_LINUX_ARM64_SHA256
 # TARGETARCH is set by BuildKit to the architecture being built (amd64 or arm64).
 ARG TARGETARCH
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
+# ldconfig writes inode numbers, change times and device ids into
+# /var/cache/ldconfig/aux-cache. Those values differ between builds.
 # apt and dpkg write the build time into /var/log/apt, /var/log/dpkg.log and
 # /var/log/alternatives.log. Those lines are file content, so rewriting file
 # timestamps does not make them stable. Remove the logs after the install.
@@ -32,7 +34,8 @@ RUN printf '%s\n' \
  && apt-get install -y --no-install-recommends \
       "ca-certificates=${APT_CA_CERTIFICATES_VERSION}" "curl=${APT_CURL_VERSION}" \
  && rm -rf /var/lib/apt/lists/* \
- && rm -rf /var/log/apt /var/log/dpkg.log /var/log/alternatives.log
+ && rm -rf /var/log/apt /var/log/dpkg.log /var/log/alternatives.log \
+ && rm -f /var/cache/ldconfig/aux-cache
 COPY release/ /release/
 # Select the JDK, dpm and cdx archive for the architecture being built.
 # linux/amd64 uses the same URLs, hashes and archive name as before.
@@ -63,6 +66,8 @@ ARG VERSION
 ARG REVISION
 ARG CREATED
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
+# ldconfig writes inode numbers, change times and device ids into
+# /var/cache/ldconfig/aux-cache. Those values differ between builds.
 # apt and dpkg write the build time into /var/log/apt, /var/log/dpkg.log and
 # /var/log/alternatives.log. Those lines are file content, so rewriting file
 # timestamps does not make them stable. Remove the logs after the install.
@@ -81,7 +86,8 @@ RUN printf '%s\n' \
  && test "$(dpkg-query -W -f='${Version}' curl)" = "${APT_CURL_VERSION}" \
  && test "$(dpkg-query -W -f='${Version}' python3)" = "${APT_PYTHON3_VERSION}" \
  && test "$(dpkg-query -W -f='${Version}' python3.11)" = "${APT_PYTHON3_11_VERSION}" \
- && rm -rf /var/log/apt /var/log/dpkg.log /var/log/alternatives.log
+ && rm -rf /var/log/apt /var/log/dpkg.log /var/log/alternatives.log \
+ && rm -f /var/cache/ldconfig/aux-cache
 
 # Layout. /opt/canton-dx is the ci.sh ROOT: ci.sh and tooling/ sit together, owned by root,
 # not writable by the runtime user.
