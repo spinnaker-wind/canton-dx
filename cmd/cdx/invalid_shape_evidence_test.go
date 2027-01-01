@@ -145,8 +145,8 @@ func shapeCases() []shapeCase {
 			add("non-signatory maintainer", true, []string{"Bob::1"}, "", shapeC07)
 			add("mixed maintainers", true, []string{"Alice::1", "Bob::1"}, "", shapeC07)
 			add("claiming party is non-signatory maintainer", true, []string{"Dave::1"}, "", shapeC07)
-			add("empty maintainer party", true, []string{""}, "", shapeUnavailable)
-			add("signatory and empty maintainer party", true, []string{"Alice::1", ""}, "", shapeUnavailable)
+			add("empty maintainer party", true, []string{""}, "has an empty key maintainer", shapeUnavailable)
+			add("signatory and empty maintainer party", true, []string{"Alice::1", ""}, "has an empty key maintainer", shapeUnavailable)
 			add("key without maintainers", true, nil, "missing required key maintainers", shapeUnavailable)
 			add("signatory maintainer control", true, alice, "", "pass/")
 		}
@@ -159,7 +159,14 @@ func shapeCases() []shapeCase {
 	query("non-exhaustive empty result for claiming party", true, []string{"Dave::1"}, false, false, "", shapeC07)
 	query("no key", false, nil, true, false, "missing required key", shapeUnavailable)
 	query("key without maintainers", true, nil, true, false, "missing required key maintainers", shapeUnavailable)
-	query("empty maintainer party", true, []string{""}, true, false, "", shapeUnavailable)
+	query("empty maintainer party", true, []string{""}, true, false, "has an empty key maintainer", shapeUnavailable)
+	query("signatory and empty maintainer party", true, []string{"Alice::1", ""}, true, false, "has an empty key maintainer", shapeUnavailable)
+	out = append(out,
+		shapeCase{name: "create: empty maintainer party", kind: "create", hasKey: true, maintainers: []string{""},
+			reject: "has an empty key maintainer", want: shapeUnavailable},
+		shapeCase{name: "create: signatory and empty maintainer party", kind: "create", hasKey: true, maintainers: []string{"Alice::1", ""},
+			reject: "has an empty key maintainer", want: shapeUnavailable},
+	)
 	query("exhaustive empty result control", true, alice, true, false, "", "pass/")
 	query("non-exhaustive positive result control", true, alice, false, true, "", "pass/")
 	out = append(out, shapeCase{name: "create: key without maintainers", kind: "create", hasKey: true,
