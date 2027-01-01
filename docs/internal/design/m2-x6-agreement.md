@@ -238,6 +238,12 @@ SPEC rule 6 was applied by the first evaluator; this change completes it:
 - With several open cases on the target nodes the reason names the
   smallest id and `evidence.unverified` lists all of them, so no case is
   hidden. Verifying C-05 never hides C-06 to C-08.
+- A C-07 mark that comes only from a committed Fetch or Exercise resolved
+  by key (after `v0.3.0`) does not exclude the agreement comparison. These
+  nodes were compared before they were marked C-07, and their diagnostics
+  are kept, while the assertion itself is inconclusive C-07. A committed
+  `query_by_key` node on the same template, or any other open unverified
+  case, still excludes the comparison as before.
 - An unverified assertion is `inconclusive`, so the evaluation exits 6
   and never 0. The one exception is the existing SPEC order for
   `not_visible`: observed presence is a real leak and fails.
