@@ -1,0 +1,101 @@
+module Keys where
+
+import DA.Exception (throw)
+
+-- RollbackSignal ends a try block on purpose. The catch block handles it,
+-- so the actions inside the try block are rolled back.
+exception RollbackSignal
+  with
+    msg : Text
+  where
+    message "rollback signal"
+
+-- Asset is a keyed contract signed by its owner and observed by watcher.
+template Asset
+  with
+    owner : Party
+    watcher : Party
+    assetId : Text
+  where
+    signatory owner
+    observer watcher
+
+    key (owner, assetId) : (Party, Text)
+    maintainer key._1
+
+    -- Touch leaves the contract active and adds no other effect.
+    nonconsuming choice Touch : ()
+      controller owner
+      do pure ()
+
+-- Gate holds the choices that reach the Asset in different ways. Only the
+-- owner signs it.
+template Gate
+  with
+    owner : Party
+  where
+    signatory owner
+
+    -- FetchAssetById is the control: it fetches the same Asset by contract
+    -- id, without a key lookup.
+    nonconsuming choice FetchAssetById : ContractId Asset
+      with
+        cid : ContractId Asset
+      controller owner
+      do
+        _ <- fetch cid
+        pure cid
+
+    -- FetchAsset resolves the Asset by key without exercising it.
+    nonconsuming choice FetchAsset : ()
+      with
+        assetId : Text
+      controller owner
+      do
+        _ <- fetchByKey @Asset (owner, assetId)
+        pure ()
+
+    -- ExerciseAsset resolves the Asset by key and exercises Touch.
+    nonconsuming choice ExerciseAsset : ()
+      with
+        assetId : Text
+      controller owner
+      do exerciseByKey @Asset (owner, assetId) Touch
+
+    -- FetchAndShare fetches the Asset by key and then creates a second
+    -- Asset that the recipient observes. The planted twin uses it to show
+    -- that an observed event still fails the assertion, despite C-07.
+    nonconsuming choice FetchAndShare : ()
+      with
+        assetId : Text
+        recipient : Party
+      controller owner
+      do
+        _ <- fetchByKey @Asset (owner, assetId)
+        _ <- create Asset with owner = owner, watcher = recipient, assetId = assetId <> "-fetch"
+        pure ()
+
+    -- ExerciseAndShare does the same after exercising the Asset by key.
+    nonconsuming choice ExerciseAndShare : ()
+      with
+        assetId : Text
+        recipient : Party
+      controller owner
+      do
+        exerciseByKey @Asset (owner, assetId) Touch
+        _ <- create Asset with owner = owner, watcher = recipient, assetId = assetId <> "-exercise"
+        pure ()
+
+    -- TryFetchAsset fetches the Asset by key inside a try block, throws and
+    -- catches. Fetching has no committed effect, so Canton accepts the
+    -- transaction, and the fetch is rolled back.
+    nonconsuming choice TryFetchAsset : ()
+      with
+        assetId : Text
+      controller owner
+      do
+        try do
+          _ <- fetchByKey @Asset (owner, assetId)
+          throw RollbackSignal with msg = "rolled back"
+        catch
+          (_ : RollbackSignal) -> pure ()

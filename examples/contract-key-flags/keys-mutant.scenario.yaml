@@ -1,0 +1,59 @@
+# Planted failing twin of keys.scenario.yaml. After fetching by key, and
+# again after exercising by key, Alice creates an Asset that Carol observes.
+# The false claims that Carol does not see Keys:Asset must fail with
+# OBSERVED-PRESENT (exit 1): C-07 never hides an observed event.
+version: "1"
+name: contract-key-flags-mutant
+dars:
+  - .daml/dist/contract-key-flags-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: create-asset
+    actAs:
+      - Alice
+    create:
+      template: "#contract-key-flags:Keys:Asset"
+      args:
+        owner: $Alice
+        watcher: $Bob
+        assetId: "asset-1"
+  - id: create-gate
+    actAs:
+      - Alice
+    create:
+      template: "#contract-key-flags:Keys:Gate"
+      args:
+        owner: $Alice
+  - id: fetch-and-share
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[Keys:Gate]"
+      choice: FetchAndShare
+      args:
+        assetId: "asset-1"
+        recipient: $Carol
+    expect:
+      not_visible:
+        Carol:
+          - "Keys:Asset"
+  - id: exercise-and-share
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[Keys:Gate]"
+      choice: ExerciseAndShare
+      args:
+        assetId: "asset-1"
+        recipient: $Carol
+    expect:
+      not_visible:
+        Carol:
+          - "Keys:Asset"
+invariants:
+  - never:
+      party: Carol
+      sees: "Keys:Asset"
