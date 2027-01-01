@@ -292,7 +292,7 @@ func TestBuildTrees(t *testing.T) {
 // prepared.Node and prepared.Tree is forbidden.
 var (
 	allowedNodeFields = []string{"Kind", "PackageName", "TemplateID", "InterfaceID", "Choice", "Consuming", "Signatories", "Stakeholders",
-		"ActingParties", "ChoiceObservers", "KeyMaintainers", "InRollback", "ByKey", "Children"}
+		"ActingParties", "ChoiceObservers", "KeyMaintainers", "InRollback", "ByKey", "QueryExhaustive", "QueryFound", "Children"}
 	allowedTreeFields = []string{"Roots"}
 )
 

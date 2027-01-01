@@ -1,23 +1,24 @@
-# Contract-key flags
+# Contract-key visibility example (C-07)
 
-This example exercises contract-key (C-07) flagging on the single-participant
-sandbox. Alice owns a keyed `Keys:Asset`, Bob observes it, and Carol is a
-stakeholder of neither contract.
+**Who this is for / You will need.** Developers checking how `cdx` evaluates
+committed contract-key operations (`fetchByKey`, `exerciseByKey`, and
+`lookupByKey`) on a single-participant local sandbox. You need the pinned Daml
+SDK (`dpm`) and a built `cdx` binary.
 
-Run both scenarios and check their exact verdicts from the repository root with `./ci.sh contract-keys-check`.
+## What this example runs
 
-The repository's CI runs this check on `linux/amd64` and `linux/arm64`.
+- `keys.scenario.yaml` (**exit `0`**): Exercises `fetchByKey`, non-consuming
+  `exerciseByKey`, and an exhaustive negative `lookupByKey` (miss) alongside
+  a by-id fetch control and a rolled-back `fetchByKey`. All assertions pass:
+  Alice sees `Keys:Gate` and the exercised `Keys:Asset`, while Bob
+  (contract observer only) and Carol (non-stakeholder) do not see `Keys:Asset`.
+- `keys-inconclusive.scenario.yaml` (**exit `6`**): Runs a positive
+  `lookupByKey` (hit). Because a `QueryByKey` node does not carry the matched
+  contracts' signatories or stakeholders, Carol's `not_visible` assertion on
+  `Keys:Asset` stays inconclusive `UNVERIFIED-SEMANTICS:C-07`.
+- `keys-mutant.scenario.yaml` (**exit `1`**): Planted failing twin. After
+  each by-key operation, Alice creates a `Keys:Asset` that Carol observes.
+  Carol's `not_visible` assertions and `never` invariant all fail with
+  `OBSERVED-PRESENT`.
 
-| Step in `keys.scenario.yaml` | Carol `not_visible` on `Keys:Asset` |
-|---|---|
-| `fetch-by-id` | pass |
-| `rolled-back-fetch-by-key` | pass |
-| `fetch-by-key` | inconclusive `UNVERIFIED-SEMANTICS:C-07` |
-| `exercise-by-key` | inconclusive `UNVERIFIED-SEMANTICS:C-07` |
-
-`keys.scenario.yaml` exits `6`. The inconclusive results are a limit of `cdx`:
-it does not decide who sees a committed key lookup, and inconclusive is not a
-pass. The planted twin `keys-mutant.scenario.yaml` creates a `Keys:Asset`
-that Carol observes after each by-key operation. Carol's assertions fail with
-`OBSERVED-PRESENT`, and the twin exits `1`; the CI check succeeds only when
-the twin fails in exactly that way.
+Run the full live check from the repository root with `./ci.sh contract-keys-check`.

@@ -622,7 +622,7 @@ func witnessHostingParticipants(prep *PrepareResult, partPartyIDs map[string][]s
 		return hosts, false
 	}
 	res, err := derive.Derive(tx)
-	if err != nil {
+	if err != nil || len(res.Witnesses) == 0 {
 		return hosts, false
 	}
 	partyHost := map[string]string{}
@@ -668,14 +668,20 @@ func preparedDeriveTx(t *prepared.Tree) (derive.Tx, bool) {
 			d.ChoiceObservers = append([]string(nil), n.ChoiceObservers...)
 			d.Consuming = n.Consuming
 			d.Interface = n.InterfaceID != ""
+			d.KeyMaintainers = append([]string(nil), n.KeyMaintainers...)
+			d.ByKey = n.ByKey
 		case "fetch":
 			d.Kind = derive.KindFetch
 			d.Signatories = append([]string(nil), n.Signatories...)
 			d.Observers = observersMinusSignatories(n)
 			d.Actors = append([]string(nil), n.ActingParties...)
+			d.KeyMaintainers = append([]string(nil), n.KeyMaintainers...)
+			d.ByKey = n.ByKey
 		case "query_by_key":
 			d.Kind = derive.KindLookupByKey
 			d.KeyMaintainers = append([]string(nil), n.KeyMaintainers...)
+			d.LookupExhaustive = n.QueryExhaustive
+			d.LookupFound = n.QueryFound
 		case "rollback":
 			d.Kind = derive.KindRollback
 		default:

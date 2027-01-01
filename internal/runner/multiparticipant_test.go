@@ -595,3 +595,22 @@ func TestWitnessHostingParticipantsUsesPreparedTree(t *testing.T) {
 		t.Fatal("missing prepared tree must leave the witness set unknown")
 	}
 }
+
+func TestWitnessHostingParticipantsEmptyWitnessSetNotKnown(t *testing.T) {
+	// A rollback-only prepared tree produces zero committed witnesses; it must
+	// fail closed (known=false) so an unchanged non-submitting ledger end is
+	// never treated as a complete empty read.
+	prep := &PrepareResult{
+		Tree: &prepared.Tree{
+			Roots: []*prepared.Node{
+				{ID: "r", Kind: "rollback", Children: []*prepared.Node{
+					{ID: "c", Kind: "create", InRollback: true, Signatories: []string{"alice::1"}, Stakeholders: []string{"alice::1"}},
+				}},
+			},
+		},
+	}
+	hosts, known := witnessHostingParticipants(prep, map[string][]string{"p1": {"alice::1"}, "p2": {"bob::1"}})
+	if known || len(hosts) != 0 {
+		t.Fatalf("empty witness set: hosts=%v known=%t, want empty, false", hosts, known)
+	}
+}

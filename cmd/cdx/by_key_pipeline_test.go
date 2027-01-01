@@ -99,3 +99,92 @@ func TestByKeyPipelineMatrixKeepsFetchedTemplate(t *testing.T) {
 		t.Errorf("matrix has no row for the template fetched by key; rows: %s", strings.Join(rows, ", "))
 	}
 }
+
+func TestC07VerdictsThroughPreparedPipeline(t *testing.T) {
+	const c07 = "inconclusive/UNVERIFIED-SEMANTICS:C-07"
+	cases := []struct {
+		name   string
+		entity string
+		change func(p *prepared.Node)
+		want   string
+	}{
+		{
+			name:   "decided fetch by key with valid maintainers",
+			entity: "Other",
+			change: func(p *prepared.Node) {
+				p.Children = append(p.Children, &prepared.Node{
+					ID: "f", Kind: "fetch", PackageName: p.PackageName, TemplateID: c02Pkg + ":C02:Other",
+					Signatories: []string{"Alice::1"}, Stakeholders: []string{"Alice::1"}, ActingParties: []string{"Alice::1"},
+					KeyMaintainers: []string{"Alice::1"}, ByKey: true, Children: []*prepared.Node{},
+				})
+			},
+			want: "pass/",
+		},
+		{
+			name:   "decided exercise by key with valid maintainers",
+			entity: "Watchable",
+			change: func(p *prepared.Node) {
+				p.KeyMaintainers = []string{"Alice::1"}
+				p.ByKey = true
+			},
+			want: "pass/",
+		},
+		{
+			name:   "decided exhaustive negative query_by_key",
+			entity: "Other",
+			change: func(p *prepared.Node) {
+				p.Children = append(p.Children, &prepared.Node{
+					ID: "q", Kind: "query_by_key", PackageName: p.PackageName, TemplateID: c02Pkg + ":C02:Other",
+					KeyMaintainers: []string{"Alice::1"}, QueryExhaustive: true, QueryFound: false, Children: []*prepared.Node{},
+				})
+			},
+			want: "pass/",
+		},
+		{
+			name:   "positive query_by_key stays C-07",
+			entity: "Other",
+			change: func(p *prepared.Node) {
+				p.Children = append(p.Children, &prepared.Node{
+					ID: "q", Kind: "query_by_key", PackageName: p.PackageName, TemplateID: c02Pkg + ":C02:Other",
+					KeyMaintainers: []string{"Alice::1"}, QueryExhaustive: true, QueryFound: true, Children: []*prepared.Node{},
+				})
+			},
+			want: c07,
+		},
+		{
+			name:   "non-exhaustive query_by_key stays C-07",
+			entity: "Other",
+			change: func(p *prepared.Node) {
+				p.Children = append(p.Children, &prepared.Node{
+					ID: "q", Kind: "query_by_key", PackageName: p.PackageName, TemplateID: c02Pkg + ":C02:Other",
+					KeyMaintainers: []string{"Alice::1"}, QueryExhaustive: false, QueryFound: false, Children: []*prepared.Node{},
+				})
+			},
+			want: c07,
+		},
+		{
+			name:   "fetch with by_key unset and maintainer outside signatories stays C-07",
+			entity: "Other",
+			change: func(p *prepared.Node) {
+				p.Children = append(p.Children, &prepared.Node{
+					ID: "f", Kind: "fetch", PackageName: p.PackageName, TemplateID: c02Pkg + ":C02:Other",
+					Signatories: []string{"Alice::1"}, Stakeholders: []string{"Alice::1"}, ActingParties: []string{"Alice::1"},
+					KeyMaintainers: []string{"Bob::1"}, ByKey: false, Children: []*prepared.Node{},
+				})
+			},
+			want: c07,
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			doc, rep := c02Fixture(truthfulCobs)
+			c.change(rep.Records[1].Prepare.Tree.Roots[0])
+			ref := "C02:" + c.entity
+			doc.Steps[1].Expect = &scenario.Expect{NotVisible: []scenario.PartyTemplates{{Party: "Dave", Templates: []string{ref}}}}
+			id := "ping.expect.not_visible[Dave][" + ref + "]"
+			if got := outcomes(evalFixture(t, doc, rep, evidenceFull))[id]; got != c.want {
+				t.Errorf("%s = %q, want %q", id, got, c.want)
+			}
+		})
+	}
+}

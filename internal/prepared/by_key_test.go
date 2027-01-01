@@ -45,3 +45,73 @@ func TestDecodeKeepsByKeyOnFetchAndExercise(t *testing.T) {
 		}
 	}
 }
+
+func TestDecodeQueryByKeyExhaustiveAndResult(t *testing.T) {
+	qbk := func(exhaustive bool, results ...string) []byte {
+		keyMsg := msg(strs(2, "alice"))
+		flds := []fld{
+			str(1, "2"),
+			str(2, "keys"),
+			sub(3, ident3("pkg1", "Keys", "Asset")),
+			sub(5, keyMsg),
+		}
+		if exhaustive {
+			flds = append(flds, vint(4, 1))
+		}
+		if len(results) > 0 {
+			flds = append(flds, strs(6, results...))
+		}
+		return node("0", v1node(5, msg(flds...)))
+	}
+	cases := []struct {
+		name           string
+		exhaustive     bool
+		results        []string
+		wantExhaustive bool
+		wantFound      bool
+	}{
+		{"exhaustive negative", true, nil, true, false},
+		{"exhaustive positive", true, []string{"#c1"}, true, true},
+		{"non-exhaustive negative", false, nil, false, false},
+		{"non-exhaustive positive", false, []string{"#c1", "#c2"}, false, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			tr, err := Decode(prepared(damlTx("2", []string{"0"}, qbk(c.exhaustive, c.results...)), metadata()), v3)
+			if err != nil {
+				t.Fatalf("Decode: %v", err)
+			}
+			n := tr.Roots[0]
+			if n.Kind != "query_by_key" {
+				t.Fatalf("Kind = %q, want query_by_key", n.Kind)
+			}
+			if n.QueryExhaustive != c.wantExhaustive || n.QueryFound != c.wantFound {
+				t.Errorf("QueryExhaustive=%t QueryFound=%t, want %t %t", n.QueryExhaustive, n.QueryFound, c.wantExhaustive, c.wantFound)
+			}
+		})
+	}
+}
+
+func TestDecodeRejectsKeyWithoutMaintainers(t *testing.T) {
+	emptyKey := msg(sub(1, msg())) // GlobalKeyWithMaintainers with no field 2 (maintainers)
+	fetchNoMaint := node("0", v1node(2, msg(
+		str(1, "2"), str(2, "#c1"), str(3, "keys"), sub(4, ident3("pkg1", "Keys", "Asset")),
+		strs(5, "alice"), strs(6, "alice"), strs(7, "alice"), sub(9, emptyKey),
+	)))
+	exNoMaint := node("0", v1node(3, exercise("#c1", "Touch", false, nil, sub(15, emptyKey))))
+	qbkNoMaint := node("0", v1node(5, msg(
+		str(1, "2"), str(2, "keys"), sub(3, ident3("pkg1", "Keys", "Asset")),
+		vint(4, 1), sub(5, emptyKey),
+	)))
+	for name, rawNode := range map[string][]byte{
+		"fetch":        fetchNoMaint,
+		"exercise":     exNoMaint,
+		"query_by_key": qbkNoMaint,
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := Decode(prepared(damlTx("2", []string{"0"}, rawNode), metadata()), v3); err == nil {
+				t.Errorf("%s with key message and empty maintainers was accepted", name)
+			}
+		})
+	}
+}

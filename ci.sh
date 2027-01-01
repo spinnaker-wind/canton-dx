@@ -3552,65 +3552,45 @@ main = json.loads(r"""{
     "fetch-by-id": "ok",
     "rolled-back-fetch-by-key": "ok",
     "fetch-by-key": "ok",
-    "exercise-by-key": "ok"
+    "exercise-by-key": "ok",
+    "lookup-by-key-miss": "ok"
   },
   "assertions": {
-    "create-asset.fails": [
-      "pass",
-      ""
-    ],
-    "create-gate.fails": [
-      "pass",
-      ""
-    ],
-    "fetch-by-id.fails": [
-      "pass",
-      ""
-    ],
-    "rolled-back-fetch-by-key.fails": [
-      "pass",
-      ""
-    ],
-    "fetch-by-key.fails": [
-      "pass",
-      ""
-    ],
-    "exercise-by-key.fails": [
-      "pass",
-      ""
-    ],
-    "fetch-by-id.expect.visible[Alice][Keys:Gate]": [
-      "pass",
-      ""
-    ],
-    "fetch-by-id.expect.not_visible[Carol][Keys:Asset]": [
-      "pass",
-      ""
-    ],
-    "rolled-back-fetch-by-key.expect.visible[Alice][Keys:Gate]": [
-      "pass",
-      ""
-    ],
-    "rolled-back-fetch-by-key.expect.not_visible[Carol][Keys:Asset]": [
-      "pass",
-      ""
-    ],
-    "fetch-by-key.expect.visible[Alice][Keys:Gate]": [
-      "pass",
-      ""
-    ],
-    "fetch-by-key.expect.not_visible[Carol][Keys:Asset]": [
-      "inconclusive",
-      "UNVERIFIED-SEMANTICS:C-07"
-    ],
-    "exercise-by-key.expect.visible[Alice][Keys:Gate]": [
-      "pass",
-      ""
-    ],
-    "exercise-by-key.expect.not_visible[Carol][Keys:Asset]": [
-      "inconclusive",
-      "UNVERIFIED-SEMANTICS:C-07"
-    ]
+    "create-asset.fails": ["pass", ""],
+    "create-gate.fails": ["pass", ""],
+    "fetch-by-id.fails": ["pass", ""],
+    "rolled-back-fetch-by-key.fails": ["pass", ""],
+    "fetch-by-key.fails": ["pass", ""],
+    "exercise-by-key.fails": ["pass", ""],
+    "lookup-by-key-miss.fails": ["pass", ""],
+    "fetch-by-id.expect.visible[Alice][Keys:Gate]": ["pass", ""],
+    "fetch-by-id.expect.not_visible[Carol][Keys:Asset]": ["pass", ""],
+    "rolled-back-fetch-by-key.expect.visible[Alice][Keys:Gate]": ["pass", ""],
+    "rolled-back-fetch-by-key.expect.not_visible[Carol][Keys:Asset]": ["pass", ""],
+    "fetch-by-key.expect.visible[Alice][Keys:Gate]": ["pass", ""],
+    "fetch-by-key.expect.not_visible[Bob][Keys:Asset]": ["pass", ""],
+    "fetch-by-key.expect.not_visible[Carol][Keys:Asset]": ["pass", ""],
+    "exercise-by-key.expect.visible[Alice][Keys:Gate]": ["pass", ""],
+    "exercise-by-key.expect.visible[Alice][Keys:Asset]": ["pass", ""],
+    "exercise-by-key.expect.not_visible[Bob][Keys:Asset]": ["pass", ""],
+    "exercise-by-key.expect.not_visible[Carol][Keys:Asset]": ["pass", ""],
+    "lookup-by-key-miss.expect.visible[Alice][Keys:Gate]": ["pass", ""],
+    "lookup-by-key-miss.expect.not_visible[Bob][Keys:Asset]": ["pass", ""],
+    "lookup-by-key-miss.expect.not_visible[Carol][Keys:Asset]": ["pass", ""]
+  }
+}""")
+inc = json.loads(r"""{
+  "steps": {
+    "create-asset": "ok",
+    "create-gate": "ok",
+    "lookup-by-key-hit": "ok"
+  },
+  "assertions": {
+    "create-asset.fails": ["pass", ""],
+    "create-gate.fails": ["pass", ""],
+    "lookup-by-key-hit.fails": ["pass", ""],
+    "lookup-by-key-hit.expect.visible[Alice][Keys:Gate]": ["pass", ""],
+    "lookup-by-key-hit.expect.not_visible[Carol][Keys:Asset]": ["inconclusive", "UNVERIFIED-SEMANTICS:C-07"]
   }
 }""")
 twin = json.loads(r"""{
@@ -3618,40 +3598,22 @@ twin = json.loads(r"""{
     "create-asset": "ok",
     "create-gate": "ok",
     "fetch-and-share": "ok",
-    "exercise-and-share": "ok"
+    "exercise-and-share": "ok",
+    "lookup-and-share": "ok"
   },
   "assertions": {
-    "create-asset.fails": [
-      "pass",
-      ""
-    ],
-    "create-gate.fails": [
-      "pass",
-      ""
-    ],
-    "fetch-and-share.fails": [
-      "pass",
-      ""
-    ],
-    "exercise-and-share.fails": [
-      "pass",
-      ""
-    ],
-    "fetch-and-share.expect.not_visible[Carol][Keys:Asset]": [
-      "fail",
-      "OBSERVED-PRESENT"
-    ],
-    "exercise-and-share.expect.not_visible[Carol][Keys:Asset]": [
-      "fail",
-      "OBSERVED-PRESENT"
-    ],
-    "invariants[0].never": [
-      "fail",
-      "OBSERVED-PRESENT"
-    ]
+    "create-asset.fails": ["pass", ""],
+    "create-gate.fails": ["pass", ""],
+    "fetch-and-share.fails": ["pass", ""],
+    "exercise-and-share.fails": ["pass", ""],
+    "lookup-and-share.fails": ["pass", ""],
+    "fetch-and-share.expect.not_visible[Carol][Keys:Asset]": ["fail", "OBSERVED-PRESENT"],
+    "exercise-and-share.expect.not_visible[Carol][Keys:Asset]": ["fail", "OBSERVED-PRESENT"],
+    "lookup-and-share.expect.not_visible[Carol][Keys:Asset]": ["fail", "OBSERVED-PRESENT"],
+    "invariants[0].never": ["fail", "OBSERVED-PRESENT"]
   }
 }""")
-want = {"main": main, "twin": twin}[mode]
+want = {"main": main, "inc": inc, "twin": twin}[mode]
 try:
     with open(path, encoding="utf-8") as f:
         doc = json.load(f)
@@ -3729,29 +3691,36 @@ print("contract-keys-check: rollback dry run contains one rolled-back fetch of K
 PY
 }
 
-# step_contract_keys_check: build the contract-key fixture and run three
+# step_contract_keys_check: build the contract-key fixture and run four
 # live checks.
-#   1. keys.scenario.yaml must exit 6. Fetch by contract id and rolled-back
-#      fetch by key pass for Carol not_visible Keys:Asset. Committed fetch
-#      by key and exercise by key are inconclusive UNVERIFIED-SEMANTICS:C-07.
-#   2. keys-mutant.scenario.yaml must exit 1. Carol reads a Keys:Asset event
-#      after both the fetch by key and the exercise by key, so both
-#      not_visible assertions and the never invariant fail OBSERVED-PRESENT.
-#   3. A dry run confirms that the rolled-back step's prepared tree holds
+#   1. keys.scenario.yaml must exit 0. Committed fetchByKey, non-consuming
+#      exerciseByKey, and exhaustive negative lookupByKey pass alongside
+#      the by-id fetch control and rolled-back fetchByKey.
+#   2. keys-inconclusive.scenario.yaml must exit 6. Positive lookupByKey
+#      stays inconclusive UNVERIFIED-SEMANTICS:C-07 for Carol not_visible.
+#   3. keys-mutant.scenario.yaml must exit 1. Carol reads a Keys:Asset event
+#      after fetchByKey, exerciseByKey, and negative lookupByKey, so all
+#      three not_visible assertions and the never invariant fail
+#      OBSERVED-PRESENT.
+#   4. A dry run confirms that the rolled-back step's prepared tree holds
 #      the rolled-back fetch.
 # Any other result fails the CI step.
 step_contract_keys_check() {
-  local label="contract-keys-check" main_rc twin_rc dry_rc=0 bad=0
+  local label="contract-keys-check" main_rc inc_rc twin_rc dry_rc=0 bad=0
   live_check_setup "$label"
   live_check_fixture "$label" "$CONTRACT_KEYS_REL" 'contract-key-flags-*.dar'
 
   live_check_test "$label" "$LIVE_WORK/keys" "$LIVE_PROJ" keys.scenario.yaml
   main_rc="$LIVE_RC"
+  live_check_test "$label" "$LIVE_WORK/keys-inconclusive" "$LIVE_PROJ" keys-inconclusive.scenario.yaml
+  inc_rc="$LIVE_RC"
   live_check_test "$label" "$LIVE_WORK/keys-mutant" "$LIVE_PROJ" keys-mutant.scenario.yaml
   twin_rc="$LIVE_RC"
 
-  [[ "$main_rc" -eq 6 ]] || { log "$label: keys.scenario.yaml exited $main_rc, want 6 (inconclusive)"; bad=1; }
+  [[ "$main_rc" -eq 0 ]] || { log "$label: keys.scenario.yaml exited $main_rc, want 0 (pass)"; bad=1; }
   contract_keys_assert_report "$label main" "$LIVE_WORK/keys.json" main || bad=1
+  [[ "$inc_rc" -eq 6 ]] || { log "$label: keys-inconclusive.scenario.yaml exited $inc_rc, want 6 (inconclusive)"; bad=1; }
+  contract_keys_assert_report "$label inc" "$LIVE_WORK/keys-inconclusive.json" inc || bad=1
   [[ "$twin_rc" -eq 1 ]] || { log "$label: planted failing twin exited $twin_rc, want 1"; bad=1; }
   contract_keys_assert_report "$label twin" "$LIVE_WORK/keys-mutant.json" twin || bad=1
 
@@ -3761,10 +3730,10 @@ step_contract_keys_check() {
   cat "$LIVE_WORK/rollback-dry.err" >&2 || true
   contract_keys_assert_rollback "$LIVE_WORK/rollback-dry.json" || bad=1
 
-  live_check_dump "$label" "$LIVE_WORK/keys.json" "$LIVE_WORK/keys-mutant.json" "$LIVE_WORK/rollback-dry.json"
+  live_check_dump "$label" "$LIVE_WORK/keys.json" "$LIVE_WORK/keys-inconclusive.json" "$LIVE_WORK/keys-mutant.json" "$LIVE_WORK/rollback-dry.json"
   live_check_cleanup
-  [[ "$bad" -eq 0 ]] || die "$label: unexpected live result (main exit $main_rc, twin exit $twin_rc, dry-run exit $dry_rc); see the reports above"
-  log "$label PASS (main exit 6 with exact C-07 inconclusive verdicts; planted twin exit 1 with OBSERVED-PRESENT)"
+  [[ "$bad" -eq 0 ]] || die "$label: unexpected live result (main exit $main_rc, inc exit $inc_rc, twin exit $twin_rc, dry-run exit $dry_rc); see the reports above"
+  log "$label PASS (main exit 0 with decided C-07 verdicts; positive lookup exit 6 C-07; planted twin exit 1 with OBSERVED-PRESENT)"
 }
 
 # BEGIN prepare-spike (M3 S0-ci, plan question Q-M3-1)

@@ -1,7 +1,7 @@
-# Planted failing twin of keys.scenario.yaml. After fetching by key, and
-# again after exercising by key, Alice creates an Asset that Carol observes.
-# The false claims that Carol does not see Keys:Asset must fail with
-# OBSERVED-PRESENT (exit 1): C-07 never hides an observed event.
+# Planted failing twin of keys.scenario.yaml. After fetching by key,
+# exercising by key, and running a negative lookup by key, Alice creates an
+# Asset that Carol observes. The false claims that Carol does not see
+# Keys:Asset must fail with OBSERVED-PRESENT (exit 1).
 version: "1"
 name: contract-key-flags-mutant
 dars:
@@ -48,6 +48,19 @@ steps:
       choice: ExerciseAndShare
       args:
         assetId: "asset-1"
+        recipient: $Carol
+    expect:
+      not_visible:
+        Carol:
+          - "Keys:Asset"
+  - id: lookup-and-share
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[Keys:Gate]"
+      choice: LookupAndShare
+      args:
+        assetId: "missing-1"
         recipient: $Carol
     expect:
       not_visible:

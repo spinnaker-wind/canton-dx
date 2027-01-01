@@ -94,6 +94,8 @@ type Node struct {
 	KeyMaintainers  []string
 	InRollback      bool // inside a Rollback subtree: not a committed effect
 	ByKey           bool // Fetch or Exercise resolved its contract by key (fetchByKey, exerciseByKey)
+	QueryExhaustive bool // QueryByKey exhaustive flag (true when lookup did not stop early at a cap)
+	QueryFound      bool // QueryByKey result is non-empty (positive lookup)
 	Children        []*Node
 }
 
@@ -365,6 +367,9 @@ func convert(rn *rawNode, inRollback bool, scheme interactive.HashingSchemeVersi
 		n.KeyMaintainers = sorted(c.GetKey().GetMaintainers())
 		checkVersion(n.LFVersion)
 		errs = append(errs, need(c.GetTemplateId() != nil, rn.id, "template_id"), need(len(n.Signatories) > 0, rn.id, "signatories"), need(len(n.Stakeholders) > 0, rn.id, "stakeholders"))
+		if c.GetKey() != nil {
+			errs = append(errs, need(len(n.KeyMaintainers) > 0, rn.id, "key maintainers"))
+		}
 	case *txv1.Node_Exercise:
 		e := x.Exercise
 		n.Kind, n.LFVersion, n.ContractID, n.PackageName, n.TemplateID = "exercise", e.GetLfVersion(), e.GetContractId(), e.GetPackageName(), ident(e.GetTemplateId())
@@ -374,6 +379,9 @@ func convert(rn *rawNode, inRollback bool, scheme interactive.HashingSchemeVersi
 		n.ByKey = e.GetByKey()
 		checkVersion(n.LFVersion)
 		errs = append(errs, need(e.GetTemplateId() != nil, rn.id, "template_id"), need(n.Choice != "", rn.id, "choice_id"), need(len(n.Signatories) > 0, rn.id, "signatories"), need(len(n.Stakeholders) > 0, rn.id, "stakeholders"), need(len(n.ActingParties) > 0, rn.id, "acting_parties"))
+		if e.GetKey() != nil {
+			errs = append(errs, need(len(n.KeyMaintainers) > 0, rn.id, "key maintainers"))
+		}
 	case *txv1.Node_Fetch:
 		f := x.Fetch
 		n.Kind, n.LFVersion, n.ContractID, n.PackageName, n.TemplateID = "fetch", f.GetLfVersion(), f.GetContractId(), f.GetPackageName(), ident(f.GetTemplateId())
@@ -383,14 +391,22 @@ func convert(rn *rawNode, inRollback bool, scheme interactive.HashingSchemeVersi
 		n.ByKey = f.GetByKey()
 		checkVersion(n.LFVersion)
 		errs = append(errs, need(f.GetTemplateId() != nil, rn.id, "template_id"), need(len(n.Signatories) > 0, rn.id, "signatories"), need(len(n.Stakeholders) > 0, rn.id, "stakeholders"), need(len(n.ActingParties) > 0, rn.id, "acting_parties"))
+		if f.GetKey() != nil {
+			errs = append(errs, need(len(n.KeyMaintainers) > 0, rn.id, "key maintainers"))
+		}
 	case *txv1.Node_Rollback:
 		n.Kind = "rollback"
 	case *txv1.Node_QueryByKey:
 		q := x.QueryByKey
 		n.Kind, n.LFVersion, n.PackageName, n.TemplateID = "query_by_key", q.GetLfVersion(), q.GetPackageName(), ident(q.GetTemplateId())
 		n.KeyMaintainers = sorted(q.GetKey().GetMaintainers())
+		n.QueryExhaustive = q.GetExhaustive()
+		n.QueryFound = len(q.GetResult()) > 0
 		checkVersion(n.LFVersion)
 		errs = append(errs, need(q.GetTemplateId() != nil, rn.id, "template_id"), need(q.GetKey() != nil, rn.id, "key"))
+		if q.GetKey() != nil {
+			errs = append(errs, need(len(n.KeyMaintainers) > 0, rn.id, "key maintainers"))
+		}
 	default:
 		return nil, fmt.Errorf("prepared transaction: node %q has an unknown node type", sanitize.String(rn.id))
 	}

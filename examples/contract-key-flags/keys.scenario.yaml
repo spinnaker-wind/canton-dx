@@ -1,8 +1,13 @@
-# Live fixture for contract-key (C-07) flagging. Alice owns the keyed Asset
-# and Bob observes it; Carol is a stakeholder of neither contract.
-# Fetch by contract id is the control. Fetch and exercise by key must be
-# inconclusive C-07 on Keys:Asset, so this run exits 6. A fetch by key that
-# is rolled back adds no C-07. Run through ./ci.sh contract-keys-check.
+# Live contract-key visibility example (C-07 decided first slice).
+# Runs on a single-participant local sandbox and exits 0 when every
+# assertion passes:
+#   - fetch-by-id (control) and rolled-back-fetch-by-key pass;
+#   - fetch-by-key and non-consuming exercise-by-key (with key maintainers a
+#     subset of signatories) pass for Alice (visible on exercise) and for Bob
+#     and Carol (not_visible);
+#   - lookup-by-key-miss (exhaustive negative lookupByKey) passes not_visible
+#     for non-maintainers Bob and Carol.
+# Positive lookupByKey stays inconclusive (see keys-inconclusive.scenario.yaml).
 version: "1"
 name: contract-key-flags
 dars:
@@ -71,6 +76,8 @@ steps:
         Alice:
           - "Keys:Gate"
       not_visible:
+        Bob:
+          - "Keys:Asset"
         Carol:
           - "Keys:Asset"
   - id: exercise-by-key
@@ -85,6 +92,26 @@ steps:
       visible:
         Alice:
           - "Keys:Gate"
+          - "Keys:Asset"
       not_visible:
+        Bob:
+          - "Keys:Asset"
+        Carol:
+          - "Keys:Asset"
+  - id: lookup-by-key-miss
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[Keys:Gate]"
+      choice: LookupAsset
+      args:
+        assetId: "missing-1"
+    expect:
+      visible:
+        Alice:
+          - "Keys:Gate"
+      not_visible:
+        Bob:
+          - "Keys:Asset"
         Carol:
           - "Keys:Asset"

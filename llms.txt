@@ -79,7 +79,7 @@ See https://spinnaker-wind.github.io/canton-dx/docs/what-cdx-does-not-claim/ for
 - [C-11: Mutation leak](https://spinnaker-wind.github.io/canton-dx/corpus/c11-mutation/): One-line observer mutation that leaks a contract to Carol and fails cdx test.
 - [C-12: Reader rights](https://spinnaker-wind.github.io/canton-dx/corpus/c12-any-party-reader/): Observer-rights guard: a reader with CanReadAsAnyParty is refused with OBSERVER-RIGHTS (exit 5).
 - [Examples](https://spinnaker-wind.github.io/canton-dx/examples/): Index of runnable Daml example projects demonstrating `cdx`.
-- [Contract-key flags](https://spinnaker-wind.github.io/canton-dx/examples/contract-key-flags/): Single-participant contract-key example (post-`v0.3.0`): fetch and exercise by key are inconclusive (C-07), with a planted failing twin.
+- [Contract-key visibility example (C-07)](https://spinnaker-wind.github.io/canton-dx/examples/contract-key-flags/): Single-participant contract-key example (post-`v0.3.0`): decided verdicts for fetchByKey, exerciseByKey, and negative lookupByKey, inconclusive C-07 for positive lookupByKey, and a planted failing twin.
 - [Multi-Participant Privacy Example (Post-v0.3.0)](https://spinnaker-wind.github.io/canton-dx/examples/multi-participant-privacy/): Two-participant privacy example (post-`v0.3.0`) with a passing cross-participant scenario (`bank` and `counterparty`) and a planted failing twin.
 - [vault-starter-privacy](https://spinnaker-wind.github.io/canton-dx/examples/vault-starter-privacy/): Small multi-party vault model with two privacy invariants, a mutation twin that proves invariant 2 can fail, and a divulgence scenario.
 

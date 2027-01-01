@@ -24,8 +24,8 @@
 //     derive.Node comes from a declared field of prepared.Node:
 //     Signatories, Stakeholders (contract observers are stakeholders minus
 //     signatories), ActingParties, ChoiceObservers and KeyMaintainers, plus
-//     Kind, Consuming, InterfaceID, InRollback, TemplateID, PackageName and
-//     Children for the shape. No participant-computed list (for example a
+//     Kind, Consuming, InterfaceID, InRollback, ByKey, QueryExhaustive,
+//     QueryFound, TemplateID, PackageName and Children for the shape. No participant-computed list (for example a
 //     committed event's witnessParties) and no observation is ever read.
 //     TestDeclaredFieldsOnly scans this package's source with go/ast and
 //     fails on any other prepared.Node field.
@@ -329,15 +329,19 @@ func Build(t *prepared.Tree, cs []Committed, party func(string) string, opt Opti
 				d.ChoiceObservers = names(n.ChoiceObservers)
 			}
 			d.Consuming, d.Interface = n.Consuming, n.InterfaceID != ""
+			d.KeyMaintainers = names(n.KeyMaintainers)
 			d.ByKey = n.ByKey
 		case "fetch":
 			d.Kind = derive.KindFetch
 			d.Signatories, d.Observers = names(n.Signatories), names(observersOf(n))
 			d.Actors = names(n.ActingParties)
+			d.KeyMaintainers = names(n.KeyMaintainers)
 			d.ByKey = n.ByKey
 		case "query_by_key":
 			d.Kind = derive.KindLookupByKey
 			d.KeyMaintainers = names(n.KeyMaintainers)
+			d.LookupExhaustive = n.QueryExhaustive
+			d.LookupFound = n.QueryFound
 		default:
 			// "rollback": the decoder knows no other kind.
 			d.Kind = derive.KindRollback

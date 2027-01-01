@@ -62,9 +62,19 @@ template Gate
       controller owner
       do exerciseByKey @Asset (owner, assetId) Touch
 
+    -- LookupAsset queries for an Asset by key (QueryByKey). Calling it with a
+    -- missing assetId produces an exhaustive negative lookup (decided:
+    -- maintainers only). Calling it with an existing assetId produces a
+    -- positive lookup (stays inconclusive C-07).
+    nonconsuming choice LookupAsset : Optional (ContractId Asset)
+      with
+        assetId : Text
+      controller owner
+      do lookupByKey @Asset (owner, assetId)
+
     -- FetchAndShare fetches the Asset by key and then creates a second
     -- Asset that the recipient observes. The planted twin uses it to show
-    -- that an observed event still fails the assertion, despite C-07.
+    -- that an observed event still fails the assertion.
     nonconsuming choice FetchAndShare : ()
       with
         assetId : Text
@@ -84,6 +94,18 @@ template Gate
       do
         exerciseByKey @Asset (owner, assetId) Touch
         _ <- create Asset with owner = owner, watcher = recipient, assetId = assetId <> "-exercise"
+        pure ()
+
+    -- LookupAndShare runs a negative lookup by key and then creates an Asset
+    -- that the recipient observes.
+    nonconsuming choice LookupAndShare : ()
+      with
+        assetId : Text
+        recipient : Party
+      controller owner
+      do
+        _ <- lookupByKey @Asset (owner, assetId)
+        _ <- create Asset with owner = owner, watcher = recipient, assetId = assetId <> "-lookup"
         pure ()
 
     -- TryFetchAsset fetches the Asset by key inside a try block, throws and

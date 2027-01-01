@@ -118,10 +118,17 @@ type Node struct {
 	Consuming bool
 	// Interface says an exercise goes through an interface (exercise).
 	Interface bool
-	// KeyMaintainers are the maintainers of a looked-up key (lookup).
+	// KeyMaintainers are the maintainers of a looked-up key (lookup, and
+	// optionally fetch or exercise on a keyed contract).
 	KeyMaintainers []string
 	// ByKey says the contract was resolved by key (fetch, exercise).
 	ByKey bool
+	// LookupExhaustive says a lookupByKey (QueryByKey) query was exhaustive
+	// (did not stop early at a cap). Zero value false fails closed as C-07.
+	LookupExhaustive bool
+	// LookupFound says a lookupByKey (QueryByKey) query returned at least
+	// one contract id (positive lookup). Positive lookups stay C-07.
+	LookupFound bool
 	// Children are the nested nodes, in order (exercise, rollback).
 	Children []Node
 }
@@ -308,14 +315,14 @@ func (w *walker) visit(n Node, parent string, depth int, parentWitnesses, inheri
 		unv = addCase(unv, CaseRollback)
 	}
 	own := slices.Clone(unv)
-	if n.Kind == KindLookupByKey || n.ByKey {
-		// A query_by_key node, or a Fetch or Exercise resolved by key.
+	keyUnv := nodeKeyUnverified(n)
+	if keyUnv {
 		own = addCase(own, CaseKeyLookup)
 	}
 	w.out = append(w.out, NodeResult{
 		ID: n.ID, Kind: n.Kind, Parent: parent, Depth: depth,
 		Informees: inf, Witnesses: witnesses, ViaAncestor: via, Unverified: own,
-		ByKey: n.ByKey,
+		ByKey: n.ByKey || (keyUnv && (n.Kind == KindFetch || n.Kind == KindExercise)),
 	})
 	for _, c := range n.Children {
 		w.visit(c, n.ID, depth+1, witnesses, unv)
@@ -344,6 +351,46 @@ func mergeSorted(a, b []string) []string {
 	}
 	out = append(out, a[i:]...)
 	return append(out, b[j:]...)
+}
+
+// nodeKeyUnverified reports whether a node still requires the C-07
+// unverified-semantics gate.
+//
+//   - KindFetch / KindExercise with ByKey: decided when KeyMaintainers is
+//     non-empty and every maintainer is a signatory (Daml ledger model:
+//     maintainers are always signatories, so Fetch/Exercise informees
+//     already include them). Otherwise fails closed as C-07.
+//   - KindFetch / KindExercise without ByKey: if KeyMaintainers is present
+//     and contains any party outside Signatories, fails closed as C-07 even
+//     though by_key is unset.
+//   - KindLookupByKey: decided only for an exhaustive negative lookup
+//     (LookupExhaustive && !LookupFound), where the Daml ledger model
+//     defines informees as maintainers only (NoSuchKey). Positive lookups
+//     and non-exhaustive queries stay C-07.
+func nodeKeyUnverified(n Node) bool {
+	switch n.Kind {
+	case KindLookupByKey:
+		return !n.LookupExhaustive || n.LookupFound
+	case KindFetch, KindExercise:
+		if n.ByKey {
+			return len(n.KeyMaintainers) == 0 || !isSubset(n.KeyMaintainers, n.Signatories)
+		}
+		if len(n.KeyMaintainers) > 0 && !isSubset(n.KeyMaintainers, n.Signatories) {
+			return true
+		}
+		return false
+	default:
+		return false
+	}
+}
+
+func isSubset(sub, sup []string) bool {
+	for _, p := range sub {
+		if !slices.Contains(sup, p) {
+			return false
+		}
+	}
+	return true
 }
 
 func addCase(list []string, c string) []string {
@@ -429,10 +476,10 @@ func (v *validator) node(n Node, depth int) error {
 	case KindCreate:
 		allowed, required = []string{"signatories", "observers"}, []string{"signatories"}
 	case KindExercise:
-		allowed = []string{"signatories", "observers", "actors", "choiceObservers"}
+		allowed = []string{"signatories", "observers", "actors", "choiceObservers", "keyMaintainers"}
 		required, children, consumingOK = []string{"signatories", "actors"}, true, true
 	case KindFetch:
-		allowed, required = []string{"signatories", "observers", "actors"}, []string{"signatories", "actors"}
+		allowed, required = []string{"signatories", "observers", "actors", "keyMaintainers"}, []string{"signatories", "actors"}
 	case KindLookupByKey:
 		allowed, required = []string{"keyMaintainers"}, []string{"keyMaintainers"}
 	case KindRollback:
@@ -458,6 +505,9 @@ func (v *validator) node(n Node, depth int) error {
 	}
 	if n.ByKey && n.Kind != KindFetch && n.Kind != KindExercise {
 		return bad("byKey on a node that is not a fetch or exercise")
+	}
+	if (n.LookupExhaustive || n.LookupFound) && n.Kind != KindLookupByKey {
+		return bad("lookup flags on a node that is not a lookupByKey")
 	}
 	if !children && len(n.Children) > 0 {
 		return bad("children not allowed for this kind")
