@@ -2,6 +2,13 @@
 # non-effectful rollback (a lookup by key inside try, then catch), Alice
 # creates a Receipt that Bob observes. The false claim that Bob does not
 # see Rollback:Receipt must fail with OBSERVED-PRESENT (exit 1).
+# As in the positive scenario, neither Bob nor Carol may see a
+# Rollback:Asset event from this step: the Asset lookup is rolled back.
+# The twin reports different derived informees and witnesses on purpose.
+# derived.informees lists only the informees of the root node, the Gate
+# exercise, which only Alice informs. derived.witnesses lists every witness
+# of every committed node, so it also holds Bob, who observes the Receipt
+# created inside that exercise. ci.sh rollback-check asserts both lists.
 version: "1"
 name: rollback-committed-mutant
 dars:
@@ -43,5 +50,7 @@ steps:
       not_visible:
         Bob:
           - "Rollback:Receipt"
+          - "Rollback:Asset"
         Carol:
           - "Rollback:Receipt"
+          - "Rollback:Asset"
