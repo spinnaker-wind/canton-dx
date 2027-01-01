@@ -121,6 +121,46 @@ docker run --rm --read-only --tmpfs /tmp:rw,exec \
 
 The temporary filesystem at `/var/lib/cdx` does not hide the SDK volume mounted at `/var/lib/cdx/.dpm`.
 
+## Container vulnerability scan in CI
+
+The [.github/workflows/container-scan.yml](../../.github/workflows/container-scan.yml)
+workflow builds the `linux/amd64` image from the checked-out commit with the
+release tooling and scans it with Trivy v0.77.0. It runs on pull requests to
+`main`, on pushes to `main`, and when a maintainer starts it manually from the
+repository's **Actions** tab by choosing **container-scan** and then **Run
+workflow**. It publishes no image and uses no repository secrets.
+
+The workflow downloads the official Trivy release archive and checks its
+SHA-256 before using it. Trivy then downloads the current vulnerability
+database and, for Java components, the Java vulnerability database. The
+workflow records which database versions it used. The databases are refreshed
+for each run so that newly published vulnerabilities are detected.
+
+The check fails when:
+
+- the `cdx` binary (`/usr/local/bin/cdx`), including the Go standard library
+  and Go modules compiled into it, has a HIGH or CRITICAL finding;
+- the Go modules declared in `go.mod` have a HIGH or CRITICAL finding; or
+- a HIGH or CRITICAL finding is in an image component that the workflow does
+  not recognize.
+
+These findings fail the check whether or not a fixed version exists. Findings
+in Debian packages, the bundled upstream `dpm`, and the bundled Eclipse
+Temurin JDK are disclosed in the workflow summary and do not fail the check.
+MEDIUM, LOW, and UNKNOWN findings are counted and disclosed. The workflow also
+fails if it cannot download or verify the scanner, fetch the database, or find
+the expected image components in the scan report.
+
+To review a run, open it from the **Actions** tab. The scan job's summary lists
+counts by origin and severity and lists every HIGH and CRITICAL finding. The
+`canton-dx-scan-evidence-<run id>` artifact, kept for 7 days, contains the full
+JSON reports (`trivy.json` and `trivy-gomod.json`), `summary.json`, database
+metadata, and `SHA256SUMS`. These results describe that run only; a later scan
+can report different findings when the vulnerability database changes. This
+workflow scans candidates and does not itself publish or block publication of a
+release; before publishing, review the latest scan and disclose its Debian and
+upstream findings in the release notes.
+
 ## Known container CVEs (v0.3.0)
 
 The v0.3.0 linux/amd64 container image was scanned on 2026-12-31 (UTC) with Trivy v0.77.0 in GitHub CI (workflow run https://github.com/spinnaker-wind/canton-dx/actions/runs/53035485067). The scan was of commit 4780c0b6950f30cdcd2d510c7c4041d49362129a, whose only difference from release commit 680ecf602e660bb10fc76e1fc1191aca99a98e2e is the scan workflow. The scanned image config digest is sha256:6ecd3d692e42578c186dbaf2b32ca05af8de234ed95f90e19f083b68e04504e5. The scan reported 2 CRITICAL, 108 HIGH, 288 MEDIUM, 205 LOW, and 24 UNKNOWN findings. In the cdx binary, it found 0 CRITICAL and 0 HIGH findings. The remaining 2 CRITICAL and 108 HIGH findings are 2 CRITICAL and 103 HIGH in Debian 12 packages, with no Debian 12 fix reported, and 5 HIGH in the bundled dpm 1.1.3. Fixes for those dpm findings exist in Go 1.26.12 and in golang.org/x/net 0.64.0, but released dpm 1.1.4 and 1.1.5 are still built with Go 1.26.10 and golang.org/x/net v0.62.0. The Debian CRITICAL findings are CVE-2025-7458 in libsqlite3-0 and CVE-2023-45853 in zlib1g. Among the dpm findings, CVE-2026-97044 could cause a client-side denial of service if dpm processes a crafted hostname during IDNA hostname conversion. These findings will be re-evaluated when upstream releases a newer dpm that includes the fixes, when Debian publishes a fix, or if the base image changes.
