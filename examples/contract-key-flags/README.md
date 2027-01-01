@@ -28,4 +28,14 @@ SDK (`dpm`) and a built `cdx` binary.
   Carol's `not_visible` assertions and `never` invariant all fail with
   `OBSERVED-PRESENT`.
 
+- `keys-fetch-witnesses.scenario.yaml` (**exit `0`**): Control scenario. Bob fetches Alice's `Keys:Asset`
+  through another contract in `actor-fetch`, and Alice fetches a different `Keys:Asset` through a
+  contract signed by Bob in `ancestor-fetch`. Both fetches are rolled back. Alice, Bob and Carol
+  pass `not_visible` on `Keys:Asset` in both steps.
+- `keys-fetch-witnesses-twin.scenario.yaml` (**exit `1`**): Planted failing twin with the same
+  assertions, but both fetches commit. In `actor-fetch`, Bob is an acting party of the fetch and
+  is not a signatory of the Asset. In `ancestor-fetch`, Bob witnesses the fetch only through the
+  parent exercise. Alice and Bob fail `MODEL-PROVEN-PRESENT` in both steps; Carol passes.
+  `contract-keys-check` also checks both prepared trees with `cdx dry-run`.
+
 Run the full live check from the repository root with `./ci.sh contract-keys-check`.

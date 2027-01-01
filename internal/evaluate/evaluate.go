@@ -877,10 +877,13 @@ const (
 
 // fetchWitnessProof classifies an absence claim against the committed
 // fetches carried in d.Fetches. Witnesses are those of the prepared
-// tree. An unreadable template on a fetch counts as a match, but the
-// match is not a proof, so it stays incomplete. A proven witness wins
-// over an incomplete one. An ancestor-only witness is a proof only
-// when C-05 is verified.
+// tree. An incomplete fetch whose witness list was read affects only
+// the parties named in that list: a party the list does not name is
+// not a witness of that fetch. A missing or empty witness list leaves
+// every party inconclusive. An unreadable template on a fetch is not a
+// proof, so a named party stays incomplete. A proven witness wins over
+// an incomplete one. An ancestor-only witness is a proof only when
+// C-05 is verified.
 func (e evaluator) fetchWitnessProof(d *Derived, party, ref string) fetchProof {
 	if d == nil {
 		return fetchProofNone
@@ -891,17 +894,29 @@ func (e evaluator) fetchWitnessProof(d *Derived, party, ref string) fetchProof {
 		if m == matchNo {
 			continue
 		}
-		inWitnesses := slices.Contains(f.Witnesses, party)
-		incomplete := f.Incomplete || m == matchUnknown || len(f.Witnesses) == 0
-		if incomplete {
-			// The witness set is not established. Any party on this
-			// template stays inconclusive, and none is failed.
+		if len(f.Witnesses) == 0 {
+			// The witness list is missing or empty, so the witness set
+			// is unknown. Every party on this template may be a witness.
+			// None is failed, and none passes because of this fetch.
 			if out == fetchProofNone {
 				out = fetchProofIncomplete
 			}
 			continue
 		}
-		if !inWitnesses {
+		if !slices.Contains(f.Witnesses, party) {
+			// The witness list was read and does not name the party, so
+			// this fetch does not witness the party. That holds even
+			// when the fetch is otherwise incomplete or its template
+			// cannot be matched: neither adds a witness.
+			continue
+		}
+		if f.Incomplete || m == matchUnknown {
+			// The party is named, but this fetch is not fully proven,
+			// so the party stays inconclusive unless another fetch
+			// proves it. The party is never failed by this fetch.
+			if out == fetchProofNone {
+				out = fetchProofIncomplete
+			}
 			continue
 		}
 		if slices.Contains(f.ViaAncestor, party) && !e.verified[caseDivulgence] {

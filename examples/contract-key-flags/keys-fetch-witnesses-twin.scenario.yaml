@@ -1,0 +1,86 @@
+# Planted failing twin of keys-fetch-witnesses.scenario.yaml.
+# The fetches commit.
+#   - actor-fetch: Bob controls the fetch of Alice's Asset and is not the
+#     Asset's signatory. Bob is an acting party of the fetch.
+#   - ancestor-fetch: Alice fetches her Asset through a WitnessHolder signed
+#     by Bob. Bob is neither a signatory nor an observer of that Asset, so
+#     Bob witnesses the fetch only through that ancestor exercise.
+# Alice and Bob fail MODEL-PROVEN-PRESENT in both steps. Carol passes.
+version: "1"
+name: contract-key-flags-fetch-witnesses-twin
+dars:
+  - .daml/dist/contract-key-flags-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+  - Dave
+steps:
+  - id: create-asset
+    actAs:
+      - Alice
+    create:
+      template: "#contract-key-flags:Keys:Asset"
+      args:
+        owner: $Alice
+        watcher: $Bob
+        assetId: "asset-1"
+  - id: create-actor-holder
+    actAs:
+      - Alice
+    create:
+      template: "#contract-key-flags:Keys:WitnessHolder"
+      args:
+        owner: $Alice
+        fetcher: $Bob
+  - id: actor-fetch
+    actAs:
+      - Bob
+    exercise:
+      contract: "$create-actor-holder.created[Keys:WitnessHolder]"
+      choice: FetchForWitness
+      args:
+        cid: "$create-asset.created[Keys:Asset]"
+        rolledBack: false
+    expect:
+      not_visible:
+        Alice:
+          - "Keys:Asset"
+        Bob:
+          - "Keys:Asset"
+        Carol:
+          - "Keys:Asset"
+  - id: create-ancestor-asset
+    actAs:
+      - Alice
+    create:
+      template: "#contract-key-flags:Keys:Asset"
+      args:
+        owner: $Alice
+        watcher: $Dave
+        assetId: "asset-2"
+  - id: create-ancestor-holder
+    actAs:
+      - Bob
+    create:
+      template: "#contract-key-flags:Keys:WitnessHolder"
+      args:
+        owner: $Bob
+        fetcher: $Alice
+  - id: ancestor-fetch
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-ancestor-holder.created[Keys:WitnessHolder]"
+      choice: FetchForWitness
+      args:
+        cid: "$create-ancestor-asset.created[Keys:Asset]"
+        rolledBack: false
+    expect:
+      not_visible:
+        Alice:
+          - "Keys:Asset"
+        Bob:
+          - "Keys:Asset"
+        Carol:
+          - "Keys:Asset"

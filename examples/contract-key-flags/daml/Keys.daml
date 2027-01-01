@@ -134,3 +134,32 @@ template Gate
           throw RollbackSignal with msg = "rolled back"
         catch
           (_ : RollbackSignal) -> pure ()
+
+-- WitnessHolder carries the fetches that separate an acting party from an
+-- ancestor witness. Its controller fetches the Asset. The owner of this
+-- contract witnesses that fetch because it witnesses the parent exercise.
+-- When rolledBack is true, the fetch is rolled back and the same
+-- transaction commits without it.
+template WitnessHolder
+  with
+    owner : Party
+    fetcher : Party
+  where
+    signatory owner
+    observer fetcher
+
+    nonconsuming choice FetchForWitness : ()
+      with
+        cid : ContractId Asset
+        rolledBack : Bool
+      controller fetcher
+      do
+        if rolledBack
+          then try do
+                 _ <- fetch cid
+                 throw RollbackSignal with msg = "rolled back"
+               catch
+                 (_ : RollbackSignal) -> pure ()
+          else do
+            _ <- fetch cid
+            pure ()

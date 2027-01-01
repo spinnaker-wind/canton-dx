@@ -1,0 +1,83 @@
+# Control for acting-party and ancestor-only fetch witnesses.
+# Both fetches are rolled back, so no committed fetch informs anyone.
+# Alice, Bob and Carol pass not_visible on Keys:Asset, and the run exits 0.
+# keys-fetch-witnesses-twin.scenario.yaml makes the same assertions on
+# committed fetches.
+version: "1"
+name: contract-key-flags-fetch-witnesses
+dars:
+  - .daml/dist/contract-key-flags-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+  - Dave
+steps:
+  - id: create-asset
+    actAs:
+      - Alice
+    create:
+      template: "#contract-key-flags:Keys:Asset"
+      args:
+        owner: $Alice
+        watcher: $Bob
+        assetId: "asset-1"
+  - id: create-actor-holder
+    actAs:
+      - Alice
+    create:
+      template: "#contract-key-flags:Keys:WitnessHolder"
+      args:
+        owner: $Alice
+        fetcher: $Bob
+  - id: actor-fetch
+    actAs:
+      - Bob
+    exercise:
+      contract: "$create-actor-holder.created[Keys:WitnessHolder]"
+      choice: FetchForWitness
+      args:
+        cid: "$create-asset.created[Keys:Asset]"
+        rolledBack: true
+    expect:
+      not_visible:
+        Alice:
+          - "Keys:Asset"
+        Bob:
+          - "Keys:Asset"
+        Carol:
+          - "Keys:Asset"
+  - id: create-ancestor-asset
+    actAs:
+      - Alice
+    create:
+      template: "#contract-key-flags:Keys:Asset"
+      args:
+        owner: $Alice
+        watcher: $Dave
+        assetId: "asset-2"
+  - id: create-ancestor-holder
+    actAs:
+      - Bob
+    create:
+      template: "#contract-key-flags:Keys:WitnessHolder"
+      args:
+        owner: $Bob
+        fetcher: $Alice
+  - id: ancestor-fetch
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-ancestor-holder.created[Keys:WitnessHolder]"
+      choice: FetchForWitness
+      args:
+        cid: "$create-ancestor-asset.created[Keys:Asset]"
+        rolledBack: true
+    expect:
+      not_visible:
+        Alice:
+          - "Keys:Asset"
+        Bob:
+          - "Keys:Asset"
+        Carol:
+          - "Keys:Asset"

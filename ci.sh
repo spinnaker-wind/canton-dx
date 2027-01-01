@@ -3692,7 +3692,127 @@ twin = json.loads(r"""{
     "invariants[0].never": ["fail", "OBSERVED-PRESENT"]
   }
 }""")
-want = {"main": main, "inc": inc, "fetch-informee": fetch_informee, "twin": twin}[mode]
+witnesses = json.loads(r"""{
+  "steps": {
+    "create-asset": "ok",
+    "create-actor-holder": "ok",
+    "actor-fetch": "ok",
+    "create-ancestor-asset": "ok",
+    "create-ancestor-holder": "ok",
+    "ancestor-fetch": "ok"
+  },
+  "assertions": {
+    "create-asset.fails": [
+      "pass",
+      ""
+    ],
+    "create-actor-holder.fails": [
+      "pass",
+      ""
+    ],
+    "actor-fetch.fails": [
+      "pass",
+      ""
+    ],
+    "create-ancestor-asset.fails": [
+      "pass",
+      ""
+    ],
+    "create-ancestor-holder.fails": [
+      "pass",
+      ""
+    ],
+    "ancestor-fetch.fails": [
+      "pass",
+      ""
+    ],
+    "actor-fetch.expect.not_visible[Alice][Keys:Asset]": [
+      "pass",
+      ""
+    ],
+    "actor-fetch.expect.not_visible[Bob][Keys:Asset]": [
+      "pass",
+      ""
+    ],
+    "actor-fetch.expect.not_visible[Carol][Keys:Asset]": [
+      "pass",
+      ""
+    ],
+    "ancestor-fetch.expect.not_visible[Alice][Keys:Asset]": [
+      "pass",
+      ""
+    ],
+    "ancestor-fetch.expect.not_visible[Bob][Keys:Asset]": [
+      "pass",
+      ""
+    ],
+    "ancestor-fetch.expect.not_visible[Carol][Keys:Asset]": [
+      "pass",
+      ""
+    ]
+  }
+}""")
+witness_twin = json.loads(r"""{
+  "steps": {
+    "create-asset": "ok",
+    "create-actor-holder": "ok",
+    "actor-fetch": "ok",
+    "create-ancestor-asset": "ok",
+    "create-ancestor-holder": "ok",
+    "ancestor-fetch": "ok"
+  },
+  "assertions": {
+    "create-asset.fails": [
+      "pass",
+      ""
+    ],
+    "create-actor-holder.fails": [
+      "pass",
+      ""
+    ],
+    "actor-fetch.fails": [
+      "pass",
+      ""
+    ],
+    "create-ancestor-asset.fails": [
+      "pass",
+      ""
+    ],
+    "create-ancestor-holder.fails": [
+      "pass",
+      ""
+    ],
+    "ancestor-fetch.fails": [
+      "pass",
+      ""
+    ],
+    "actor-fetch.expect.not_visible[Alice][Keys:Asset]": [
+      "fail",
+      "MODEL-PROVEN-PRESENT"
+    ],
+    "actor-fetch.expect.not_visible[Bob][Keys:Asset]": [
+      "fail",
+      "MODEL-PROVEN-PRESENT"
+    ],
+    "actor-fetch.expect.not_visible[Carol][Keys:Asset]": [
+      "pass",
+      ""
+    ],
+    "ancestor-fetch.expect.not_visible[Alice][Keys:Asset]": [
+      "fail",
+      "MODEL-PROVEN-PRESENT"
+    ],
+    "ancestor-fetch.expect.not_visible[Bob][Keys:Asset]": [
+      "fail",
+      "MODEL-PROVEN-PRESENT"
+    ],
+    "ancestor-fetch.expect.not_visible[Carol][Keys:Asset]": [
+      "pass",
+      ""
+    ]
+  }
+}""")
+want = {"main": main, "inc": inc, "fetch-informee": fetch_informee, "twin": twin, "witnesses": witnesses, "witness-twin": witness_twin}[mode]
 try:
     with open(path, encoding="utf-8") as f:
         doc = json.load(f)
@@ -3770,7 +3890,48 @@ print("contract-keys-check: rollback dry run contains one rolled-back fetch of K
 PY
 }
 
-# step_contract_keys_check: build the contract-key fixture and run five
+# contract_keys_assert_witness_tree REPORT actor-fetch|ancestor-fetch:
+# require that the prepared tree of the planted twin has the distinct
+# witness shape that the live scenario claims to cover.
+contract_keys_assert_witness_tree() {
+  python3 -I -B - "$1" "$2" <<'PY'
+import json, sys
+
+label, path, step = "contract-keys-check", sys.argv[1], sys.argv[2]
+try:
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+except Exception as e:
+    print("%s: cannot read %s dry run: %s" % (label, step, e), file=sys.stderr)
+    sys.exit(1)
+
+tree = doc.get("tree") or []
+root = tree[0] if len(tree) == 1 else {}
+children = root.get("children") or []
+child = children[0] if len(children) == 1 else {}
+if step == "actor-fetch":
+    want = (["Alice"], ["Bob"], ["Alice"], ["Alice", "Bob"])
+else:
+    want = (["Bob"], ["Alice"], ["Alice"], ["Alice"])
+got = (root.get("signatories"), root.get("actingParties"),
+       child.get("signatories"), child.get("actingParties"))
+ok = (doc.get("outcome") == "interpretable"
+      and root.get("kind") == "exercise"
+      and str(root.get("templateId", "")).endswith(":Keys:WitnessHolder")
+      and child.get("kind") == "fetch"
+      and str(child.get("templateId", "")).endswith(":Keys:Asset")
+      and got == want)
+if step == "ancestor-fetch":
+    ok = ok and "Bob" not in (child.get("stakeholders") or [])
+if not ok:
+    print("%s: %s dry run: unexpected tree; root signatories and actors, fetch signatories and actors = %r, want %r"
+          % (label, step, got, want), file=sys.stderr)
+    sys.exit(1)
+print("%s: %s dry run has the expected fetch witnesses" % (label, step), file=sys.stderr)
+PY
+}
+
+# step_contract_keys_check: build the contract-key fixture and run seven
 # live checks.
 #   1. keys.scenario.yaml must exit 0. Committed fetchByKey, non-consuming
 #      exerciseByKey, and exhaustive negative lookupByKey pass alongside
@@ -3790,9 +3951,16 @@ PY
 #      pass, and Alice passes after the rolled-back fetch by key.
 #   5. A dry run confirms that the rolled-back step's prepared tree holds
 #      the rolled-back fetch.
+#   6. keys-fetch-witnesses.scenario.yaml must exit 0. Its fetches are
+#      rolled back, and every not_visible assertion passes.
+#   7. keys-fetch-witnesses-twin.scenario.yaml must exit 1. It commits the
+#      same fetches. Bob is the acting party of actor-fetch and is not a
+#      signatory of the Asset; in ancestor-fetch Bob witnesses the fetch only
+#      through the ancestor exercise. Alice and Bob fail MODEL-PROVEN-PRESENT
+#      in both steps, and Carol passes.
 # Any other result fails the CI step.
 step_contract_keys_check() {
-  local label="contract-keys-check" main_rc inc_rc fi_rc twin_rc dry_rc=0 bad=0
+  local label="contract-keys-check" main_rc inc_rc fi_rc twin_rc wit_rc wit_twin_rc dry_rc=0 bad=0
   live_check_setup "$label"
   live_check_fixture "$label" "$CONTRACT_KEYS_REL" 'contract-key-flags-*.dar'
 
@@ -3804,6 +3972,10 @@ step_contract_keys_check() {
   fi_rc="$LIVE_RC"
   live_check_test "$label" "$LIVE_WORK/keys-mutant" "$LIVE_PROJ" keys-mutant.scenario.yaml
   twin_rc="$LIVE_RC"
+  live_check_test "$label" "$LIVE_WORK/keys-fetch-witnesses" "$LIVE_PROJ" keys-fetch-witnesses.scenario.yaml
+  wit_rc="$LIVE_RC"
+  live_check_test "$label" "$LIVE_WORK/keys-fetch-witnesses-twin" "$LIVE_PROJ" keys-fetch-witnesses-twin.scenario.yaml
+  wit_twin_rc="$LIVE_RC"
 
   [[ "$main_rc" -eq 0 ]] || { log "$label: keys.scenario.yaml exited $main_rc, want 0 (pass)"; bad=1; }
   contract_keys_assert_report "$label main" "$LIVE_WORK/keys.json" main || bad=1
@@ -3813,6 +3985,10 @@ step_contract_keys_check() {
   contract_keys_assert_report "$label fetch-informee" "$LIVE_WORK/keys-fetch-informee.json" fetch-informee || bad=1
   [[ "$twin_rc" -eq 1 ]] || { log "$label: planted failing twin exited $twin_rc, want 1"; bad=1; }
   contract_keys_assert_report "$label twin" "$LIVE_WORK/keys-mutant.json" twin || bad=1
+  [[ "$wit_rc" -eq 0 ]] || { log "$label: keys-fetch-witnesses.scenario.yaml exited $wit_rc, want 0 (pass)"; bad=1; }
+  contract_keys_assert_report "$label witnesses" "$LIVE_WORK/keys-fetch-witnesses.json" witnesses || bad=1
+  [[ "$wit_twin_rc" -eq 1 ]] || { log "$label: keys-fetch-witnesses-twin.scenario.yaml exited $wit_twin_rc, want 1"; bad=1; }
+  contract_keys_assert_report "$label witness-twin" "$LIVE_WORK/keys-fetch-witnesses-twin.json" witness-twin || bad=1
 
   (cd "$LIVE_PROJ" && reap_run "$label rollback dry run" "$LIVE_BIN" dry-run keys.scenario.yaml \
       --step rolled-back-fetch-by-key --format json) >"$LIVE_WORK/rollback-dry.json" 2>"$LIVE_WORK/rollback-dry.err" || dry_rc=$?
@@ -3820,10 +3996,20 @@ step_contract_keys_check() {
   cat "$LIVE_WORK/rollback-dry.err" >&2 || true
   contract_keys_assert_rollback "$LIVE_WORK/rollback-dry.json" || bad=1
 
-  live_check_dump "$label" "$LIVE_WORK/keys.json" "$LIVE_WORK/keys-inconclusive.json" "$LIVE_WORK/keys-fetch-informee.json" "$LIVE_WORK/keys-mutant.json" "$LIVE_WORK/rollback-dry.json"
+  local wit_step wit_dry_rc
+  for wit_step in actor-fetch ancestor-fetch; do
+    wit_dry_rc=0
+    (cd "$LIVE_PROJ" && reap_run "$label $wit_step dry run" "$LIVE_BIN" dry-run keys-fetch-witnesses-twin.scenario.yaml \
+        --step "$wit_step" --format json) >"$LIVE_WORK/$wit_step-dry.json" 2>"$LIVE_WORK/$wit_step-dry.err" || wit_dry_rc=$?
+    [[ "$wit_dry_rc" -eq 0 ]] || { log "$label: $wit_step dry run exited $wit_dry_rc, want 0"; bad=1; }
+    if [[ "$wit_dry_rc" -ne 0 ]]; then cat "$LIVE_WORK/$wit_step-dry.err" >&2 || true; fi
+    contract_keys_assert_witness_tree "$LIVE_WORK/$wit_step-dry.json" "$wit_step" || bad=1
+  done
+
+  live_check_dump "$label" "$LIVE_WORK/keys.json" "$LIVE_WORK/keys-inconclusive.json" "$LIVE_WORK/keys-fetch-informee.json" "$LIVE_WORK/keys-mutant.json" "$LIVE_WORK/keys-fetch-witnesses.json" "$LIVE_WORK/keys-fetch-witnesses-twin.json" "$LIVE_WORK/rollback-dry.json"
   live_check_cleanup
-  [[ "$bad" -eq 0 ]] || die "$label: unexpected live result (main exit $main_rc, inc exit $inc_rc, fetch-informee exit $fi_rc, twin exit $twin_rc, dry-run exit $dry_rc); see the reports above"
-  log "$label PASS (main exit 0 with decided C-07 verdicts; positive lookup exit 0; fetch informee exit 1 MODEL-PROVEN-PRESENT; planted twin exit 1 with OBSERVED-PRESENT)"
+  [[ "$bad" -eq 0 ]] || die "$label: unexpected live result (main exit $main_rc, inc exit $inc_rc, fetch-informee exit $fi_rc, twin exit $twin_rc, witnesses exit $wit_rc, witness twin exit $wit_twin_rc, dry-run exit $dry_rc); see the reports above"
+  log "$label PASS (main exit 0 with decided C-07 verdicts; positive lookup exit 0; fetch informee exit 1 MODEL-PROVEN-PRESENT; planted twin exit 1 with OBSERVED-PRESENT; witness control exit 0; witness twin exit 1 MODEL-PROVEN-PRESENT)"
 }
 
 # BEGIN prepare-spike (M3 S0-ci, plan question Q-M3-1)
