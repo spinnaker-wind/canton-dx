@@ -20,6 +20,9 @@ ARG DPM_LINUX_ARM64_SHA256
 # TARGETARCH is set by BuildKit to the architecture being built (amd64 or arm64).
 ARG TARGETARCH
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
+# apt and dpkg write the build time into /var/log/apt, /var/log/dpkg.log and
+# /var/log/alternatives.log. Those lines are file content, so rewriting file
+# timestamps does not make them stable. Remove the logs after the install.
 RUN printf '%s\n' \
       "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT_DEBIAN} bookworm main" \
       "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT_SECURITY} bookworm-security main" \
@@ -28,7 +31,8 @@ RUN printf '%s\n' \
  && apt-get update \
  && apt-get install -y --no-install-recommends \
       "ca-certificates=${APT_CA_CERTIFICATES_VERSION}" "curl=${APT_CURL_VERSION}" \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /var/log/apt /var/log/dpkg.log /var/log/alternatives.log
 COPY release/ /release/
 # Select the JDK, dpm and cdx archive for the architecture being built.
 # linux/amd64 uses the same URLs, hashes and archive name as before.
@@ -59,6 +63,9 @@ ARG VERSION
 ARG REVISION
 ARG CREATED
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
+# apt and dpkg write the build time into /var/log/apt, /var/log/dpkg.log and
+# /var/log/alternatives.log. Those lines are file content, so rewriting file
+# timestamps does not make them stable. Remove the logs after the install.
 RUN printf '%s\n' \
       "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT_DEBIAN} bookworm main" \
       "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT_SECURITY} bookworm-security main" \
@@ -73,7 +80,8 @@ RUN printf '%s\n' \
  && test "$(dpkg-query -W -f='${Version}' ca-certificates)" = "${APT_CA_CERTIFICATES_VERSION}" \
  && test "$(dpkg-query -W -f='${Version}' curl)" = "${APT_CURL_VERSION}" \
  && test "$(dpkg-query -W -f='${Version}' python3)" = "${APT_PYTHON3_VERSION}" \
- && test "$(dpkg-query -W -f='${Version}' python3.11)" = "${APT_PYTHON3_11_VERSION}"
+ && test "$(dpkg-query -W -f='${Version}' python3.11)" = "${APT_PYTHON3_11_VERSION}" \
+ && rm -rf /var/log/apt /var/log/dpkg.log /var/log/alternatives.log
 
 # Layout. /opt/canton-dx is the ci.sh ROOT: ci.sh and tooling/ sit together, owned by root,
 # not writable by the runtime user.
@@ -100,12 +108,16 @@ RUN if [ "${TARGETARCH}" = arm64 ]; then \
       echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1; \
     fi
 
+# useradd records the day the cdx account was created in /etc/shadow.
+# That day changes when the build date changes, so set it to 0.
 RUN mkdir -p /opt/canton-dx/tools/bin /opt/canton-dx/curl-home \
  && chown -R root:root /opt/canton-dx /opt/java /usr/local/bin/cdx /usr/local/bin/canton-dx-sdk-setup \
  && chmod -R go-w /opt/canton-dx /opt/java \
  && chmod 0755 /usr/local/bin/cdx /usr/local/bin/canton-dx-sdk-setup \
  && groupadd --gid 10001 cdx \
  && useradd --uid 10001 --gid 10001 --home-dir /var/lib/cdx --no-create-home --shell /usr/sbin/nologin cdx \
+ && sed -i -E 's/^(cdx:[^:]*:)[0-9]*:/\10:/' /etc/shadow \
+ && if [ -f /etc/shadow- ]; then sed -i -E 's/^(cdx:[^:]*:)[0-9]*:/\10:/' /etc/shadow-; fi \
  && mkdir -p /var/lib/cdx/.dpm /work \
  && chown root:root /opt/canton-dx/curl-home && chmod 0555 /opt/canton-dx/curl-home \
  && chown 10001:10001 /var/lib/cdx /var/lib/cdx/.dpm /work \

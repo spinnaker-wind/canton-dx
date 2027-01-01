@@ -13,7 +13,7 @@ This roadmap is organized by theme (`Now`, `Next`, and `Later`) rather than by f
 
 ## Next (`v0.3.x`: drop-in CI and supply-chain trust)
 
-- **Container build reproducibility:** Harden the reproducibility of the container build.
+- **Container build reproducibility:** Partially addressed. The container build now exports with `rewrite-timestamp=true`, removes apt and dpkg logs that record the build time, and fixes the cdx `/etc/shadow` day. `tooling/container-repro-check.sh` can build the image twice and compare config and layer digests, but it needs Docker and Buildx and has not been run here. Still open: a measured double build, and a CI comparison of independently built candidate images. A CI double-build check and pinning BuildKit in the smoke workflows would be workflow changes and are not part of this item's current change.
 - **Signed releases, verified macOS, and a Homebrew tap:** Add Sigstore (`cosign`) signing for release archives and `SHA256SUMS` (matching the GHCR build provenance), verify the `darwin/arm64` binaries on Apple Silicon hardware, and publish a Homebrew tap for one-command macOS installs.
 
 ## Later (`v0.4+`: production Canton topologies)
