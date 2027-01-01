@@ -166,8 +166,8 @@ func TestRemainingInvalidKeyedFetchExerciseIsC07(t *testing.T) {
 // TestRemainingEmptyKeyMaintainersRejected pins that a key message whose
 // maintainers list is empty is rejected by the decoder for Fetch, Exercise
 // and QueryByKey. A QueryByKey without any key is also rejected. A list that
-// contains an empty party string is accepted by the decoder, but derivation
-// rejects it as an invalid party, so no verdict is derived from it.
+// contains an empty party string is rejected by the decoder as well.
+// Derivation independently rejects such an entry as an invalid party.
 //
 // Canton 3.7.4 rejects empty maintainers when creating a contract
 // (SBuiltinFun.scala:1550-1557) and when fetching or looking up by key
@@ -190,11 +190,22 @@ func TestRemainingEmptyKeyMaintainersRejected(t *testing.T) {
 			})
 		}
 		t.Run(kind+"/empty party string", func(t *testing.T) {
-			tr, err := Decode(remainingFixture(kind, kind != "query_by_key", msg(strs(2, ""))), v3)
+			rejected, err := Decode(remainingFixture(kind, kind != "query_by_key", msg(strs(2, ""))), v3)
+			if err == nil || rejected != nil {
+				t.Fatalf("Decode accepted an empty key maintainer entry: tree=%v err=%v", rejected, err)
+			}
+			if !strings.Contains(err.Error(), "has an empty key maintainer") {
+				t.Errorf("error = %v, want an empty key maintainer error", err)
+			}
+			// Decode no longer returns a tree for this input. Build the same
+			// node from a valid payload and restore the empty entry, to keep
+			// checking that derivation rejects it independently.
+			tr, err := Decode(remainingFixture(kind, kind != "query_by_key", msg(strs(2, "alice"))), v3)
 			if err != nil {
 				t.Fatalf("Decode: %v", err)
 			}
 			n := tr.Roots[0]
+			n.KeyMaintainers = []string{""}
 			d := derive.Node{ID: n.ID, KeyMaintainers: n.KeyMaintainers}
 			switch n.Kind {
 			case "fetch":
