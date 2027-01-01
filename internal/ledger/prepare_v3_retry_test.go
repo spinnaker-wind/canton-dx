@@ -14,6 +14,10 @@ import (
 	"testing"
 )
 
+// keyedRefusalBody is the error Canton 3.7.4 returns when a keyed node
+// is prepared under hashing scheme V2.
+const keyedRefusalBody = `{"code":"FAILED_TO_PREPARE_TRANSACTION","cause":"The participant failed to prepare the transaction: Cannot hash node with LF serialization version V2 using hashing scheme V2. Does the transaction use contract keys? Please use hashing scheme V3 or higher."}`
+
 // TestPrepareSubmissionRetriesV3AfterKeyedRefusal checks that a V2
 // prepare refused with FAILED_TO_PREPARE_TRANSACTION is retried once
 // under hashing scheme V3, and that the V3 answer is kept.
@@ -41,7 +45,7 @@ func TestPrepareSubmissionRetriesV3AfterKeyedRefusal(t *testing.T) {
 				t.Errorf("first request scheme %q, want V2", scheme)
 			}
 			w.WriteHeader(400)
-			_, _ = w.Write([]byte(`{"code":"FAILED_TO_PREPARE_TRANSACTION","cause":"keyed node"}`))
+			_, _ = w.Write([]byte(keyedRefusalBody))
 			return
 		}
 		if scheme != HashingSchemeV3 {
@@ -86,6 +90,10 @@ func TestPrepareSubmissionKeepsV2ErrorWhenV3AlsoFails(t *testing.T) {
 		calls.Add(1)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(400)
+		if calls.Load() == 1 {
+			_, _ = w.Write([]byte(keyedRefusalBody))
+			return
+		}
 		_, _ = w.Write([]byte(`{"code":"FAILED_TO_PREPARE_TRANSACTION","cause":"still refused"}`))
 	}
 	c := testClient(t, h)
