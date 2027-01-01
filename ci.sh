@@ -3225,6 +3225,7 @@ EOF
 # ---- live sandbox checks for post-v0.3.0 features -----------------------
 # Live checks, each run by its own step in the sdk job of ci.yml and in
 # the arm64 live job of arm64.yml, after the existing live steps:
+#   contract-keys-check        fetch and exercise by key (C-07), with a planted twin
 #   init-structured-check      cdx init with record, enum, variant, ContractId fields
 #   interface-exercise-check   an interface choice exercised on the interface
 #   rollback-check             rollback (C-08) verdicts on committed nodes only,
@@ -3507,6 +3508,241 @@ step_rollback_check() {
   live_check_cleanup
   [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (exit ${rc}); see the output and report above"
   log "${label} PASS (exit 0, committed-only verdicts pass, no C-08 or C-07 in the report)"
+}
+
+# ---- contract-key (C-07) live check -------------------------------------
+CONTRACT_KEYS_REL="examples/contract-key-flags"
+
+# contract_keys_assert_report LABEL REPORT main|twin: require exactly the
+# steps and assertions listed below, each with its exact outcome and reason.
+# An inconclusive result is accepted only where the list names that exact
+# inconclusive result; it is never counted as a pass. Every committed step
+# must carry a derived view.
+contract_keys_assert_report() {
+  python3 -I -B - "$@" <<'PY'
+import json, sys
+
+label, path, mode = sys.argv[1:4]
+main = json.loads(r"""{
+  "steps": {
+    "create-asset": "ok",
+    "create-gate": "ok",
+    "fetch-by-id": "ok",
+    "rolled-back-fetch-by-key": "ok",
+    "fetch-by-key": "ok",
+    "exercise-by-key": "ok"
+  },
+  "assertions": {
+    "create-asset.fails": [
+      "pass",
+      ""
+    ],
+    "create-gate.fails": [
+      "pass",
+      ""
+    ],
+    "fetch-by-id.fails": [
+      "pass",
+      ""
+    ],
+    "rolled-back-fetch-by-key.fails": [
+      "pass",
+      ""
+    ],
+    "fetch-by-key.fails": [
+      "pass",
+      ""
+    ],
+    "exercise-by-key.fails": [
+      "pass",
+      ""
+    ],
+    "fetch-by-id.expect.visible[Alice][Keys:Gate]": [
+      "pass",
+      ""
+    ],
+    "fetch-by-id.expect.not_visible[Carol][Keys:Asset]": [
+      "pass",
+      ""
+    ],
+    "rolled-back-fetch-by-key.expect.visible[Alice][Keys:Gate]": [
+      "pass",
+      ""
+    ],
+    "rolled-back-fetch-by-key.expect.not_visible[Carol][Keys:Asset]": [
+      "pass",
+      ""
+    ],
+    "fetch-by-key.expect.visible[Alice][Keys:Gate]": [
+      "pass",
+      ""
+    ],
+    "fetch-by-key.expect.not_visible[Carol][Keys:Asset]": [
+      "inconclusive",
+      "UNVERIFIED-SEMANTICS:C-07"
+    ],
+    "exercise-by-key.expect.visible[Alice][Keys:Gate]": [
+      "pass",
+      ""
+    ],
+    "exercise-by-key.expect.not_visible[Carol][Keys:Asset]": [
+      "inconclusive",
+      "UNVERIFIED-SEMANTICS:C-07"
+    ]
+  }
+}""")
+twin = json.loads(r"""{
+  "steps": {
+    "create-asset": "ok",
+    "create-gate": "ok",
+    "fetch-and-share": "ok",
+    "exercise-and-share": "ok"
+  },
+  "assertions": {
+    "create-asset.fails": [
+      "pass",
+      ""
+    ],
+    "create-gate.fails": [
+      "pass",
+      ""
+    ],
+    "fetch-and-share.fails": [
+      "pass",
+      ""
+    ],
+    "exercise-and-share.fails": [
+      "pass",
+      ""
+    ],
+    "fetch-and-share.expect.not_visible[Carol][Keys:Asset]": [
+      "fail",
+      "OBSERVED-PRESENT"
+    ],
+    "exercise-and-share.expect.not_visible[Carol][Keys:Asset]": [
+      "fail",
+      "OBSERVED-PRESENT"
+    ],
+    "invariants[0].never": [
+      "fail",
+      "OBSERVED-PRESENT"
+    ]
+  }
+}""")
+want = {"main": main, "twin": twin}[mode]
+try:
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+except Exception as e:
+    print("%s: cannot read report %s: %s" % (label, path, e), file=sys.stderr)
+    sys.exit(1)
+
+errors = []
+
+# Compare the complete set of entries: missing, duplicate and extra entries
+# all fail, as does any difference in status, outcome or reason.
+def compare(kind, entries, value, expected):
+    got = {}
+    for entry in entries:
+        got.setdefault(entry.get("id"), []).append(value(entry))
+    for key in sorted(set(got) | set(expected), key=str):
+        if key not in expected:
+            errors.append("unexpected %s %r: %r" % (kind, key, got[key]))
+        elif got.get(key) != [expected[key]]:
+            errors.append("%s %s: got %r, want %r" % (kind, key, got.get(key), [expected[key]]))
+        else:
+            print("%s: %s %s: %s (as expected)" % (label, kind, key, json.dumps(expected[key])), file=sys.stderr)
+
+compare("step", doc.get("steps", []), lambda s: s.get("status"), want["steps"])
+compare("assertion", doc.get("assertions", []),
+        lambda a: [a.get("outcome"), a.get("reason", "")], want["assertions"])
+for s in doc.get("steps", []):
+    if not s.get("derived"):
+        errors.append("step %s has no derived view" % s.get("id"))
+for a in doc.get("assertions", []):
+    if a.get("reason") == "UNVERIFIED-SEMANTICS:C-07":
+        if a.get("evidence", {}).get("unverified") != ["C-07"]:
+            errors.append("assertion %s does not list exactly C-07 as unverified" % a.get("id"))
+backend = doc.get("meta", {}).get("backend")
+if backend != "sandbox":
+    errors.append("meta.backend: got %r, want sandbox" % (backend,))
+for e in errors:
+    print("%s: %s" % (label, e), file=sys.stderr)
+sys.exit(1 if errors else 0)
+PY
+}
+
+# contract_keys_assert_rollback REPORT: require that the dry run of the
+# rolled-back step contains a decoded V3 fetch of Keys:Asset inside a
+# rollback node, so the passing rollback step is not vacuous.
+contract_keys_assert_rollback() {
+  python3 -I -B - "$1" <<'PY'
+import json, sys
+
+try:
+    with open(sys.argv[1], encoding="utf-8") as f:
+        doc = json.load(f)
+except Exception as e:
+    print("contract-keys-check: cannot read rollback dry run: %s" % e, file=sys.stderr)
+    sys.exit(1)
+
+found = []
+
+# Walk the prepared tree, remembering whether any ancestor is a rollback.
+def walk(nodes, rolled):
+    for n in nodes or []:
+        inside = rolled or n.get("kind") == "rollback"
+        if n.get("kind") == "fetch" and str(n.get("templateId", "")).endswith(":Keys:Asset"):
+            found.append((inside, n.get("rolledBack") is True))
+        walk(n.get("children"), inside)
+
+walk(doc.get("tree"), False)
+version = doc.get("normalized", {}).get("transactionVersion")
+if doc.get("outcome") != "interpretable" or version != "2" or found != [(True, True)]:
+    print("contract-keys-check: rollback dry run: outcome %r, version %r, Asset fetches %r; "
+          "want interpretable V3 transaction version 2 with one rolled-back fetch"
+          % (doc.get("outcome"), version, found), file=sys.stderr)
+    sys.exit(1)
+print("contract-keys-check: rollback dry run contains one rolled-back fetch of Keys:Asset", file=sys.stderr)
+PY
+}
+
+# step_contract_keys_check: build the contract-key fixture and run three
+# live checks.
+#   1. keys.scenario.yaml must exit 6. Fetch by contract id and rolled-back
+#      fetch by key pass for Carol not_visible Keys:Asset. Committed fetch
+#      by key and exercise by key are inconclusive UNVERIFIED-SEMANTICS:C-07.
+#   2. keys-mutant.scenario.yaml must exit 1. Carol reads a Keys:Asset event
+#      after both the fetch by key and the exercise by key, so both
+#      not_visible assertions and the never invariant fail OBSERVED-PRESENT.
+#   3. A dry run confirms that the rolled-back step's prepared tree holds
+#      the rolled-back fetch.
+# Any other result fails the CI step.
+step_contract_keys_check() {
+  local label="contract-keys-check" main_rc twin_rc dry_rc=0 bad=0
+  live_check_setup "$label"
+  live_check_fixture "$label" "$CONTRACT_KEYS_REL" 'contract-key-flags-*.dar'
+
+  live_check_test "$label" "$LIVE_WORK/keys" "$LIVE_PROJ" keys.scenario.yaml
+  main_rc="$LIVE_RC"
+  live_check_test "$label" "$LIVE_WORK/keys-mutant" "$LIVE_PROJ" keys-mutant.scenario.yaml
+  twin_rc="$LIVE_RC"
+
+  [[ "$main_rc" -eq 6 ]] || { log "$label: keys.scenario.yaml exited $main_rc, want 6 (inconclusive)"; bad=1; }
+  contract_keys_assert_report "$label main" "$LIVE_WORK/keys.json" main || bad=1
+  [[ "$twin_rc" -eq 1 ]] || { log "$label: planted failing twin exited $twin_rc, want 1"; bad=1; }
+  contract_keys_assert_report "$label twin" "$LIVE_WORK/keys-mutant.json" twin || bad=1
+
+  (cd "$LIVE_PROJ" && reap_run "$label rollback dry run" "$LIVE_BIN" dry-run keys.scenario.yaml \
+      --step rolled-back-fetch-by-key --format json) >"$LIVE_WORK/rollback-dry.json" 2>"$LIVE_WORK/rollback-dry.err" || dry_rc=$?
+  [[ "$dry_rc" -eq 0 ]] || { log "$label: rollback dry run exited $dry_rc, want 0"; bad=1; }
+  cat "$LIVE_WORK/rollback-dry.err" >&2 || true
+  contract_keys_assert_rollback "$LIVE_WORK/rollback-dry.json" || bad=1
+
+  live_check_dump "$label" "$LIVE_WORK/keys.json" "$LIVE_WORK/keys-mutant.json" "$LIVE_WORK/rollback-dry.json"
+  live_check_cleanup
+  [[ "$bad" -eq 0 ]] || die "$label: unexpected live result (main exit $main_rc, twin exit $twin_rc, dry-run exit $dry_rc); see the reports above"
+  log "$label PASS (main exit 6 with exact C-07 inconclusive verdicts; planted twin exit 1 with OBSERVED-PRESENT)"
 }
 
 # BEGIN prepare-spike (M3 S0-ci, plan question Q-M3-1)
@@ -6770,6 +7006,7 @@ for s in "$@"; do
     scaffold-check) step_scaffold_check ;;
     init-structured-check) step_init_structured_check ;;
     interface-exercise-check) step_interface_exercise_check ;;
+    contract-keys-check) step_contract_keys_check ;;
     rollback-check) step_rollback_check ;;
     scaffold-selftest) step_scaffold_selftest ;;
     prepare-spike) step_prepare_spike ;;
