@@ -4,11 +4,7 @@ This example exercises contract-key (C-07) flagging on the single-participant
 sandbox. Alice owns a keyed `Keys:Asset`, Bob observes it, and Carol is a
 stakeholder of neither contract.
 
-Run both scenarios and check their exact verdicts from the repository root:
-
-```sh
-./ci.sh contract-keys-check
-```
+Run both scenarios and check their exact verdicts from the repository root with `./ci.sh contract-keys-check`.
 
 The repository's CI runs this check on `linux/amd64` and `linux/arm64`.
 
