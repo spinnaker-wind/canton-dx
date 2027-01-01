@@ -318,6 +318,22 @@ has no `derived` and the report gets an inconclusive assertion
 exits 6, never 0. `meta.evidenceClass` stays `observed`: observed reads are still
 the evidence that decides an assertion.
 
+`steps[].derived.informees` and `steps[].derived.witnesses` describe different
+sets. `informees` holds the informees of the root nodes of the step only.
+`witnesses` holds every witness of every node, including nested nodes; a node's
+witnesses are its own informees plus the witnesses of its ancestors. The two
+lists are equal when every party that witnesses a nested node also informs a
+root, as they are for a top-level create. They differ when a nested node
+informs another party. In `examples/rollback-committed/rollback-mutant.scenario.yaml`,
+Alice exercises the root choice on `Rollback:Gate`, which only Alice informs,
+and that choice creates a `Rollback:Receipt` observed by Bob. The step
+`try-lookup-then-share` therefore reports `informees` as Alice only and
+`witnesses` as Alice and Bob. This difference is intended. Bob still reads the
+Receipt from the ledger, so his `not_visible` assertion fails with
+`OBSERVED-PRESENT`. `./ci.sh rollback-check` asserts both lists for that
+scenario and for `examples/rollback-committed/rollback.scenario.yaml`, where
+the Receipt has no observers and both lists hold Alice only.
+
 ## Values in `args`
 
 | Kind | How to write it |
