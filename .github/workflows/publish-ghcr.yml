@@ -155,6 +155,8 @@ jobs:
           (cd release && sha256sum -c --ignore-missing SHA256SUMS)
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
 
       - name: Build the image (export to a file, never push here)
         env:

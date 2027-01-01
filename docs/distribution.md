@@ -401,7 +401,7 @@ This change adds four hardening steps:
 - After `useradd`, the Dockerfile sets the cdx password-change day in `/etc/shadow` to 0. `useradd` records the day the account was created, which changes with the build date.
 - The Dockerfile removes `/var/cache/ldconfig/aux-cache` after each apt install. That cache records inode numbers, change times and device ids, which differ between builds.
 
-`tooling/container-build.sh` also accepts a no-cache option, which passes the matching no-cache option to buildx. The container workflows do not pass it.
+`tooling/container-build.sh` also accepts a no-cache option, which passes the matching no-cache option to buildx. The container-repro workflow passes it through `tooling/container-repro-check.sh`; the other container workflows do not pass it.
 
 ### Local double-build check
 
@@ -419,7 +419,26 @@ This check has not been run on the machine that prepared this change, because Do
 
 Two independent linux/amd64 CI builds of the same commit, `d688073386faac512c71b5467710034449b4e838`, in the container-smoke and container-scan workflows, produced byte-identical image tars. The manifest digest, the config digest, and all layer digests were identical. Both builds used the four hardening steps above: `rewrite-timestamp=true`, removal of the apt and dpkg logs, the cdx password-change day in `/etc/shadow` set to 0, and removal of `/var/cache/ldconfig/aux-cache`. On the preceding commit, before the aux-cache removal, two such builds differed only in `/var/cache/ldconfig/aux-cache`.
 
-This result covers those two linux/amd64 builds. arm64 and multi-arch builds were not compared on the same commit. No CI check enforces reproducibility yet.
+This result covers those two linux/amd64 builds. The same comparison was repeated at later commits of that change, including `d40e03fa4ad4333c999609c5e3a0a3e48e024692`, which is on `main`.
+
+### CI reproducibility gate
+
+The `container-repro` workflow runs on pushes to `main`, on pull requests targeting `main`, and on manual dispatch. One job checks out one commit: the pull-request head commit, or the pushed commit. It builds the release archives once, then runs `tooling/container-repro-check.sh` for `linux/amd64`. That script builds the candidate image twice with the no-cache option and gives the copied context files a different modification time before each build. The job passes only when all of the following hold:
+
+- both builds succeed;
+- both exported image tars and the comparison report exist and are not empty;
+- the config digest and the ordered layer digests of the two images are identical;
+- the comparison report contains the pass line;
+- `tooling/container-build.sh --verify` passes on both exported images.
+
+A build error, a missing output, or a digest mismatch fails the job. The job uses read-only repository permissions, no secrets, and the BuildKit image `moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c`. The container-smoke, container-multiarch-smoke and publish-ghcr workflows use the same pinned BuildKit image.
+
+Limits of the gate:
+
+- It covers `linux/amd64` only. arm64 is out of scope for this gate: the gate does not build or compare arm64 images. The container-multiarch-smoke workflow checks out the pull-request merge commit, so its images are not compared with images built from the head commit.
+- Both builds run on the same runner, one after the other, from the same checkout. The gate does not compare builds on different runners or on different days.
+- It compares the config digest and the layer digests. It does not require the outer tar checksums to match, although they are printed.
+- It checks that two builds of one commit match each other. It does not check that the image matches a separately published reference digest.
 
 ## The module path
 
