@@ -41,7 +41,8 @@ const prepareSubmissionPath = "/v2/interactive-submission/prepare"
 const HashingSchemeV2 = "HASHING_SCHEME_VERSION_V2"
 
 // HashingSchemeV3 is requested only after the participant refuses the
-// V2 prepare with FAILED_TO_PREPARE_TRANSACTION. Canton 3.7.4 refuses a
+// V2 prepare with FAILED_TO_PREPARE_TRANSACTION and a cause mentioning
+// the hashing scheme. Canton 3.7.4 refuses a
 // keyed node under hashing scheme V2 ("Cannot hash node with LF
 // serialization version V2 using hashing scheme V2") and prepares the
 // same command under V3. The hash is still the participant's value and
@@ -307,11 +308,12 @@ func (c *Client) PrepareSubmission(ctx context.Context, req PrepareRequest) (*Pr
 		return res, nil
 	}
 	// A keyed command is refused under hashing scheme V2 with
-	// FAILED_TO_PREPARE_TRANSACTION. Retry once under V3. Any other
-	// failure, and a failed V3 retry, returns the original V2 error,
+	// FAILED_TO_PREPARE_TRANSACTION and a cause mentioning the
+	// hashing scheme. Retry once under V3 only for that combination.
+	// Any other failure, and a failed V3 retry, returns the original V2 error,
 	// so existing rejections keep the same status and code.
 	var se *StatusError
-	if !errors.As(err, &se) || se.Status != 400 || se.Code != "FAILED_TO_PREPARE_TRANSACTION" {
+	if !errors.As(err, &se) || se == nil || se.Status != 400 || se.Code != "FAILED_TO_PREPARE_TRANSACTION" || !se.keyHashingRefusal {
 		return nil, err
 	}
 	res3, err3 := c.prepareOnce(ctx, req, HashingSchemeV3)

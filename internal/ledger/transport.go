@@ -784,6 +784,11 @@ type StatusError struct {
 
 	method, apiPath, contentType, shaPrefix string
 	bodyBytes                               int
+
+	// keyHashingRefusal records only whether a prepare request was
+	// refused because hashing scheme V2 cannot hash a keyed node. The
+	// cause text itself is never stored or printed.
+	keyHashingRefusal bool
 }
 
 // Error reports the historical "ledger: METHOD path: HTTP <status>"
@@ -829,8 +834,9 @@ func (e *StatusError) safeCode() string {
 // httpStatusError builds the *StatusError returned for an HTTP status
 // of 400 or higher. Authorization is redacted from this error by the
 // caller via Client.redact, as with transport and read errors. The
-// raw body is used only to compute the digest, the length, and the
-// allowlisted code; it is not stored on the error.
+// raw body is used only to compute the digest, the length, the
+// allowlisted code, and the boolean keyHashingRefusal; it is not stored
+// on the error.
 func httpStatusError(method, apiPath string, resp *http.Response, raw []byte) error {
 	status := 0
 	if resp != nil {
@@ -846,14 +852,36 @@ func httpStatusError(method, apiPath string, resp *http.Response, raw []byte) er
 		ct = safeContentType(resp.Header)
 	}
 	return &StatusError{
-		Status:      status,
-		Code:        allowlistedCode(raw),
-		method:      method,
-		apiPath:     apiPath,
-		contentType: ct,
-		bodyBytes:   len(raw),
-		shaPrefix:   prefix,
+		keyHashingRefusal: status == http.StatusBadRequest && method == http.MethodPost && apiPath == prepareSubmissionPath && isKeyHashingRefusal(raw),
+		Status:            status,
+		Code:              allowlistedCode(raw),
+		method:            method,
+		apiPath:           apiPath,
+		contentType:       ct,
+		bodyBytes:         len(raw),
+		shaPrefix:         prefix,
 	}
+}
+
+// isKeyHashingRefusal reports whether the ledger error body has both
+// the code FAILED_TO_PREPARE_TRANSACTION and a string "cause" that
+// mentions "hashing scheme". Canton 3.7.4 returns this combination when
+// a keyed node is prepared under hashing scheme V2.
+// Other fields and unparseable bodies do not match. Only the boolean
+// result is retained.
+func isKeyHashingRefusal(raw []byte) bool {
+	if allowlistedCode(raw) != "FAILED_TO_PREPARE_TRANSACTION" {
+		return false
+	}
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &obj); err != nil {
+		return false
+	}
+	var cause string
+	if err := json.Unmarshal(obj["cause"], &cause); err != nil {
+		return false
+	}
+	return strings.Contains(cause, "hashing scheme")
 }
 
 // safeContentType returns a media type safe to place in an error
