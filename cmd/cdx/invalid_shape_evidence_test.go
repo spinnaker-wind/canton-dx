@@ -171,6 +171,49 @@ func shapeCases() []shapeCase {
 	query("non-exhaustive positive result control", true, alice, false, true, "", "pass/")
 	out = append(out, shapeCase{name: "create: key without maintainers", kind: "create", hasKey: true,
 		reject: "missing required key maintainers", want: shapeUnavailable})
+
+	// Whitespace-only maintainers are rejected like empty ones on every
+	// node kind, alone and beside a valid maintainer. In particular, an
+	// exhaustive QueryByKey with no result must not pass not_visible or
+	// never merely because the claiming party is not one of the maintainers.
+	whitespace := []struct {
+		name  string
+		value string
+	}{
+		{name: "space", value: " "},
+		{name: "non-breaking space", value: string(rune(0x00a0))},
+		{name: "tab", value: string(rune(9))},
+		{name: "newline", value: string(rune(10))},
+	}
+	for _, ws := range whitespace {
+		for _, mixed := range []bool{false, true} {
+			maint := []string{ws.value}
+			label := ws.name + " maintainer"
+			if mixed {
+				maint = []string{"Alice::1", ws.value}
+				label = "signatory and " + label
+			}
+			for _, kind := range []string{"create", "fetch", "exercise", "query_by_key"} {
+				access := []bool{false}
+				if kind == "fetch" || kind == "exercise" {
+					access = []bool{false, true}
+				}
+				for _, byKey := range access {
+					name := kind
+					if kind == "fetch" || kind == "exercise" {
+						if byKey {
+							name += " by key"
+						} else {
+							name += " by id"
+						}
+					}
+					out = append(out, shapeCase{name: name + ": " + label, kind: kind, byKey: byKey, hasKey: true,
+						maintainers: maint, exhaustive: kind == "query_by_key",
+						reject: "has an empty key maintainer", want: shapeUnavailable})
+				}
+			}
+		}
+	}
 	return out
 }
 
