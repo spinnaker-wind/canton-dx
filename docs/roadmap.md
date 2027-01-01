@@ -13,7 +13,7 @@ This roadmap is organized by theme (`Now`, `Next`, and `Later`) rather than by f
 
 ## Next (`v0.3.x`: drop-in CI and supply-chain trust)
 
-- **Container build reproducibility:** Harden the reproducibility of the container build.
+- **Container build reproducibility:** Partially addressed. The container build exports with `rewrite-timestamp=true`, removes apt and dpkg logs that record the build time, sets the cdx `/etc/shadow` day to 0, and removes `/var/cache/ldconfig/aux-cache`. Two independent linux/amd64 CI builds of the same commit, `d688073386faac512c71b5467710034449b4e838`, in container-smoke and container-scan, produced byte-identical image tars with identical manifest, config, and layer digests. Still open: arm64 and multi-arch builds have not been compared on the same commit, and there is no CI gate that enforces reproducibility. `tooling/container-repro-check.sh` needs Docker and Buildx and was not run while preparing this change.
 - **Signed releases, verified macOS, and a Homebrew tap:** Add Sigstore (`cosign`) signing for release archives and `SHA256SUMS` (matching the GHCR build provenance), verify the `darwin/arm64` binaries on Apple Silicon hardware, and publish a Homebrew tap for one-command macOS installs.
 
 ## Later (`v0.4+`: production Canton topologies)
