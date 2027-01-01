@@ -16,11 +16,11 @@ SDK (`dpm`) and a built `cdx` binary.
   `lookupByKey` (hit). Because a `QueryByKey` node does not carry the matched
   contracts' signatories or stakeholders, Carol's `not_visible` assertion on
   `Keys:Asset` stays inconclusive `UNVERIFIED-SEMANTICS:C-07`.
-- `keys-fetch-informee.scenario.yaml` (**exit `6`**): Alice is the signatory and
+- `keys-fetch-informee.scenario.yaml` (**exit `1`**): Alice is the signatory and
   acting party of a committed fetch by contract id and of a committed fetch by
-  key. Her `not_visible` assertion on `Keys:Asset` is inconclusive
-  `DERIVED-MISMATCH` in both steps, because a fetch informs her but produces no
-  ledger event. Bob (contract observer only) and Carol (non-stakeholder) pass,
+  key. Her `not_visible` assertion on `Keys:Asset` fails
+  `MODEL-PROVEN-PRESENT` in both steps, because the prepared tree proves that
+  the fetch informs her. The reason does not say that her read held an event. Bob (contract observer only) and Carol (non-stakeholder) pass,
   and Alice passes after the rolled-back fetch by key.
 - `keys-mutant.scenario.yaml` (**exit `1`**): Planted failing twin. After
   each by-key operation, Alice creates a `Keys:Asset` that Carol observes.

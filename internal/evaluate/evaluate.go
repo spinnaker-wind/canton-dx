@@ -176,9 +176,12 @@ type Derived struct {
 	// every fetch node (decision D-3) because LEDGER_EFFECTS never
 	// carries fetch events. These entries add no witness to the derived
 	// view, so visible assertions and agreement diagnostics are
-	// unchanged; they only stop an absence claim (not_visible, never,
-	// and a matrix cell) from passing for a party that witnesses the
-	// fetch. Fetches inside a rollback are not listed.
+	// unchanged; they only decide an absence claim (not_visible, never,
+	// and a matrix cell) for a party that witnesses the fetch. When the
+	// tree proves that witness, the absence claim fails
+	// MODEL-PROVEN-PRESENT. When the proof is incomplete, the claim
+	// stays inconclusive DERIVED-MISMATCH. Fetches inside a rollback
+	// are not listed.
 	Fetches []FetchWitness
 }
 
@@ -189,7 +192,17 @@ type FetchWitness struct {
 	Template Template
 	// Witnesses are the fetch's witnesses: signatories and acting
 	// parties, plus parties that witness it through an ancestor.
+	// They come from the prepared transaction tree, never from an
+	// assertion.
 	Witnesses []string
+	// ViaAncestor are the witnesses that are not informees of the
+	// fetch itself: parties that witness it only through an ancestor.
+	ViaAncestor []string
+	// Incomplete is true when the fetch node still carries an
+	// unverified case (C-06 or C-07), or when its witness list could
+	// not be read. The tree then does not prove who witnesses the
+	// fetch, so an absence claim stays inconclusive.
+	Incomplete bool
 }
 
 // StepEvidence is everything Evaluate knows about one step.
@@ -334,6 +347,11 @@ const (
 	ReasonUnverified         = "UNVERIFIED-SEMANTICS"
 	ReasonObservedAbsent     = "OBSERVED-ABSENT"
 	ReasonObservedPresent    = "OBSERVED-PRESENT"
+	// ReasonModelProvenPresent is a failed absence claim: the prepared
+	// transaction tree proves that the party witnesses a committed
+	// fetch of the template. It does not say that the party's read
+	// held an event. LEDGER_EFFECTS carries no fetch event.
+	ReasonModelProvenPresent = "MODEL-PROVEN-PRESENT"
 	ReasonOutcomeUnread      = "OUTCOME-UNREAD"
 	ReasonAuthorizers        = "AUTHORIZERS-MISMATCH"
 	ReasonCategoryUnknown    = "CATEGORY-UNKNOWN"
@@ -541,14 +559,32 @@ func (e evaluator) absent(ev StepEvidence, party, ref string) (exitcode.Outcome,
 	if r, ok := e.unverifiedReason(dv, m); ok {
 		return inconclusive(r, m)
 	}
-	if e.fetchWitness(ev.Derived, party, ref) {
-		// A committed fetch never supports an absence pass for a party
-		// that witnesses it: the ledger model informs that party of the
-		// fetch, and LEDGER_EFFECTS carries no fetch event that could
-		// confirm or refute it. The claim stays inconclusive.
+	switch e.fetchWitnessProof(ev.Derived, party, ref) {
+	case fetchProofProven:
+		// The prepared tree proves that the party witnesses a committed
+		// fetch of this template: the fetched contract's signatories,
+		// the fetch's acting parties, or a party that witnesses the
+		// fetch through an ancestor. Under the ledger model the party
+		// is informed of the fetch, so an absence claim is false.
+		// The reason does not claim that the read held an event.
+		// Observed presence was already reported above. An open
+		// unverified case was already reported above, so C-05, C-06
+		// and C-07 keep their precedence.
+		m["derived"] = derivedWitness
+		m["fetchWitness"] = true
+		return fail(ReasonModelProvenPresent, m)
+	case fetchProofIncomplete:
+		// The tree does not prove the witness set of the fetch, so the
+		// absence claim stays inconclusive and never passes.
 		m["derived"] = derivedWitness
 		m["fetchWitness"] = true
 		return inconclusive(ReasonDerivedMismatch, m)
+	case fetchProofAncestorUnverified:
+		// The party witnesses the fetch only through an ancestor, and
+		// divulgence (C-05) is not verified. Keep the C-05 reason.
+		m["unverified"] = []string{caseDivulgence}
+		m["fetchWitness"] = true
+		return inconclusive(ReasonUnverified+":"+caseDivulgence, m)
 	}
 	if ov.state == observedAmbiguous {
 		return inconclusive(ReasonAmbiguousTemplate, m)
@@ -822,20 +858,62 @@ func (e evaluator) derivedView(d *Derived, party, ref string) derivedView {
 	return dv
 }
 
-// fetchWitness reports whether party witnesses a committed Fetch node
-// of template ref that is carried in d.Fetches. An unreadable template
-// on a fetch counts as a match (fail closed), so it can only block an
-// absence pass, never allow one.
-func (e evaluator) fetchWitness(d *Derived, party, ref string) bool {
+// fetchProof is what the carried committed fetches say about an
+// absence claim by one party on one template.
+type fetchProof int
+
+const (
+	// fetchProofNone: no carried fetch blocks the claim.
+	fetchProofNone fetchProof = iota
+	// fetchProofProven: the tree proves that the party witnesses a
+	// committed fetch of the template.
+	fetchProofProven
+	// fetchProofIncomplete: a carried fetch may witness the party, but
+	// the tree does not prove it.
+	fetchProofIncomplete
+	// fetchProofAncestorUnverified: the only proof is an ancestor
+	// witness, and divulgence (C-05) is not verified.
+	fetchProofAncestorUnverified
+)
+
+// fetchWitnessProof classifies an absence claim against the committed
+// fetches carried in d.Fetches. Witnesses are those of the prepared
+// tree. An unreadable template on a fetch counts as a match, but the
+// match is not a proof, so it stays incomplete. A proven witness wins
+// over an incomplete one. An ancestor-only witness is a proof only
+// when C-05 is verified.
+func (e evaluator) fetchWitnessProof(d *Derived, party, ref string) fetchProof {
 	if d == nil {
-		return false
+		return fetchProofNone
 	}
+	out := fetchProofNone
 	for _, f := range d.Fetches {
-		if e.match(ref, f.Template) != matchNo && slices.Contains(f.Witnesses, party) {
-			return true
+		m := e.match(ref, f.Template)
+		if m == matchNo {
+			continue
 		}
+		inWitnesses := slices.Contains(f.Witnesses, party)
+		incomplete := f.Incomplete || m == matchUnknown || len(f.Witnesses) == 0
+		if incomplete {
+			// The witness set is not established. Any party on this
+			// template stays inconclusive, and none is failed.
+			if out == fetchProofNone {
+				out = fetchProofIncomplete
+			}
+			continue
+		}
+		if !inWitnesses {
+			continue
+		}
+		if slices.Contains(f.ViaAncestor, party) && !e.verified[caseDivulgence] {
+			if out != fetchProofProven {
+				out = fetchProofAncestorUnverified
+			}
+			continue
+		}
+		out = fetchProofProven
 	}
-	return false
+	return out
 }
 
 // unverifiedReason applies rule 6: it returns the reason for the first

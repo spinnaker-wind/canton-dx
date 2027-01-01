@@ -3,9 +3,9 @@
 # not compared with any observation. It still informs the fetched
 # contract's signatories and the fetch's acting parties. A not_visible
 # assertion on the fetched template by such a party must therefore not
-# pass: it is inconclusive DERIVED-MISMATCH, and the run exits 6.
+# pass: it fails MODEL-PROVEN-PRESENT, and the run exits 1.
 #   - fetch-by-id and fetch-by-key: Alice (signatory and acting party of
-#     the fetch) not_visible Keys:Asset is inconclusive DERIVED-MISMATCH;
+#     the fetch) not_visible Keys:Asset fails MODEL-PROVEN-PRESENT;
 #     Bob (contract observer only, not a fetch informee) and Carol
 #     (non-stakeholder) not_visible Keys:Asset pass.
 #   - rolled-back-fetch-by-key: the fetch is not committed, so Alice

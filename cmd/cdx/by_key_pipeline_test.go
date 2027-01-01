@@ -207,7 +207,7 @@ func TestFetchWitnessBlocksAbsencePassThroughPipeline(t *testing.T) {
 			p.Children = append(p.Children, f)
 			doc.Steps[1].Expect = &scenario.Expect{NotVisible: []scenario.PartyTemplates{{Party: "Alice", Templates: []string{"C02:Other"}}, {Party: "Dave", Templates: []string{"C02:Other"}}}}
 			got := outcomes(evalFixture(t, doc, rep, evidenceFull))
-			if w := "inconclusive/" + evaluate.ReasonDerivedMismatch; got["ping.expect.not_visible[Alice][C02:Other]"] != w {
+			if w := "fail/" + evaluate.ReasonModelProvenPresent; got["ping.expect.not_visible[Alice][C02:Other]"] != w {
 				t.Errorf("Alice = %q, want %q", got["ping.expect.not_visible[Alice][C02:Other]"], w)
 			}
 			if w := "pass/"; got["ping.expect.not_visible[Dave][C02:Other]"] != w {

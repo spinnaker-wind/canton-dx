@@ -101,6 +101,7 @@ An assertion that is not `pass` carries a `reason`. `cdx matrix` shows the same 
 | Reason | Meaning | Where to read more |
 |---|---|---|
 | `OBSERVED-PRESENT` | The party saw a template it must not see. | [Scenario file format](scenario-format.md#what-cdx-test-does-with-assertions-today) |
+| `MODEL-PROVEN-PRESENT` | The prepared transaction tree proves that the party witnesses a committed fetch of a template that a `not_visible` or `never` claim says the party does not see. The claim fails (exit `1`). This reason does not say that the party's read held an event. A matrix cell with this reason is inconclusive, not `visible`. | [Scenario file format](scenario-format.md#what-cdx-test-does-with-assertions-today) |
 | `OBSERVED-ABSENT` | The party did not see a template it must see, and the ledger model agrees. | same |
 | `AUTHORIZERS-MISMATCH` | The root authorizer set differs from `exactly`, or does not contain `includes`. | same |
 | `STEP-COMMITTED`, `CATEGORY-MISMATCH` | A step with `expect.fails` committed, or was rejected for another category. | same |

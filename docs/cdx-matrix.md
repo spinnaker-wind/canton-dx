@@ -18,7 +18,7 @@ scenario's `expect` blocks; use `cdx test` for those.
 | `--derived` | `unavailable` / `ambiguous` | no derived view, or a template that could not be matched |
 | both | `*` after a cell | observed and derived disagree (`CDX-W-DERIVED-MISMATCH`), listed under the table |
 
-The reasons are those of assertions: `DERIVED-MISMATCH`, `INCOMPLETE-READ:<CAUSE>`,
+The reasons are those of assertions: `DERIVED-MISMATCH`, `MODEL-PROVEN-PRESENT`, `INCOMPLETE-READ:<CAUSE>`,
 `UNCONFIRMED-COMMIT`, `DERIVED-UNAVAILABLE`, `AMBIGUOUS-TEMPLATE`,
 `UNVERIFIED-SEMANTICS:<case>`. `UNVERIFIED-SEMANTICS` means the step uses a Daml feature, such as interface views or contract key lookups, that no passing corpus case covers yet (after `v0.3.0`, non-effectful rollbacks no longer produce this reason; they are decided on committed nodes only, and the ledger rejects rolled-back creates, see [Scenario file format](scenario-format.md#how-an-assertion-is-decided)) (see [Scenario file format](scenario-format.md#how-an-assertion-is-decided) and [Troubleshooting](troubleshooting.md#4-reason-codes-in-reports-and-matrices)). A rejected step has no cells; a step that did not run
 is `inconclusive (STEP-NOT-RUN)`.

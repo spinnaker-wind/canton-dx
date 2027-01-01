@@ -309,17 +309,41 @@ func derivedOf(rec runner.StepRecord, events []ledgerEvent, symbols map[string]s
 	if err != nil {
 		return stepDerived{reason: evaluate.ReasonDerivedUnavailable}
 	}
-	symFetchWitnesses := map[string][]string{}
+	type symFetch struct {
+		witnesses   []string
+		viaAncestor []string
+		unverified  []string
+		found       bool
+	}
+	symFetches := map[string]symFetch{}
 	for _, nr := range symRepRes.Nodes {
 		if nr.Kind == derive.KindFetch {
-			symFetchWitnesses[nr.ID] = nr.Witnesses
+			symFetches[nr.ID] = symFetch{
+				witnesses:   nr.Witnesses,
+				viaAncestor: nr.ViaAncestor,
+				unverified:  nr.Unverified,
+				found:       true,
+			}
 		}
 	}
 	for _, nr := range repRes.Nodes {
 		if nr.Kind == derive.KindFetch && !slices.Contains(nr.Unverified, derive.CaseRollback) {
 			// Witnesses come from the symbolic report tree, because
-			// assertions name symbolic parties.
-			fetches = append(fetches, evaluate.FetchWitness{Template: templates[nr.ID], Witnesses: slices.Clone(symFetchWitnesses[nr.ID])})
+			// assertions name symbolic parties. They are the tree's
+			// witnesses, not parties named only by an assertion.
+			sf, ok := symFetches[nr.ID]
+			incomplete := !ok || len(sf.witnesses) == 0
+			for _, c := range sf.unverified {
+				if c == derive.CaseInterface || c == derive.CaseKeyLookup {
+					incomplete = true
+				}
+			}
+			fetches = append(fetches, evaluate.FetchWitness{
+				Template:    templates[nr.ID],
+				Witnesses:   slices.Clone(sf.witnesses),
+				ViaAncestor: slices.Clone(sf.viaAncestor),
+				Incomplete:  incomplete,
+			})
 		}
 	}
 	return stepDerived{eval: &evaluate.Derived{Result: cmpRes, Templates: templates, KeyFetches: keyFetches, Fetches: fetches}, report: repRes.ReportDerived()}
