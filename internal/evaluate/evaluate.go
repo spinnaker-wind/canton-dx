@@ -724,6 +724,13 @@ type derivedView struct {
 	// template, plus C-05 when the party witnesses such a node only
 	// via an ancestor.
 	cases []string
+	// agreementCases are the cases that exclude this view from the
+	// observed-versus-derived agreement comparison. They are the same as
+	// cases except for the C-07 marks that come only from Fetch or
+	// Exercise nodes resolved by key: those nodes were compared before
+	// they were marked C-07, and their mismatch diagnostics are kept.
+	// A committed query_by_key on the same template still excludes it.
+	agreementCases []string
 }
 
 // derivedView finds every node of template ref and collects whether
@@ -734,6 +741,7 @@ func (e evaluator) derivedView(d *Derived, party, ref string) derivedView {
 	}
 	dv := derivedView{state: derivedNonWitness}
 	cases := map[string]bool{}
+	agreementCases := map[string]bool{}
 	for _, nr := range d.Result.Nodes {
 		if nr.Kind == derive.KindRollback {
 			continue
@@ -755,12 +763,20 @@ func (e evaluator) derivedView(d *Derived, party, ref string) derivedView {
 		}
 		for _, c := range nr.Unverified {
 			cases[c] = true
+			// Fetch and Exercise nodes mark C-07 only through ByKey; an
+			// exercise does not pass C-07 down to its children. Keep the
+			// earlier agreement comparison for these nodes only.
+			if c == derive.CaseKeyLookup && nr.ByKey && (nr.Kind == derive.KindFetch || nr.Kind == derive.KindExercise) {
+				continue
+			}
+			agreementCases[c] = true
 		}
 		if slices.Contains(nr.Witnesses, party) {
 			dv.state = derivedWitness
 		}
 		if slices.Contains(nr.ViaAncestor, party) {
 			cases[caseDivulgence] = true
+			agreementCases[caseDivulgence] = true
 		}
 	}
 	for _, t := range d.KeyFetches {
@@ -772,6 +788,7 @@ func (e evaluator) derivedView(d *Derived, party, ref string) derivedView {
 		}
 	}
 	dv.cases = sortedKeys(cases)
+	dv.agreementCases = sortedKeys(agreementCases)
 	return dv
 }
 

@@ -149,6 +149,12 @@ type NodeResult struct {
 	ViaAncestor []string
 	// Unverified lists the rule-6 cases affecting the node.
 	Unverified []string
+	// ByKey is true when this Fetch or Exercise node resolved its contract
+	// by key. Its C-07 case still makes assertions inconclusive, but the
+	// agreement check keeps comparing this node as it did before such
+	// nodes were marked C-07, so no earlier mismatch diagnostic is lost.
+	// It is internal to evaluation and is not written to reports.
+	ByKey bool `json:"-"`
 }
 
 // Result is the projection of a whole transaction.
@@ -309,6 +315,7 @@ func (w *walker) visit(n Node, parent string, depth int, parentWitnesses, inheri
 	w.out = append(w.out, NodeResult{
 		ID: n.ID, Kind: n.Kind, Parent: parent, Depth: depth,
 		Informees: inf, Witnesses: witnesses, ViaAncestor: via, Unverified: own,
+		ByKey: n.ByKey,
 	})
 	for _, c := range n.Children {
 		w.visit(c, n.ID, depth+1, witnesses, unv)

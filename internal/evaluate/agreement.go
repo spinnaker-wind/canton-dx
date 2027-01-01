@@ -118,7 +118,10 @@ func (d Diagnostic) evidence() map[string]any {
 //   - no unverified-semantics case (C-05 to C-08) that is still open
 //     affects a target node: SPEC section 5 says derived and observed
 //     are compared only outside those scopes, and such an assertion is
-//     already inconclusive by rule 6;
+//     already inconclusive by rule 6. The exception is a C-07 mark that
+//     comes only from a Fetch or Exercise resolved by key: the
+//     comparison that existed before those nodes were marked is kept,
+//     while the assertion is still inconclusive;
 //   - the observed view is definite: "present" is definite whatever the
 //     read status (an event that was returned was seen); "absent" is
 //     definite only for a complete read of a confirmed commit (rule 2),
@@ -138,7 +141,10 @@ func (e evaluator) agreement(stepID string, ev StepEvidence, party, ref string) 
 	if dv.state != derivedWitness && dv.state != derivedNonWitness {
 		return Diagnostic{}, false
 	}
-	if e.cfg.skipUnverified && len(e.open(dv)) > 0 {
+	// Preserve diagnostics for fetches and exercises resolved by key.
+	// The assertion itself remains inconclusive C-07; only this separate
+	// diagnostic comparison ignores that newly added mark.
+	if e.cfg.skipUnverified && len(e.open(derivedView{cases: dv.agreementCases})) > 0 {
 		return Diagnostic{}, false
 	}
 	ov := e.observedView(ev, party, ref)
