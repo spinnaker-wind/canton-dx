@@ -333,16 +333,27 @@ func derivedOf(rec runner.StepRecord, events []ledgerEvent, symbols map[string]s
 			// witnesses, not parties named only by an assertion.
 			sf, ok := symFetches[nr.ID]
 			incomplete := !ok || len(sf.witnesses) == 0
-			for _, c := range sf.unverified {
-				if c == derive.CaseInterface || c == derive.CaseKeyLookup {
-					incomplete = true
+			// Carry every reason into the evaluator, so fetchWitnessProof
+			// can fail closed without relying on KeyFetches. Both reports
+			// are consulted; a reason unknown here is unverified.
+			var incompleteCases []string
+			for _, cases := range [][]string{sf.unverified, nr.Unverified} {
+				for _, c := range cases {
+					if slices.Contains(incompleteCases, c) {
+						continue
+					}
+					if c == derive.CaseInterface || c == derive.CaseKeyLookup || !slices.Contains(verifiedRule6Cases, c) {
+						incomplete = true
+						incompleteCases = append(incompleteCases, c)
+					}
 				}
 			}
 			fetches = append(fetches, evaluate.FetchWitness{
-				Template:    templates[nr.ID],
-				Witnesses:   slices.Clone(sf.witnesses),
-				ViaAncestor: slices.Clone(sf.viaAncestor),
-				Incomplete:  incomplete,
+				Template:        templates[nr.ID],
+				Witnesses:       slices.Clone(sf.witnesses),
+				ViaAncestor:     slices.Clone(sf.viaAncestor),
+				Incomplete:      incomplete,
+				IncompleteCases: incompleteCases,
 			})
 		}
 	}

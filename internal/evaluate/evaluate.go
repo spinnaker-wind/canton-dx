@@ -203,6 +203,12 @@ type FetchWitness struct {
 	// not be read. The tree then does not prove who witnesses the
 	// fetch, so an absence claim stays inconclusive.
 	Incomplete bool
+	// IncompleteCases lists why the fetch is Incomplete. fetchWitnessProof
+	// trusts the witness list of an Incomplete fetch only when this list
+	// is non-empty and every case in it is a verified case (C-05). An
+	// empty list, a C-07 case, or any other unverified or unknown case
+	// leaves every party inconclusive.
+	IncompleteCases []string
 }
 
 // StepEvidence is everything Evaluate knows about one step.
@@ -875,13 +881,36 @@ const (
 	fetchProofAncestorUnverified
 )
 
+// fetchWitnessesBounded reports whether the witness list of f bounds
+// every party that may witness f. A fetch that is incomplete for C-07,
+// for an unknown reason, or for any case this evaluator has not
+// verified is not bounded, independent of KeyFetches and of the earlier
+// unverified-case check in absent. An unknown template match alone does
+// not remove a witness.
+func (e evaluator) fetchWitnessesBounded(f FetchWitness) bool {
+	if !f.Incomplete && len(f.IncompleteCases) == 0 {
+		return true
+	}
+	if len(f.IncompleteCases) == 0 {
+		return false
+	}
+	for _, c := range f.IncompleteCases {
+		// C-05 is the only rule 6 case that can be verified.
+		if c != caseDivulgence || !e.verified[c] {
+			return false
+		}
+	}
+	return true
+}
+
 // fetchWitnessProof classifies an absence claim against the committed
 // fetches carried in d.Fetches. Witnesses are those of the prepared
-// tree. An incomplete fetch whose witness list was read affects only
+// tree. A fetch whose witness list was read and is bounded affects only
 // the parties named in that list: a party the list does not name is
-// not a witness of that fetch. A missing or empty witness list leaves
-// every party inconclusive. An unreadable template on a fetch is not a
-// proof, so a named party stays incomplete. A proven witness wins over
+// not a witness of that fetch (see fetchWitnessesBounded). A missing or
+// empty witness list, or an incomplete fetch whose witness list is not
+// bounded, leaves every party inconclusive. An unreadable template on a
+// fetch is not a proof, so a named party stays incomplete. A proven witness wins over
 // an incomplete one. An ancestor-only witness is a proof only when
 // C-05 is verified.
 func (e evaluator) fetchWitnessProof(d *Derived, party, ref string) fetchProof {
@@ -894,23 +923,25 @@ func (e evaluator) fetchWitnessProof(d *Derived, party, ref string) fetchProof {
 		if m == matchNo {
 			continue
 		}
-		if len(f.Witnesses) == 0 {
-			// The witness list is missing or empty, so the witness set
-			// is unknown. Every party on this template may be a witness.
-			// None is failed, and none passes because of this fetch.
+		if len(f.Witnesses) == 0 || !e.fetchWitnessesBounded(f) {
+			// The witness list is missing or empty, or the fetch is
+			// incomplete for a reason that does not establish that the
+			// list is complete (for example C-07, where a non-signatory
+			// maintainer may be missing). Every party on this template
+			// may be a witness. None is failed, and none passes because
+			// of this fetch.
 			if out == fetchProofNone {
 				out = fetchProofIncomplete
 			}
 			continue
 		}
 		if !slices.Contains(f.Witnesses, party) {
-			// The witness list was read and does not name the party, so
-			// this fetch does not witness the party. That holds even
-			// when the fetch is otherwise incomplete or its template
-			// cannot be matched: neither adds a witness.
+			// The witness list was read and is complete, and does not
+			// name the party, so this fetch does not witness the party.
+			// An unknown template match does not add a witness.
 			continue
 		}
-		if f.Incomplete || m == matchUnknown {
+		if f.Incomplete || len(f.IncompleteCases) > 0 || m == matchUnknown {
 			// The party is named, but this fetch is not fully proven,
 			// so the party stays inconclusive unless another fetch
 			// proves it. The party is never failed by this fetch.

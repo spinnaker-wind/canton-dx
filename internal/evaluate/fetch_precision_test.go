@@ -3,10 +3,12 @@
 
 package evaluate
 
-// An incomplete carried fetch affects only the parties it cannot decide.
-// When its witness list was read, a party that list does not name is not
-// a witness of that fetch. A missing or empty witness list still leaves
-// every party inconclusive.
+// An incomplete carried fetch whose only reason is a verified case affects
+// only the parties it names. When its witness list was read and is
+// bounded, a party that list does not name is not a witness of that
+// fetch. A missing or empty witness list still leaves every party
+// inconclusive. fetch_proof_local_test.go covers incomplete fetches whose
+// witness list is not bounded.
 
 import "testing"
 
@@ -23,7 +25,7 @@ func TestIncompleteFetchAffectsOnlyItsNamedWitnesses(t *testing.T) {
 	// and one incomplete fetch of the same template whose witness list
 	// was read and names only Dave.
 	mixed := func(t testing.TB) *Derived {
-		return mixedFetches(t, FetchWitness{Template: iou, Witnesses: L("Dave"), Incomplete: true})
+		return mixedFetches(t, FetchWitness{Template: iou, Witnesses: L("Dave"), Incomplete: true, IncompleteCases: L("C-05")})
 	}
 	checkRollbackRow(t, oracleRow{id: "FP-MIX-UNAFFECTED", in: func(t testing.TB) Input {
 		return Input{Steps: one(notVis("Charlie", "Iou:Iou"), nobodySaw(mixed(t))), VerifiedCases: verified}
@@ -76,6 +78,7 @@ func TestIncompleteFetchAffectsOnlyItsNamedWitnesses(t *testing.T) {
 	named := fetchOnly(t, true, "Alice")
 	for i := range named.Fetches {
 		named.Fetches[i].Incomplete = true
+		named.Fetches[i].IncompleteCases = L("C-05")
 	}
 	checkRollbackRow(t, oracleRow{id: "FP-NAMED-INCOMPLETE", in: func(t testing.TB) Input {
 		return Input{Steps: one(notVis("Alice", "Iou:Iou"), nobodySaw(named)), VerifiedCases: verified}
@@ -90,7 +93,7 @@ func TestActingPartyAndAncestorBesideIncompleteFetch(t *testing.T) {
 	// Charlie is the acting party and not a signatory. Dave is named by
 	// an incomplete fetch of the same template. Charlie stays proven.
 	actor := fetchOnly(t, false, "Charlie")
-	actor.Fetches = append(actor.Fetches, FetchWitness{Template: iou, Witnesses: L("Dave"), Incomplete: true})
+	actor.Fetches = append(actor.Fetches, FetchWitness{Template: iou, Witnesses: L("Dave"), Incomplete: true, IncompleteCases: L("C-05")})
 	checkRollbackRow(t, oracleRow{id: "FP-ACTOR", in: func(t testing.TB) Input {
 		return Input{Steps: one(notVis("Charlie", "Iou:Iou"), nobodySaw(actor)), VerifiedCases: verified}
 	}, outcome: F, reason: ReasonModelProvenPresent})
@@ -103,7 +106,7 @@ func TestActingPartyAndAncestorBesideIncompleteFetch(t *testing.T) {
 
 	// Bob witnesses the fetch only through an ancestor.
 	anc := ancestorFetch(t, false)
-	anc.Fetches = append(anc.Fetches, FetchWitness{Template: iou, Witnesses: L("Dave"), Incomplete: true})
+	anc.Fetches = append(anc.Fetches, FetchWitness{Template: iou, Witnesses: L("Dave"), Incomplete: true, IncompleteCases: L("C-05")})
 	checkRollbackRow(t, oracleRow{id: "FP-ANCESTOR", in: func(t testing.TB) Input {
 		return Input{Steps: one(notVis("Bob", "Iou:Iou"), nobodySaw(anc)), VerifiedCases: verified}
 	}, outcome: F, reason: ReasonModelProvenPresent})
