@@ -152,6 +152,19 @@ func TestC07VerdictsThroughPreparedPipeline(t *testing.T) {
 			want: "pass/",
 		},
 		{
+			// A non-exhaustive QueryByKey that found a contract informs only the
+			// key maintainers, so a not_visible assertion by another party passes.
+			name:   "decided non-exhaustive positive query_by_key",
+			entity: "Other",
+			change: func(p *prepared.Node) {
+				p.Children = append(p.Children, &prepared.Node{
+					ID: "q", Kind: "query_by_key", PackageName: p.PackageName, TemplateID: c02Pkg + ":C02:Other",
+					KeyMaintainers: []string{"Alice::1"}, QueryExhaustive: false, QueryFound: true, Children: []*prepared.Node{},
+				})
+			},
+			want: "pass/",
+		},
+		{
 			name:   "non-exhaustive query_by_key stays C-07",
 			entity: "Other",
 			change: func(p *prepared.Node) {

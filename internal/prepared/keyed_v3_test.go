@@ -74,6 +74,7 @@ func TestKeyedCreateV3DecodesVersion2(t *testing.T) {
 
 // TestVersion2DevStillRejectedUnderV3 keeps the existing fail-closed
 // labels rejected when the scheme is V3.
+// Related limit: docs/scenario-format.md, Explicit choice authorizers (unsupported limit).
 func TestVersion2DevStillRejectedUnderV3(t *testing.T) {
 	md := metadata()
 	payload := prepared(damlTx("2.dev", []string{"0"}, createNode("0", "#0")), md)
