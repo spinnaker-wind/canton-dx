@@ -165,6 +165,11 @@ func TestC07VerdictsThroughPreparedPipeline(t *testing.T) {
 			want: "pass/",
 		},
 		{
+			// Canton 3.7.4: QueryByKey informs only the key maintainers
+			// (Node.scala:315), but Canton cannot produce an empty
+			// non-exhaustive result: SBuiltinFun.scala:2461-2470 rejects n < 1,
+			// and ContractStateMachine.scala:584-587 rejects that result.
+			// cdx keeps a hand-built payload fail-closed.
 			name:   "non-exhaustive query_by_key stays C-07",
 			entity: "Other",
 			change: func(p *prepared.Node) {
@@ -187,6 +192,96 @@ func TestC07VerdictsThroughPreparedPipeline(t *testing.T) {
 			},
 			want: c07,
 		},
+		// The remaining C-07 shapes below are pinned without changing any
+		// verdict. Canton 3.7.4 rejects created contracts whose maintainers
+		// are not signatories (AuthorizationChecker.scala:82-93), and its
+		// internal coder requires the same for fetches (TransactionCoder.scala:223).
+		// Empty maintainers fail on create (SBuiltinFun.scala:1550-1557) and
+		// when fetching or looking up by key (SBuiltinFun.scala:2522-2529).
+		{
+			name:   "fetch by key with no key remains fail-closed",
+			entity: "Other",
+			change: func(p *prepared.Node) {
+				p.Children = append(p.Children, &prepared.Node{
+					ID: "f", Kind: "fetch", PackageName: p.PackageName, TemplateID: c02Pkg + ":C02:Other",
+					Signatories: []string{"Alice::1"}, Stakeholders: []string{"Alice::1"}, ActingParties: []string{"Alice::1"},
+					KeyMaintainers: nil, ByKey: true, Children: []*prepared.Node{},
+				})
+			},
+			want: c07,
+		},
+		{
+			name:   "fetch by key with non-signatory maintainer remains fail-closed",
+			entity: "Other",
+			change: func(p *prepared.Node) {
+				p.Children = append(p.Children, &prepared.Node{
+					ID: "f", Kind: "fetch", PackageName: p.PackageName, TemplateID: c02Pkg + ":C02:Other",
+					Signatories: []string{"Alice::1"}, Stakeholders: []string{"Alice::1"}, ActingParties: []string{"Alice::1"},
+					KeyMaintainers: []string{"Bob::1"}, ByKey: true, Children: []*prepared.Node{},
+				})
+			},
+			want: c07,
+		},
+		{
+			name:   "fetch by key with mixed maintainers remains fail-closed",
+			entity: "Other",
+			change: func(p *prepared.Node) {
+				p.Children = append(p.Children, &prepared.Node{
+					ID: "f", Kind: "fetch", PackageName: p.PackageName, TemplateID: c02Pkg + ":C02:Other",
+					Signatories: []string{"Alice::1"}, Stakeholders: []string{"Alice::1"}, ActingParties: []string{"Alice::1"},
+					KeyMaintainers: []string{"Alice::1", "Bob::1"}, ByKey: true, Children: []*prepared.Node{},
+				})
+			},
+			want: c07,
+		},
+		{
+			name:   "fetch by id with non-signatory maintainer remains fail-closed",
+			entity: "Other",
+			change: func(p *prepared.Node) {
+				p.Children = append(p.Children, &prepared.Node{
+					ID: "f", Kind: "fetch", PackageName: p.PackageName, TemplateID: c02Pkg + ":C02:Other",
+					Signatories: []string{"Alice::1"}, Stakeholders: []string{"Alice::1"}, ActingParties: []string{"Alice::1"},
+					KeyMaintainers: []string{"Bob::1"}, ByKey: false, Children: []*prepared.Node{},
+				})
+			},
+			want: c07,
+		},
+		{
+			name:   "exercise by key with no key remains fail-closed",
+			entity: "Watchable",
+			change: func(p *prepared.Node) {
+				p.KeyMaintainers = nil
+				p.ByKey = true
+			},
+			want: c07,
+		},
+		{
+			name:   "exercise by key with non-signatory maintainer remains fail-closed",
+			entity: "Watchable",
+			change: func(p *prepared.Node) {
+				p.KeyMaintainers = []string{"Bob::1"}
+				p.ByKey = true
+			},
+			want: c07,
+		},
+		{
+			name:   "exercise by key with mixed maintainers remains fail-closed",
+			entity: "Watchable",
+			change: func(p *prepared.Node) {
+				p.KeyMaintainers = []string{"Alice::1", "Bob::1"}
+				p.ByKey = true
+			},
+			want: c07,
+		},
+		{
+			name:   "exercise by id with non-signatory maintainer remains fail-closed",
+			entity: "Watchable",
+			change: func(p *prepared.Node) {
+				p.KeyMaintainers = []string{"Bob::1"}
+				p.ByKey = false
+			},
+			want: c07,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -195,6 +290,9 @@ func TestC07VerdictsThroughPreparedPipeline(t *testing.T) {
 			ref := "C02:" + c.entity
 			doc.Steps[1].Expect = &scenario.Expect{NotVisible: []scenario.PartyTemplates{{Party: "Dave", Templates: []string{ref}}}}
 			id := "ping.expect.not_visible[Dave][" + ref + "]"
+			if got := outcomes(evalFixture(t, doc, rep, evidenceFull))[id]; c.want == c07 && strings.HasPrefix(got, "pass") {
+				t.Errorf("%s = %q; a remaining C-07 shape must never pass", id, got)
+			}
 			if got := outcomes(evalFixture(t, doc, rep, evidenceFull))[id]; got != c.want {
 				t.Errorf("%s = %q, want %q", id, got, c.want)
 			}
