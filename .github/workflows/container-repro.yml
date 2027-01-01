@@ -1,0 +1,139 @@
+# Copyright 2026 The canton-dx Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Container reproducibility gate. One job checks out one commit, builds the
+# linux/amd64 candidate image twice with tooling/container-repro-check.sh, and
+# fails unless the config digest and the ordered layer digests of the two
+# builds match. Each build uses --no-cache, and the copied context files get a
+# different modification time before each build. Read-only permissions, no
+# secrets, no registry login and no publishing.
+name: container-repro
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-repro-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  repro:
+    name: build linux/amd64 twice and compare digests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    env:
+      VERSION: "0.3.0"
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+      GOTELEMETRY: "off"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Record the checked-out commit
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          echo "checked out $actual"
+          test "$actual" = "$EXPECTED" || { echo "::error::checked out $actual, expected $EXPECTED"; exit 1; }
+
+      - name: Install Go from go.dev (pinned tarball, sha256-checked)
+        run: ./ci.sh go-install
+
+      - name: Assert pinned Go toolchain (GOTOOLCHAIN=local, go1.27.5)
+        run: ./ci.sh go-assert
+
+      - name: Populate the module cache (go.sum-verified)
+        run: go mod download
+
+      # Installs the pinned, sha256-checked cyclonedx-gomod, then one default dry-run.
+      - name: Install pinned cyclonedx-gomod
+        run: ./ci.sh release-dry-run
+
+      # Writes the archives, SBOMs and SHA256SUMS to $RUNNER_TEMP/cdx-release-build.
+      - name: Build and verify the release archives
+        env:
+          VERSION: ${{ env.VERSION }}
+        run: |
+          set -euo pipefail
+          export CDX_CYCLONEDX_GOMOD="$RUNNER_TEMP/cdx-tools/cyclonedx-gomod"
+          rm -rf -- "$RUNNER_TEMP/cdx-release-build"
+          mkdir -p -- "$RUNNER_TEMP/cdx-release-build"
+          bash tooling/release-dry-run.sh --version "$VERSION" --out-dir "$RUNNER_TEMP/cdx-release-build"
+          bash tooling/release-dry-run.sh --verify-dir "$RUNNER_TEMP/cdx-release-build" --version "$VERSION"
+          (cd "$RUNNER_TEMP/cdx-release-build" && sha256sum -c SHA256SUMS)
+
+      # Places cdx_<version>_linux_amd64.tar.gz and SHA256SUMS in release/ for the
+      # Dockerfile COPY release/ step, and re-checks the checksums there.
+      - name: Stage release files for the image build
+        env:
+          VERSION: ${{ env.VERSION }}
+        run: |
+          set -euo pipefail
+          rm -rf -- release
+          mkdir -p -- release
+          for f in "cdx_${VERSION}_linux_amd64.tar.gz" SHA256SUMS; do
+            [[ -f "$RUNNER_TEMP/cdx-release-build/$f" && ! -L "$RUNNER_TEMP/cdx-release-build/$f" ]] || { echo "::error::missing $f"; exit 1; }
+            cp -- "$RUNNER_TEMP/cdx-release-build/$f" "release/$f"
+          done
+          (cd release && sha256sum -c --ignore-missing SHA256SUMS)
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          # BuildKit v0.35.2, the image pinned by container-scan.
+          driver-opts: image=moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+
+      - name: Record the builder
+        run: docker buildx inspect --bootstrap
+
+      # The script exits nonzero when a build fails, when an exported tar is
+      # missing or unreadable, or when the config digest or any layer digest
+      # differs. Both exported tars must exist before the comparison counts.
+      - name: Build twice without cache and compare digests
+        env:
+          VERSION: ${{ env.VERSION }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/container-repro"
+          bash tooling/container-repro-check.sh --version "$VERSION" \
+            --release-dir "$RUNNER_TEMP/cdx-release-build" \
+            --platform linux/amd64 --out-dir "$out"
+          for f in image-1.tar image-2.tar comparison.txt; do
+            [[ -s "$out/$f" && ! -L "$out/$f" ]] || { echo "::error::missing $out/$f"; exit 1; }
+          done
+          grep -qx 'PASS: config digest and layer digests match' "$out/comparison.txt" \
+            || { echo "::error::comparison did not report a pass"; exit 1; }
+
+      - name: Verify the contents of both images
+        run: |
+          set -euo pipefail
+          for n in 1 2; do
+            bash tooling/container-build.sh --verify "$RUNNER_TEMP/container-repro/image-$n.tar" --platform linux/amd64
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: canton-dx-container-repro
+          path: ${{ runner.temp }}/container-repro/comparison.txt
+          if-no-files-found: warn
+          include-hidden-files: false
+          overwrite: false
+          retention-days: 7
