@@ -127,15 +127,16 @@ func TestMatrixGuardsAreNeeded(t *testing.T) {
 	}
 }
 
-// qbkPos is a positive QueryByKey of the Iou, which stays unverified
+// qbkPos is a non-exhaustive QueryByKey of the Iou, which stays unverified
 // (C-07). The grid uses it so that switching rule 6 off is still
-// visible now that an interface exercise is decided.
+// visible now that interface exercises and exhaustive positive lookups
+// are decided.
 func qbkPos(t testing.TB) *Derived {
 	d := mustDerive(t, iou, derive.Node{
 		ID: "e", Kind: derive.KindExercise, Signatories: L("Alice"), Actors: L("Alice"),
 		Children: []derive.Node{{
 			ID: "k", Kind: derive.KindLookupByKey, KeyMaintainers: L("Alice"),
-			LookupExhaustive: true, LookupFound: true,
+			LookupExhaustive: false, LookupFound: false,
 		}},
 	})
 	d.Templates["e"] = Template{ID: pkgID + ":Gate:Gate"}

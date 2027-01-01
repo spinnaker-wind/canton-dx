@@ -141,7 +141,7 @@ func TestC07VerdictsThroughPreparedPipeline(t *testing.T) {
 			want: "pass/",
 		},
 		{
-			name:   "positive query_by_key stays C-07",
+			name:   "decided exhaustive positive query_by_key",
 			entity: "Other",
 			change: func(p *prepared.Node) {
 				p.Children = append(p.Children, &prepared.Node{
@@ -149,7 +149,7 @@ func TestC07VerdictsThroughPreparedPipeline(t *testing.T) {
 					KeyMaintainers: []string{"Alice::1"}, QueryExhaustive: true, QueryFound: true, Children: []*prepared.Node{},
 				})
 			},
-			want: c07,
+			want: "pass/",
 		},
 		{
 			name:   "non-exhaustive query_by_key stays C-07",

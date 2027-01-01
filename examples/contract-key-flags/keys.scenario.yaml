@@ -7,7 +7,7 @@
 #     and Carol (not_visible);
 #   - lookup-by-key-miss (exhaustive negative lookupByKey) passes not_visible
 #     for non-maintainers Bob and Carol.
-# Positive lookupByKey stays inconclusive (see keys-inconclusive.scenario.yaml).
+# Positive lookupByKey is decided (see keys-inconclusive.scenario.yaml).
 version: "1"
 name: contract-key-flags
 dars:

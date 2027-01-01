@@ -1,5 +1,7 @@
 module Keys where
 
+import DA.ContractKeys (lookupNByKey)
+
 import DA.Exception (throw)
 
 -- RollbackSignal ends a try block on purpose. The catch block handles it,
@@ -65,7 +67,7 @@ template Gate
     -- LookupAsset queries for an Asset by key (QueryByKey). Calling it with a
     -- missing assetId produces an exhaustive negative lookup (decided:
     -- maintainers only). Calling it with an existing assetId produces a
-    -- positive lookup (stays inconclusive C-07).
+    -- positive lookup (decided: maintainers only).
     nonconsuming choice LookupAsset : Optional (ContractId Asset)
       with
         assetId : Text
@@ -107,6 +109,17 @@ template Gate
         _ <- lookupByKey @Asset (owner, assetId)
         _ <- create Asset with owner = owner, watcher = recipient, assetId = assetId <> "-lookup"
         pure ()
+
+    -- LookupNAsset queries up to n contracts for a key. With n = 2 and one
+    -- matching Asset, the query is an exhaustive positive lookup. With
+    -- n = 1 and one matching Asset, the query is a non-exhaustive positive
+    -- lookup, the same shape lookupByKey produces on a hit.
+    nonconsuming choice LookupNAsset : [(ContractId Asset, Asset)]
+      with
+        assetId : Text
+        n : Int
+      controller owner
+      do lookupNByKey @Asset n (owner, assetId)
 
     -- TryFetchAsset fetches the Asset by key inside a try block, throws and
     -- catches. Fetching has no committed effect, so Canton accepts the

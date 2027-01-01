@@ -63,7 +63,7 @@ func TestByKeyDecidedWhenMaintainersSubsetOfSignatories(t *testing.T) {
 		// Decided exhaustive negative lookupByKey -> no C-07, informees = KeyMaintainers.
 		{ID: "k_neg_exh", Kind: KindLookupByKey, KeyMaintainers: []string{"Alice"},
 			LookupExhaustive: true, LookupFound: false},
-		// Positive lookupByKey -> stays C-07.
+		// Exhaustive positive lookupByKey -> decided, informees = KeyMaintainers.
 		{ID: "k_pos_exh", Kind: KindLookupByKey, KeyMaintainers: []string{"Alice"},
 			LookupExhaustive: true, LookupFound: true},
 		// Non-exhaustive negative lookupByKey -> stays C-07.
@@ -80,7 +80,7 @@ func TestByKeyDecidedWhenMaintainersSubsetOfSignatories(t *testing.T) {
 		"e_bad_maint":       true,
 		"f_unset_bad_maint": true,
 		"k_neg_exh":         false,
-		"k_pos_exh":         true,
+		"k_pos_exh":         false,
 		"k_neg_nonexh":      true,
 	}
 	for _, n := range res.Nodes {

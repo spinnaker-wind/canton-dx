@@ -127,7 +127,7 @@ type Node struct {
 	// (did not stop early at a cap). Zero value false fails closed as C-07.
 	LookupExhaustive bool
 	// LookupFound says a lookupByKey (QueryByKey) query returned at least
-	// one contract id (positive lookup). Positive lookups stay C-07.
+	// one contract id (positive lookup). A positive lookup is decided.
 	LookupFound bool
 	// Children are the nested nodes, in order (exercise, rollback).
 	Children []Node
@@ -365,14 +365,17 @@ func mergeSorted(a, b []string) []string {
 //   - KindFetch / KindExercise without ByKey: if KeyMaintainers is present
 //     and contains any party outside Signatories, fails closed as C-07 even
 //     though by_key is unset.
-//   - KindLookupByKey: decided only for an exhaustive negative lookup
-//     (LookupExhaustive && !LookupFound), where the Daml ledger model
-//     defines informees as maintainers only (NoSuchKey). Positive lookups
-//     and non-exhaustive queries stay C-07.
+//   - KindLookupByKey: decided for an exhaustive lookup, and for a positive
+//     lookup that is not exhaustive. Canton Node.QueryByKey.informeesOfNode
+//     is the key's maintainers, independent of the result and of the
+//     exhaustive flag. A non-exhaustive lookup with an empty result stays C-07.
 func nodeKeyUnverified(n Node) bool {
 	switch n.Kind {
 	case KindLookupByKey:
-		return !n.LookupExhaustive || n.LookupFound
+		// Exhaustive lookups are decided, and so is a positive lookup that
+		// is not exhaustive. A non-exhaustive lookup with an empty result
+		// stays C-07.
+		return !n.LookupExhaustive && !n.LookupFound
 	case KindFetch, KindExercise:
 		if n.ByKey {
 			return len(n.KeyMaintainers) == 0 || !isSubset(n.KeyMaintainers, n.Signatories)

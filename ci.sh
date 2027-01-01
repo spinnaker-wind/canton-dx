@@ -3633,14 +3633,20 @@ inc = json.loads(r"""{
   "steps": {
     "create-asset": "ok",
     "create-gate": "ok",
-    "lookup-by-key-hit": "ok"
+    "lookup-by-key-hit": "ok",
+    "lookup-n2-hit": "ok"
   },
   "assertions": {
     "create-asset.fails": ["pass", ""],
     "create-gate.fails": ["pass", ""],
     "lookup-by-key-hit.fails": ["pass", ""],
     "lookup-by-key-hit.expect.visible[Alice][Keys:Gate]": ["pass", ""],
-    "lookup-by-key-hit.expect.not_visible[Carol][Keys:Asset]": ["inconclusive", "UNVERIFIED-SEMANTICS:C-07"]
+    "lookup-by-key-hit.expect.not_visible[Bob][Keys:Asset]": ["pass", ""],
+    "lookup-by-key-hit.expect.not_visible[Carol][Keys:Asset]": ["pass", ""],
+    "lookup-n2-hit.fails": ["pass", ""],
+    "lookup-n2-hit.expect.visible[Alice][Keys:Gate]": ["pass", ""],
+    "lookup-n2-hit.expect.not_visible[Bob][Keys:Asset]": ["pass", ""],
+    "lookup-n2-hit.expect.not_visible[Carol][Keys:Asset]": ["pass", ""]
   }
 }""")
 fetch_informee = json.loads(r"""{
@@ -3769,8 +3775,10 @@ PY
 #   1. keys.scenario.yaml must exit 0. Committed fetchByKey, non-consuming
 #      exerciseByKey, and exhaustive negative lookupByKey pass alongside
 #      the by-id fetch control and rolled-back fetchByKey.
-#   2. keys-inconclusive.scenario.yaml must exit 6. Positive lookupByKey
-#      stays inconclusive UNVERIFIED-SEMANTICS:C-07 for Carol not_visible.
+#   2. keys-inconclusive.scenario.yaml must exit 0. A positive lookupByKey
+#      (non-exhaustive, because lookupByKey asks for one contract) and an
+#      exhaustive positive lookupNByKey pass not_visible for Bob, the
+#      Asset observer, and Carol, a non-stakeholder.
 #   3. keys-mutant.scenario.yaml must exit 1. Carol reads a Keys:Asset event
 #      after fetchByKey, exerciseByKey, and negative lookupByKey, so all
 #      three not_visible assertions and the never invariant fail
@@ -3799,7 +3807,7 @@ step_contract_keys_check() {
 
   [[ "$main_rc" -eq 0 ]] || { log "$label: keys.scenario.yaml exited $main_rc, want 0 (pass)"; bad=1; }
   contract_keys_assert_report "$label main" "$LIVE_WORK/keys.json" main || bad=1
-  [[ "$inc_rc" -eq 6 ]] || { log "$label: keys-inconclusive.scenario.yaml exited $inc_rc, want 6 (inconclusive)"; bad=1; }
+  [[ "$inc_rc" -eq 0 ]] || { log "$label: keys-inconclusive.scenario.yaml exited $inc_rc, want 0 (positive lookups decided)"; bad=1; }
   contract_keys_assert_report "$label inc" "$LIVE_WORK/keys-inconclusive.json" inc || bad=1
   [[ "$fi_rc" -eq 1 ]] || { log "$label: keys-fetch-informee.scenario.yaml exited $fi_rc, want 1 (fail)"; bad=1; }
   contract_keys_assert_report "$label fetch-informee" "$LIVE_WORK/keys-fetch-informee.json" fetch-informee || bad=1
@@ -3815,7 +3823,7 @@ step_contract_keys_check() {
   live_check_dump "$label" "$LIVE_WORK/keys.json" "$LIVE_WORK/keys-inconclusive.json" "$LIVE_WORK/keys-fetch-informee.json" "$LIVE_WORK/keys-mutant.json" "$LIVE_WORK/rollback-dry.json"
   live_check_cleanup
   [[ "$bad" -eq 0 ]] || die "$label: unexpected live result (main exit $main_rc, inc exit $inc_rc, fetch-informee exit $fi_rc, twin exit $twin_rc, dry-run exit $dry_rc); see the reports above"
-  log "$label PASS (main exit 0 with decided C-07 verdicts; positive lookup exit 6 C-07; fetch informee exit 1 MODEL-PROVEN-PRESENT; planted twin exit 1 with OBSERVED-PRESENT)"
+  log "$label PASS (main exit 0 with decided C-07 verdicts; positive lookup exit 0; fetch informee exit 1 MODEL-PROVEN-PRESENT; planted twin exit 1 with OBSERVED-PRESENT)"
 }
 
 # BEGIN prepare-spike (M3 S0-ci, plan question Q-M3-1)

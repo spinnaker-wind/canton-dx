@@ -628,7 +628,7 @@ func TestWitnessHostingParticipantsUndecidedKeyNodeNotKnown(t *testing.T) {
 		child     *prepared.Node
 		wantKnown bool
 	}{
-		{"positive query_by_key", &prepared.Node{ID: "q", Kind: "query_by_key", KeyMaintainers: []string{"alice::1"}, QueryExhaustive: true, QueryFound: true}, false},
+		{"positive query_by_key", &prepared.Node{ID: "q", Kind: "query_by_key", KeyMaintainers: []string{"alice::1"}, QueryExhaustive: true, QueryFound: true}, true},
 		{"non-exhaustive query_by_key", &prepared.Node{ID: "q", Kind: "query_by_key", KeyMaintainers: []string{"alice::1"}}, false},
 		{"fetch by key without maintainers", &prepared.Node{ID: "f", Kind: "fetch", Signatories: []string{"alice::1"}, Stakeholders: []string{"alice::1"}, ActingParties: []string{"alice::1"}, ByKey: true}, false},
 		{"exercise by key with maintainer outside signatories", &prepared.Node{ID: "x", Kind: "exercise", Signatories: []string{"alice::1"}, Stakeholders: []string{"alice::1"}, ActingParties: []string{"alice::1"}, KeyMaintainers: []string{"bob::1"}, ByKey: true}, false},

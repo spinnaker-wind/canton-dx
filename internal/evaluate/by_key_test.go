@@ -157,7 +157,7 @@ func TestC07DecidedConformanceFixtures(t *testing.T) {
 		return Input{Steps: one(notVis("Alice", "Iou:Iou"), ev)}
 	}, outcome: I, reason: ReasonDerivedMismatch})
 
-	// Still-inconclusive cases (UNVERIFIED-SEMANTICS:C-07):
+	// Exhaustive positive QueryByKey is decided: maintainers only.
 	// 1. Positive QueryByKey.
 	qbkPos := func(t testing.TB) *Derived {
 		d := mustDerive(t, iou, derive.Node{
@@ -173,7 +173,7 @@ func TestC07DecidedConformanceFixtures(t *testing.T) {
 	checkRollbackRow(t, oracleRow{id: "C07-QBK-POS-INC", in: func(t testing.TB) Input {
 		ev := with(committed(qbkPos(t)), func(e *StepEvidence) { e.Reads = reads(ReadComplete, abc) })
 		return Input{Steps: one(notVis("Charlie", "Iou:Iou"), ev)}
-	}, outcome: I, reason: "UNVERIFIED-SEMANTICS:C-07"})
+	}, outcome: P})
 	// Positive QueryByKey planted twin still fails OBSERVED-PRESENT.
 	checkRollbackRow(t, oracleRow{id: "C07-QBK-POS-TWIN", in: func(t testing.TB) Input {
 		ev := with(committed(qbkPos(t)), func(e *StepEvidence) { e.Reads = reads(ReadComplete, abc, "Charlie") })

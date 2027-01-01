@@ -1,10 +1,12 @@
-# Live contract-key inconclusive example (C-07 remaining limit).
-# A positive lookupByKey (QueryByKey with non-empty result) does not carry the
-# matched contracts' signatories or stakeholders in the QueryByKey node, so
-# assertions on the looked-up template stay inconclusive
-# UNVERIFIED-SEMANTICS:C-07 and the run exits 6.
+# Live contract-key positive lookup example (C-07).
+# lookup-by-key-hit is lookupByKey on an existing key. It finds the Asset
+# and the prepared QueryByKey node is not exhaustive.
+# lookup-n2-hit is lookupNByKey with n = 2 on the same key. It finds one
+# Asset, so the prepared QueryByKey node is exhaustive and positive.
+# Both are decided with the key maintainers as the informees. Bob is the
+# Asset observer but not a maintainer, and Carol is not a stakeholder.
 version: "1"
-name: contract-key-flags-inconclusive
+name: contract-key-flags-positive-lookup
 dars:
   - .daml/dist/contract-key-flags-0.0.1.dar
 parties:
@@ -41,5 +43,25 @@ steps:
         Alice:
           - "Keys:Gate"
       not_visible:
+        Bob:
+          - "Keys:Asset"
+        Carol:
+          - "Keys:Asset"
+  - id: lookup-n2-hit
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[Keys:Gate]"
+      choice: LookupNAsset
+      args:
+        assetId: "asset-1"
+        n: 2
+    expect:
+      visible:
+        Alice:
+          - "Keys:Gate"
+      not_visible:
+        Bob:
+          - "Keys:Asset"
         Carol:
           - "Keys:Asset"

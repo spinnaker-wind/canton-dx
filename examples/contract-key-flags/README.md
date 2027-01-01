@@ -12,10 +12,11 @@ SDK (`dpm`) and a built `cdx` binary.
   a by-id fetch control and a rolled-back `fetchByKey`. All assertions pass:
   Alice sees `Keys:Gate` and the exercised `Keys:Asset`, while Bob
   (contract observer only) and Carol (non-stakeholder) do not see `Keys:Asset`.
-- `keys-inconclusive.scenario.yaml` (**exit `6`**): Runs a positive
-  `lookupByKey` (hit). Because a `QueryByKey` node does not carry the matched
-  contracts' signatories or stakeholders, Carol's `not_visible` assertion on
-  `Keys:Asset` stays inconclusive `UNVERIFIED-SEMANTICS:C-07`.
+- `keys-inconclusive.scenario.yaml` (**exit `0`**): Runs a positive
+  `lookupByKey` (hit, not exhaustive) and an exhaustive positive
+  `lookupNByKey`. Both are decided with the key maintainers as the
+  informees. Bob (contract observer only) and Carol (non-stakeholder)
+  pass `not_visible` on `Keys:Asset`.
 - `keys-fetch-informee.scenario.yaml` (**exit `1`**): Alice is the signatory and
   acting party of a committed fetch by contract id and of a committed fetch by
   key. Her `not_visible` assertion on `Keys:Asset` fails
