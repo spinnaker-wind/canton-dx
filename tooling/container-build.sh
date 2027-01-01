@@ -15,6 +15,7 @@
 #   VERSION   release version without the leading "v", for example 0.2.0.
 #   SHA       full 40-hex commit the release was built from (OCI revision label).
 #   TIME      commit time in ISO 8601 (OCI created label); also SOURCE_DATE_EPOCH.
+#   --no-cache  optional. Pass --no-cache to buildx so a cached layer cannot hide a difference.
 #   PATH      destination of the exported docker image tar.
 #   DIR       directory holding cdx_VERSION_linux_<arch>.tar.gz and SHA256SUMS.
 #             Default: $RUNNER_TEMP/cdx-release-build when RUNNER_TEMP is set,
@@ -81,6 +82,8 @@ stage_release() {
 
 build() {
   local version="$1" revision="$2" created="$3" output="$4" release_dir="$5" tag="$6"
+  local -a nocache=()
+  if [[ "${NO_CACHE:-0}" == 1 ]]; then nocache=(--no-cache); fi
   [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "--version must look like 0.2.0"
   [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || die "--revision must be a full 40-hex commit SHA"
   [[ "$created" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$ ]] \
@@ -100,7 +103,12 @@ build() {
   epoch="$(date -u -d "$created" +%s)" || die "cannot parse --created"
 
   log "building $tag for linux/${PLATFORM_ARCH}"
+  # rewrite-timestamp=true makes BuildKit rewrite file timestamps inside the
+  # exported image to SOURCE_DATE_EPOCH. Without it, SOURCE_DATE_EPOCH only
+  # fixes the image config created time, and checkout and build times stay
+  # in the layer file metadata.
   SOURCE_DATE_EPOCH="$epoch" docker buildx build \
+    ${nocache[@]+"${nocache[@]}"} \
     --platform "linux/${PLATFORM_ARCH}" \
     --provenance=false \
     --build-arg "BASE_IMAGE=$(pin BASE_IMAGE)" \
@@ -123,7 +131,7 @@ build() {
     --build-arg "REVISION=$revision" \
     --build-arg "CREATED=$created" \
     --tag "$tag" \
-    --output "$output" \
+    --output "${output},rewrite-timestamp=true" \
     --file Dockerfile \
     .
   [[ -f "$dest" ]] || die "image tar was not written: $dest"
@@ -239,6 +247,7 @@ VERIFY_PLATFORM=""
 
 main() {
   local version="" revision="" created="" output="" release_dir="" tag="" verify_tar=""
+  NO_CACHE=0
   if [[ "${1:-}" == --verify ]]; then
     shift
     [[ $# -ge 1 ]] || die "usage: --verify PATH [--platform linux/amd64|linux/arm64]"
@@ -265,6 +274,7 @@ main() {
       --output) output="${2:-}"; shift 2 ;;
       --release-dir) release_dir="${2:-}"; shift 2 ;;
       --tag) tag="${2:-}"; shift 2 ;;
+      --no-cache) NO_CACHE=1; shift ;;
       --platform)
         [[ "${2:-}" == linux/amd64 || "${2:-}" == linux/arm64 ]] || die "--platform must be linux/amd64 or linux/arm64"
         PLATFORM_ARCH="${2#linux/}"
