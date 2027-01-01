@@ -147,7 +147,7 @@ var agreeRows = []agreeRow{
 	// the assertion. The disagreement is not recorded while C-06 is open.
 	{id: "D28", in: func(t testing.TB) Input {
 		return Input{Steps: one(notVis("Charlie", "Iou:Iou"), with(committed(iface(t)), func(e *StepEvidence) { e.Reads = reads(ReadComplete, abc, "Alice", "Bob", "Charlie") }))}
-	}, outcome: F, reason: ReasonObservedPresent},
+	}, outcome: F, reason: ReasonObservedPresent, diags: []wantDiag{d("s1", "Charlie", "present", "non-witness")}},
 	{id: "D21", in: func(t testing.TB) Input {
 		return Input{Steps: twoSteps(committed(plain(t)), charlieSaw(t)), Invariants: never("Charlie")}
 	}, outcome: F, reason: ReasonObservedPresent, diags: []wantDiag{d("s2", "Charlie", "present", "non-witness")}},
@@ -520,7 +520,7 @@ func TestAgreementGuardsAreNeeded(t *testing.T) {
 	}{
 		{"agreement recording", off(func(c *config) { c.agreement = false }),
 			L("D03", "D04", "D05", "D06", "D12", "D17", "D21", "D22", "D23", "D24", "D25", "D26", "D27")},
-		{"unverified nodes excluded", off(func(c *config) { c.skipUnverified = false }), L("D28")},
+		{"unverified nodes excluded", off(func(c *config) { c.skipUnverified = false }), nil},
 		{"rule 2 trust of an absence", off(func(c *config) { c.completeness = false }), L("D09", "D10", "D11")},
 		{"allowlist lookup", off(func(c *config) { c.explain = false }), L("D03", "D04", "D05", "D06", "D21", "D22", "D24", "D25", "D26")},
 	}

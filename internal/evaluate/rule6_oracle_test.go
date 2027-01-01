@@ -45,10 +45,10 @@ var m2x6Rows = []oracleRow{
 	// unverified semantics
 	{id: "U04", in: func(t testing.TB) Input {
 		return Input{Steps: one(vis("Bob", "Iou:Iou"), committed(ifaceInRollback(t)))}
-	}, outcome: I, reason: "UNVERIFIED-SEMANTICS:C-06"},
+	}, outcome: P},
 	{id: "U05", in: func(t testing.TB) Input {
 		return Input{Steps: one(vis("Bob", "Iou:Iou"), committed(ifaceInRollback(t))), VerifiedCases: L("C-05")}
-	}, outcome: I, reason: "UNVERIFIED-SEMANTICS:C-06"},
+	}, outcome: P},
 	{id: "U06", in: func(t testing.TB) Input { return Input{Steps: one(notVis("Bob", "Iou:Iou"), bobAbsentDivulged(t))} }, outcome: I, reason: "UNVERIFIED-SEMANTICS:C-05"},
 	{id: "U07", in: func(t testing.TB) Input {
 		return Input{Steps: one(notVis("Bob", "Iou:Iou"), bobAbsentDivulged(t)), VerifiedCases: L("C-05")}
@@ -138,7 +138,7 @@ func TestRule6GuardIsNeeded(t *testing.T) {
 	for _, r := range m2x6Rows {
 		failing[r.id] = len(checkRow(t, r, cfg)) > 0
 	}
-	for _, id := range L("U04", "U05", "U06", "U08", "U11") {
+	for _, id := range L("U06", "U08", "U11") {
 		if !failing[id] {
 			t.Errorf("row %s still passes with rule 6 off", id)
 		}
@@ -161,8 +161,11 @@ func TestUnverifiedEvidenceListsEveryOpenCase(t *testing.T) {
 			t.Fatal(err)
 		}
 		got, _ := res.Entries[0].Evidence["unverified"].([]string)
-		if !slices.Equal(got, L("C-06")) {
-			t.Errorf("verified %v: evidence.unverified = %v, want [C-06]", verified, got)
+		if len(got) != 0 {
+			t.Errorf("verified %v: evidence.unverified = %v, want none", verified, got)
+		}
+		if res.Entries[0].Outcome != P {
+			t.Errorf("verified %v: outcome = %s, want pass", verified, res.Entries[0].Outcome)
 		}
 	}
 }

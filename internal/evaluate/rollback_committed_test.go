@@ -85,10 +85,10 @@ func TestRollbackDoesNotLiftInterfaceGate(t *testing.T) {
 	// Leaving out the rolled-back lookup must not lift C-06.
 	checkRollbackRow(t, oracleRow{id: "RB09", in: func(t testing.TB) Input {
 		return Input{Steps: one(notVis("Charlie", "Iou:Iou"), committed(ifaceInRollback(t)))}
-	}, outcome: I, reason: "UNVERIFIED-SEMANTICS:C-06"})
+	}, outcome: P})
 	checkRollbackRow(t, oracleRow{id: "RB10", in: func(t testing.TB) Input {
 		return Input{Steps: one(vis("Bob", "Iou:Iou"), committed(ifaceInRollback(t)))}
-	}, outcome: I, reason: "UNVERIFIED-SEMANTICS:C-06"})
+	}, outcome: P})
 }
 
 func TestKeyLookupGateUnchanged(t *testing.T) {

@@ -148,7 +148,15 @@ func TestOtherUnverifiedCasesStillExcludeAgreement(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := res.Entries[0]; len(got.Diagnostics) != 0 {
+			got := res.Entries[0]
+			if name == "interface" {
+				// Interface exercises are decided, so the disagreement is recorded.
+				if len(got.Diagnostics) != 1 {
+					t.Errorf("diagnostics = %+v, want one", got.Diagnostics)
+				}
+				return
+			}
+			if len(got.Diagnostics) != 0 {
 				t.Errorf("diagnostics = %+v, want none", got.Diagnostics)
 			}
 		})

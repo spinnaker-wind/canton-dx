@@ -658,10 +658,9 @@ func (e evaluator) authorizers(st Step, a scenario.Authorizers) Entry {
 	}
 	set := map[string]bool{}
 	for _, r := range ev.Roots {
-		if r.Kind == derive.KindExercise && r.Interface && e.cfg.unverified {
-			m["unverified"] = []string{derive.CaseInterface}
-			return ent(inconclusive(ReasonUnverified+":"+derive.CaseInterface, m))
-		}
+		// A root interface exercise has the same authorizers as a
+		// template exercise: its acting parties, which the prepared
+		// tree records. It is not held at C-06.
 		parties := r.Signatories
 		if r.Kind == derive.KindExercise {
 			parties = r.ActingParties

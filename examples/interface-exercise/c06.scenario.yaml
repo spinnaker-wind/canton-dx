@@ -1,0 +1,120 @@
+version: "1"
+name: interface-exercise-c06
+dars:
+  - .daml/dist/interface-exercise-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+  - Dave
+steps:
+  - id: create-coin
+    actAs: [Alice]
+    create:
+      template: "#interface-exercise:Probe:Coin"
+      args:
+        owner: $Alice
+        watcher: $Carol
+        reader: $Bob
+        holder: $Dave
+  - id: create-gate
+    actAs: [Alice]
+    create:
+      template: "#interface-exercise:Probe:Gate"
+      args:
+        owner: $Alice
+  - id: peek-interface
+    actAs: [Alice]
+    exercise:
+      contract: "$create-coin.created[Probe:Coin]"
+      choice: Peek
+      interface: "#interface-exercise:Probe:Token"
+      args: {}
+    expect:
+      visible:
+        Alice: [Probe:Coin]
+        Carol: [Probe:Coin]
+      not_visible:
+        Bob: [Probe:Coin]
+        Dave: [Probe:Coin]
+  - id: fetch-interface
+    actAs: [Alice]
+    exercise:
+      contract: "$create-gate.created[Probe:Gate]"
+      choice: FetchToken
+      args:
+        cid: "$create-coin.created[Probe:Coin]"
+    expect:
+      visible:
+        Alice: [Probe:Gate]
+      not_visible:
+        Bob: [Probe:Coin]
+        Carol: [Probe:Coin]
+        Dave: [Probe:Coin]
+  - id: delegate-peek
+    actAs: [Dave]
+    exercise:
+      contract: "$create-coin.created[Probe:Coin]"
+      choice: DelegatePeek
+      interface: "#interface-exercise:Probe:Token"
+      args:
+        actor: $Dave
+    expect:
+      visible:
+        Alice: [Probe:Coin]
+        Carol: [Probe:Coin]
+        Dave: [Probe:Coin]
+      not_visible:
+        Bob: [Probe:Coin]
+  - id: make-note
+    actAs: [Alice]
+    exercise:
+      contract: "$create-coin.created[Probe:Coin]"
+      choice: MakeNote
+      interface: "#interface-exercise:Probe:Token"
+      args: {}
+    expect:
+      visible:
+        Alice: [Probe:Note]
+        Carol: [Probe:Note]
+      not_visible:
+        Bob: [Probe:Note]
+        Dave: [Probe:Note]
+  - id: call-interface-choice
+    actAs: [Alice]
+    exercise:
+      contract: "$create-coin.created[Probe:Coin]"
+      choice: CallInterfaceChoice
+      args: {}
+    expect:
+      visible:
+        Alice: [Probe:Coin]
+        Carol: [Probe:Coin]
+      not_visible:
+        Bob: [Probe:Coin]
+        Dave: [Probe:Coin]
+  - id: use-interface-fetch
+    actAs: [Alice]
+    exercise:
+      contract: "$create-coin.created[Probe:Coin]"
+      choice: UseInterfaceFetch
+      args: {}
+    expect:
+      visible:
+        Alice: [Probe:Coin]
+      not_visible:
+        Bob: [Probe:Coin]
+        Dave: [Probe:Coin]
+  - id: retire-interface
+    actAs: [Alice]
+    exercise:
+      contract: "$create-coin.created[Probe:Coin]"
+      choice: Retire
+      interface: "#interface-exercise:Probe:Token"
+      args: {}
+    expect:
+      visible:
+        Alice: [Probe:Coin]
+        Bob: [Probe:Coin]
+        Carol: [Probe:Coin]
+        Dave: [Probe:Coin]

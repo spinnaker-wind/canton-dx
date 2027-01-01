@@ -3429,7 +3429,7 @@ INTERFACE_EXERCISE_REL="examples/interface-exercise"
 # implementing template (template-path.scenario.yaml) is run and its exit
 # code and report are logged for comparison only, as the proposal says.
 step_interface_exercise_check() {
-  local label="interface-exercise-check" direct_rc template_rc bad=0
+  local label="interface-exercise-check" direct_rc template_rc c06_rc bad=0
   live_check_setup "$label"
   live_check_fixture "$label" "$INTERFACE_EXERCISE_REL" 'interface-exercise-*.dar'
   live_check_test "$label" "$LIVE_WORK/direct" "$LIVE_PROJ" direct.scenario.yaml
@@ -3440,10 +3440,60 @@ step_interface_exercise_check() {
   [[ "$direct_rc" -eq 0 ]] || { log "${label}: direct interface exercise exited ${direct_rc}, want 0"; bad=1; }
   live_assert_report "${label} direct" "$LIVE_WORK/direct.json" \
     '{"other_assertions_pass": true, "steps": {"create-coin": "ok", "retire-direct": "ok"}}' || bad=1
-  live_check_dump "$label" "$LIVE_WORK/direct.json" "$LIVE_WORK/template.json"
+  # c06.scenario.yaml exercises the interface shapes checked live:
+  # a non-consuming interface choice (Peek), a consuming interface choice
+  # (Retire), a delegated non-consuming interface choice whose actor is
+  # not a signatory (DelegatePeek), a create under a non-consuming
+  # interface choice (MakeNote), an interface choice reached from a
+  # template choice (CallInterfaceChoice), and fetches of an interface
+  # contract id (FetchToken and UseInterfaceFetch). Each visibility
+  # assertion must pass, and the report must not hold
+  # UNVERIFIED-SEMANTICS:C-06.
+  live_check_test "$label" "$LIVE_WORK/c06" "$LIVE_PROJ" c06.scenario.yaml
+  c06_rc="$LIVE_RC"
+  log "${label}: c06 exit ${c06_rc}"
+  [[ "$c06_rc" -eq 0 ]] || { log "${label}: c06.scenario.yaml exited ${c06_rc}, want 0"; bad=1; }
+  if [[ -f "$LIVE_WORK/c06.json" ]]; then
+    if grep -q "UNVERIFIED-SEMANTICS:C-06" "$LIVE_WORK/c06.json"; then
+      log "${label}: c06 report still holds UNVERIFIED-SEMANTICS:C-06"; bad=1
+    fi
+  else
+    log "${label}: no report $LIVE_WORK/c06.json"; bad=1
+  fi
+  live_assert_report "${label} c06" "$LIVE_WORK/c06.json" '{"assertions": {
+    "peek-interface.expect.visible[Alice][Probe:Coin]": ["pass", ""],
+    "peek-interface.expect.visible[Carol][Probe:Coin]": ["pass", ""],
+    "peek-interface.expect.not_visible[Bob][Probe:Coin]": ["pass", ""],
+    "peek-interface.expect.not_visible[Dave][Probe:Coin]": ["pass", ""],
+    "fetch-interface.expect.visible[Alice][Probe:Gate]": ["pass", ""],
+    "fetch-interface.expect.not_visible[Bob][Probe:Coin]": ["pass", ""],
+    "fetch-interface.expect.not_visible[Carol][Probe:Coin]": ["pass", ""],
+    "fetch-interface.expect.not_visible[Dave][Probe:Coin]": ["pass", ""],
+    "delegate-peek.expect.visible[Alice][Probe:Coin]": ["pass", ""],
+    "delegate-peek.expect.visible[Carol][Probe:Coin]": ["pass", ""],
+    "delegate-peek.expect.visible[Dave][Probe:Coin]": ["pass", ""],
+    "delegate-peek.expect.not_visible[Bob][Probe:Coin]": ["pass", ""],
+    "make-note.expect.visible[Alice][Probe:Note]": ["pass", ""],
+    "make-note.expect.visible[Carol][Probe:Note]": ["pass", ""],
+    "make-note.expect.not_visible[Bob][Probe:Note]": ["pass", ""],
+    "make-note.expect.not_visible[Dave][Probe:Note]": ["pass", ""],
+    "call-interface-choice.expect.visible[Alice][Probe:Coin]": ["pass", ""],
+    "call-interface-choice.expect.visible[Carol][Probe:Coin]": ["pass", ""],
+    "call-interface-choice.expect.not_visible[Bob][Probe:Coin]": ["pass", ""],
+    "call-interface-choice.expect.not_visible[Dave][Probe:Coin]": ["pass", ""],
+    "use-interface-fetch.expect.visible[Alice][Probe:Coin]": ["pass", ""],
+    "use-interface-fetch.expect.not_visible[Bob][Probe:Coin]": ["pass", ""],
+    "use-interface-fetch.expect.not_visible[Dave][Probe:Coin]": ["pass", ""],
+    "retire-interface.expect.visible[Alice][Probe:Coin]": ["pass", ""],
+    "retire-interface.expect.visible[Bob][Probe:Coin]": ["pass", ""],
+    "retire-interface.expect.visible[Carol][Probe:Coin]": ["pass", ""],
+    "retire-interface.expect.visible[Dave][Probe:Coin]": ["pass", ""]},
+    "other_assertions_pass": true,
+    "steps": {"create-coin": "ok", "create-gate": "ok", "peek-interface": "ok", "fetch-interface": "ok", "delegate-peek": "ok", "make-note": "ok", "call-interface-choice": "ok", "use-interface-fetch": "ok", "retire-interface": "ok"}}' || bad=1
+  live_check_dump "$label" "$LIVE_WORK/direct.json" "$LIVE_WORK/template.json" "$LIVE_WORK/c06.json"
   live_check_cleanup
-  [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (direct exit ${direct_rc}, template-path exit ${template_rc}); see the output and reports above"
-  log "${label} PASS (direct interface exercise exit 0, retire-direct ok)"
+  [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (direct exit ${direct_rc}, template-path exit ${template_rc}, c06 exit ${c06_rc}); see the output and reports above"
+  log "${label} PASS (direct interface exercise exit 0, retire-direct ok, c06 interface verdicts exit 0)"
 }
 
 # ---- 4. rollback (C-08) live check ---------------------------------------

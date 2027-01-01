@@ -308,9 +308,11 @@ func (w *walker) visit(n Node, parent string, depth int, parentWitnesses, inheri
 	// unv is what this node passes down: interface and rollback mark
 	// their whole subtree; a key lookup is a leaf.
 	unv := slices.Clone(inherited)
-	if n.Kind == KindExercise && n.Interface {
-		unv = addCase(unv, CaseInterface)
-	}
+	// Interface exercises use the same informee rules as template
+	// exercises (Canton Node.Exercise.informeesOfNode does not depend
+	// on interfaceId). The prepared node records signatories,
+	// stakeholders, acting parties, choice observers and consuming.
+	// They are therefore not marked C-06.
 	if n.Kind == KindRollback {
 		unv = addCase(unv, CaseRollback)
 	}

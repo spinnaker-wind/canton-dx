@@ -195,7 +195,7 @@ var oracleRows = []oracleRow{
 	}, outcome: I, reason: ReasonAmbiguousTemplate},
 	{id: "V10", in: steps(one(vis("Alice", "Iou:Iou"), rejected("authorization"))), outcome: F, reason: ReasonStepRejected},
 	{id: "V11", in: steps(one(vis("Alice", "Iou:Iou"), notRun)), outcome: I, reason: ReasonStepNotRun},
-	{id: "V12", in: func(t testing.TB) Input { return Input{Steps: one(vis("Bob", "Iou:Iou"), committed(iface(t)))} }, outcome: I, reason: "UNVERIFIED-SEMANTICS:C-06"},
+	{id: "V12", in: func(t testing.TB) Input { return Input{Steps: one(vis("Bob", "Iou:Iou"), committed(iface(t)))} }, outcome: P},
 
 	// not_visible
 	{id: "N01", in: func(t testing.TB) Input { return Input{Steps: one(notVis("Charlie", "Iou:Iou"), committed(plain(t)))} }, outcome: P},
@@ -258,7 +258,7 @@ var oracleRows = []oracleRow{
 	}))), outcome: P},
 	{id: "A07", in: steps(one(exactly("Alice"), with(committed(nil), func(e *StepEvidence) {
 		e.Roots = []RootAction{{Kind: derive.KindExercise, Signatories: L("Alice"), ActingParties: L("Alice"), Interface: true}}
-	}))), outcome: I, reason: "UNVERIFIED-SEMANTICS:C-06"},
+	}))), outcome: P},
 	{id: "A08", in: steps(one(exactly("Alice"), with(committed(nil), func(e *StepEvidence) { e.Roots = nil }))), outcome: I, reason: ReasonOutcomeUnread},
 	{id: "A09", in: steps(one(exactly("Alice"), rejected(""))), outcome: F, reason: ReasonStepRejected},
 	{id: "A10", in: steps(one(exactly("Alice", "Bob"), with(committed(nil), func(e *StepEvidence) {
@@ -475,7 +475,7 @@ func TestEveryGuardIsNeeded(t *testing.T) {
 	}{
 		{"completeness (rule 2)", config{derived: true, unverified: true, packages: true}, L("V04", "N04", "N05", "N06", "N07", "N08", "N09", "N10", "N11", "I03")},
 		{"derived agreement (rule 1)", config{completeness: true, unverified: true, packages: true}, L("N03", "N12")},
-		{"unverified semantics (rule 6)", config{completeness: true, derived: true, packages: true}, L("V07", "V12", "A07")},
+		{"unverified semantics (rule 6)", config{completeness: true, derived: true, packages: true}, L("V07")},
 		{"package names", config{completeness: true, derived: true, unverified: true}, L("V09", "N16")},
 	}
 	for _, c := range cases {
@@ -513,7 +513,7 @@ func TestUnverifiedCasesAreSurfaced(t *testing.T) {
 	for _, c := range []struct {
 		d    *Derived
 		want string
-	}{{iface(t), "C-06"}, {lookup, "C-07"}} {
+	}{{lookup, "C-07"}} {
 		for _, e := range []*scenario.Expect{vis("Alice", "Iou:Iou"), notVis("Charlie", "Iou:Iou")} {
 			ev := committed(c.d)
 			ev.Reads = reads(ReadComplete, abc, "Alice")

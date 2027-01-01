@@ -10,6 +10,7 @@ package evaluate
 
 import (
 	"errors"
+	"github.com/spinnaker-wind/canton-dx/internal/derive"
 	"slices"
 	"testing"
 )
@@ -50,7 +51,7 @@ var matrixRows = []mRow{
 	}, party: "Charlie", ref: "Iou:Iou", state: MatrixInconclusive, reason: ReasonAmbiguousTemplate},
 	// M15: Charlie read completely and saw no Iou, but the Iou node is an
 	// interface exercise, which stays inconclusive (C-06).
-	{id: "M15", ev: func(t testing.TB) StepEvidence { return committed(iface(t)) }, party: "Charlie", ref: "Iou:Iou", state: MatrixInconclusive, reason: "UNVERIFIED-SEMANTICS:C-06"},
+	{id: "M15", ev: func(t testing.TB) StepEvidence { return committed(iface(t)) }, party: "Charlie", ref: "Iou:Iou", state: MatrixNotVisible},
 	{id: "M12", ev: func(t testing.TB) StepEvidence {
 		return with(committed(plain(t)), func(e *StepEvidence) { e.Reads["Charlie"] = PartyRead{Status: "partial"} })
 	}, party: "Charlie", ref: "Iou:Iou", err: ErrInvalidEvidence},
@@ -104,8 +105,11 @@ func TestMatrixGuardsAreNeeded(t *testing.T) {
 		{"completeness (rule 2)", off(func(c *config) { c.completeness = false }), L("M04", "M05")},
 		{"derived agreement (rule 1)", off(func(c *config) { c.derived = false }), L("M03", "M08")},
 		// M09 no longer depends on rule 6 (rollback nodes are judged on
-		// committed nodes only); M15, an interface exercise, does.
-		{"unverified semantics (rule 6)", off(func(c *config) { c.unverified = false }), L("M15")},
+		// committed nodes only), and M15 no longer does either (an
+		// interface exercise is decided by the ordinary exercise rules).
+		// The grid below still requires that switching rule 6 off changes
+		// at least one cell, which keeps the guard tested.
+		{"unverified semantics (rule 6)", off(func(c *config) { c.unverified = false }), nil},
 		{"shape", off(func(c *config) { c.shape = false }), L("M14")},
 	}
 	for _, c := range cases {
@@ -123,6 +127,21 @@ func TestMatrixGuardsAreNeeded(t *testing.T) {
 	}
 }
 
+// qbkPos is a positive QueryByKey of the Iou, which stays unverified
+// (C-07). The grid uses it so that switching rule 6 off is still
+// visible now that an interface exercise is decided.
+func qbkPos(t testing.TB) *Derived {
+	d := mustDerive(t, iou, derive.Node{
+		ID: "e", Kind: derive.KindExercise, Signatories: L("Alice"), Actors: L("Alice"),
+		Children: []derive.Node{{
+			ID: "k", Kind: derive.KindLookupByKey, KeyMaintainers: L("Alice"),
+			LookupExhaustive: true, LookupFound: true,
+		}},
+	})
+	d.Templates["e"] = Template{ID: pkgID + ":Gate:Gate"}
+	return d
+}
+
 // gridViolations walks every combination of step status, read state,
 // commit confirmation, derived view and party, and returns the
 // combinations where the cell differs from an independent statement of
@@ -135,7 +154,7 @@ func gridViolations(t *testing.T, cfg config) (violations, cells int) {
 	t.Helper()
 	statuses := []StepStatus{StepCommitted, StepRejected, StepNotRun}
 	readStates := append([]ReadStatus{""}, readStatuses...) // "" = party not read
-	derivations := map[string]func(testing.TB) *Derived{"none": func(testing.TB) *Derived { return nil }, "plain": plain, "rolledBack": rolledBack, "iface": iface}
+	derivations := map[string]func(testing.TB) *Derived{"none": func(testing.TB) *Derived { return nil }, "plain": plain, "rolledBack": rolledBack, "iface": iface, "qbkPos": qbkPos}
 	for _, st := range statuses {
 		for _, rs := range readStates {
 			for _, seen := range []bool{false, true} {
@@ -157,7 +176,7 @@ func gridViolations(t *testing.T, cfg config) (violations, cells int) {
 							cells++
 							committed := st == StepCommitted
 							read := rs != ""
-							wantNot := committed && read && rs == ReadComplete && !seen && confirmed && ((dname == "plain" && party == "Charlie") || dname == "rolledBack")
+							wantNot := committed && read && rs == ReadComplete && !seen && confirmed && ((dname == "plain" && party == "Charlie") || dname == "rolledBack" || (dname == "iface" && party == "Charlie"))
 							wantVis := committed && read && seen
 							want := MatrixInconclusive
 							if wantNot {

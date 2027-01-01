@@ -1,0 +1,77 @@
+module Probe where
+
+interface Token where
+  viewtype TokenView
+  getOwner : Party
+  choice Retire : ()
+    observer (view this).watcher
+    controller (view this).owner
+    do pure ()
+  nonconsuming choice Peek : ()
+    observer (view this).watcher
+    controller (view this).owner
+    do pure ()
+  nonconsuming choice DelegatePeek : ()
+    with
+      actor : Party
+    observer (view this).watcher
+    controller actor
+    do pure ()
+  nonconsuming choice MakeNote : ContractId Note
+    observer (view this).watcher
+    controller (view this).owner
+    do create Note with owner = (view this).owner; reader = (view this).watcher
+
+data TokenView = TokenView with
+    owner : Party
+    watcher : Party
+  deriving (Eq, Show)
+
+template Note
+  with
+    owner : Party
+    reader : Party
+  where
+    signatory owner
+    observer reader
+
+template Coin
+  with
+    owner : Party
+    watcher : Party
+    reader : Party
+    holder : Party
+  where
+    signatory owner
+    observer reader, holder
+
+    interface instance Token for Coin where
+      view = TokenView with owner; watcher
+      getOwner = owner
+
+    nonconsuming choice UseInterfaceFetch : ()
+      controller owner
+      do
+        let icid = toInterfaceContractId @Token self
+        _ <- fetch icid
+        pure ()
+
+    nonconsuming choice CallInterfaceChoice : ()
+      controller owner
+      do
+        let icid = toInterfaceContractId @Token self
+        exercise icid Peek
+        pure ()
+
+template Gate
+  with
+    owner : Party
+  where
+    signatory owner
+    nonconsuming choice FetchToken : ContractId Token
+      with
+        cid : ContractId Token
+      controller owner
+      do
+        _ <- fetch cid
+        pure cid

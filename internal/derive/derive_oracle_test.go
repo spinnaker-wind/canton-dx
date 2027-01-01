@@ -143,8 +143,8 @@ var oracleRows = []oracleRow{
 	{id: "D15", tx: tx(Node{ID: "iface", Kind: KindExercise, Interface: true, Signatories: L("Alice"),
 		Actors: L("Alice"), ChoiceObservers: L("Bob"), Children: []Node{cr("made", L("Alice"), nil)}}),
 		nodes: map[string]want{
-			"iface": {I: L("Alice", "Bob"), W: L("Alice", "Bob"), U: L(CaseInterface)},
-			"made":  {I: L("Alice"), W: L("Alice", "Bob"), V: L("Bob"), U: L(CaseInterface)}},
+			"iface": {I: L("Alice", "Bob"), W: L("Alice", "Bob")},
+			"made":  {I: L("Alice"), W: L("Alice", "Bob"), V: L("Bob")}},
 		stepI: L("Alice", "Bob"), stepW: L("Alice", "Bob")},
 	{id: "D16", tx: tx(cr("one", L("Alice"), L("Bob")), cr("two", L("Charlie"), nil)),
 		nodes: map[string]want{
