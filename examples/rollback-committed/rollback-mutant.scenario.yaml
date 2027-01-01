@@ -1,0 +1,47 @@
+# Planted failing twin of rollback.scenario.yaml. After the same
+# non-effectful rollback (a lookup by key inside try, then catch), Alice
+# creates a Receipt that Bob observes. The false claim that Bob does not
+# see Rollback:Receipt must fail with OBSERVED-PRESENT (exit 1).
+version: "1"
+name: rollback-committed-mutant
+dars:
+  - .daml/dist/rollback-committed-0.0.1.dar
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: create-asset
+    actAs:
+      - Alice
+    create:
+      template: "#rollback-committed:Rollback:Asset"
+      args:
+        owner: $Alice
+        watcher: $Bob
+        assetId: "asset-1"
+  - id: create-gate
+    actAs:
+      - Alice
+    create:
+      template: "#rollback-committed:Rollback:Gate"
+      args:
+        owner: $Alice
+  - id: try-lookup-then-share
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[Rollback:Gate]"
+      choice: TryLookupThenShare
+      args:
+        assetId: "asset-1"
+        recipient: $Bob
+    expect:
+      visible:
+        Alice:
+          - "Rollback:Receipt"
+      not_visible:
+        Bob:
+          - "Rollback:Receipt"
+        Carol:
+          - "Rollback:Receipt"

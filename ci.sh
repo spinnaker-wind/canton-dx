@@ -3466,11 +3466,13 @@ ROLLBACK_REL="examples/rollback-committed"
 #   not_visible Bob and Carol on Rollback:Receipt = pass;
 #   not_visible Bob and Carol on Rollback:Asset = pass;
 #   step try-lookup-then-commit = ok; every other assertion passes.
+# The planted twin rollback-mutant.scenario.yaml must exit 1 with Bob's
+# not_visible Rollback:Receipt failing OBSERVED-PRESENT.
 # On failure the step prints the first error line of the report and of
-# cdx's stderr, then the report, stdout and stderr, so the cause can be
+# cdx's stderr, then the reports, stdout and stderr, so the cause can be
 # reviewed. No assertion is loosened to get a pass.
 step_rollback_check() {
-  local label="rollback-check" rc bad=0 report first
+  local label="rollback-check" rc twin_rc bad=0 report twin first
   live_check_setup "$label"
   live_check_fixture "$label" "$ROLLBACK_REL" 'rollback-committed-*.dar'
   live_check_test "$label" "$LIVE_WORK/rollback" "$LIVE_PROJ" rollback.scenario.yaml
@@ -3504,10 +3506,30 @@ step_rollback_check() {
     printf -- '----- %s: stderr of cdx test -----\n' "$label" >&2
     cat "$LIVE_WORK/rollback.err" >&2 || true
   fi
-  live_check_dump "$label" "$report"
+  # Planted failing twin: rollback-mutant.scenario.yaml runs the same
+  # non-effectful rollback, then creates a Receipt that Bob observes.
+  # Expected: exit 1; Bob's not_visible Rollback:Receipt fails
+  # OBSERVED-PRESENT; Alice's visible and Carol's not_visible pass; the
+  # step is ok. A twin that exits 0, or fails for another reason, fails
+  # this CI step.
+  live_check_test "$label" "$LIVE_WORK/rollback-mutant" "$LIVE_PROJ" rollback-mutant.scenario.yaml
+  twin_rc="$LIVE_RC"
+  twin="$LIVE_WORK/rollback-mutant.json"
+  [[ "$twin_rc" -eq 1 ]] || { log "${label}: planted twin exited ${twin_rc}, want 1"; bad=1; }
+  live_assert_report "${label} twin" "$twin" '{"assertions": {
+    "try-lookup-then-share.expect.visible[Alice][Rollback:Receipt]": ["pass", ""],
+    "try-lookup-then-share.expect.not_visible[Bob][Rollback:Receipt]": ["fail", "OBSERVED-PRESENT"],
+    "try-lookup-then-share.expect.not_visible[Carol][Rollback:Receipt]": ["pass", ""]},
+    "other_assertions_pass": true,
+    "steps": {"create-asset": "ok", "create-gate": "ok", "try-lookup-then-share": "ok"}}' || bad=1
+  if [[ "$bad" -ne 0 && -f "$twin" ]]; then
+    first="$(grep -o '"reason": "[^"]*"' "$twin" | grep -v 'STEP-NOT-RUN' | grep -v 'OBSERVED-PRESENT' | head -n 1 || true)"
+    log "${label}: first unexpected reason in twin report: ${first:-none}"
+  fi
+  live_check_dump "$label" "$report" "$twin"
   live_check_cleanup
-  [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (exit ${rc}); see the output and report above"
-  log "${label} PASS (exit 0, committed-only verdicts pass, no C-08 or C-07 in the report)"
+  [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (exit ${rc}, twin exit ${twin_rc}); see the output and reports above"
+  log "${label} PASS (exit 0, committed-only verdicts pass, no C-08 or C-07 in the report; planted twin exit 1 with Bob OBSERVED-PRESENT)"
 }
 
 # ---- contract-key (C-07) live check -------------------------------------
@@ -6854,11 +6876,34 @@ live_first_error() {
   printf '%s' "$line"
 }
 
+# live_report_reason FILE: print the first assertion "reason" in a cdx
+# report that is not STEP-NOT-RUN, as a JSON string, or nothing.
+live_report_reason() {
+  local f="$1"
+  [[ -s "$f" ]] || return 0
+  python3 -I -B - "$f" <<'PY' || true
+import json, sys
+try:
+    with open(sys.argv[1], encoding="utf-8") as fh:
+        doc = json.load(fh)
+except Exception:
+    sys.exit(0)
+for a in doc.get("assertions", []):
+    reason = a.get("reason", "")
+    if reason and reason != "STEP-NOT-RUN":
+        print(json.dumps(reason))
+        break
+PY
+}
+
 # live_check_test LABEL OUTBASE DIR SCENARIO: run cdx test, capture stdout and
-# stderr, and on a non-zero exit print the first error line. Always print the
-# full stdout and the full stderr. Sets LIVE_RC.
+# stderr, and on a non-zero exit print the first error line. When neither
+# stderr nor stdout holds a line that looks like an error, and the report
+# records an assertion reason, that reason is printed instead, because cdx
+# writes ledger errors (for example an HTTP 400 code) to the report and not
+# to stderr. Always print the full stdout and the full stderr. Sets LIVE_RC.
 live_check_test() {
-  local label="$1" out="$2" dir="$3" scen="$4" first=""
+  local label="$1" out="$2" dir="$3" scen="$4" first="" reason=""
   LIVE_RC=0
   (cd "$dir" && slog_run "" "${label} ${scen}" "$LIVE_BIN" test --report "${out}.json" "$scen") >"${out}.out" 2>"${out}.err" || LIVE_RC=$?
   log "${label}: cdx test ${scen} exited ${LIVE_RC}"
@@ -6867,7 +6912,17 @@ live_check_test() {
     if [[ -z "$first" ]]; then
       first="$(live_first_error "${out}.out")"
     fi
-    log "${label}: first error line (${scen}): ${first:-<no output>}"
+    if [[ -z "$first" ]] || ! grep -qE 'Error:|error:|failed|exited before|cannot|rejected' <<<"$first"; then
+      reason="$(live_report_reason "${out}.json")"
+      if [[ -n "$reason" ]]; then
+        log "${label}: first error line (${scen}): report reason ${reason}"
+        first=""
+        reason="printed"
+      fi
+    fi
+    if [[ "$reason" != "printed" ]]; then
+      log "${label}: first error line (${scen}): ${first:-<no output>}"
+    fi
   fi
   printf -- '----- %s: stdout of cdx test %s -----\n' "$label" "$scen" >&2
   cat "${out}.out" >&2 || true
