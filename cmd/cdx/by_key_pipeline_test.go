@@ -166,10 +166,15 @@ func TestC07VerdictsThroughPreparedPipeline(t *testing.T) {
 		},
 		{
 			// Canton 3.7.4: QueryByKey informs only the key maintainers
-			// (Node.scala:315), but Canton cannot produce an empty
-			// non-exhaustive result: SBuiltinFun.scala:2461-2470 rejects n < 1,
-			// and ContractStateMachine.scala:584-587 rejects that result.
-			// cdx keeps a hand-built payload fail-closed.
+			// (Node.scala:315), but Canton cannot produce a recorded QueryByKey
+			// with an empty non-exhaustive result: SBuiltinFun.scala:2461-2470
+			// rejects n < 1 in the query builtin, and
+			// ContractStateMachine.scala:584-587 rejects that result. In SDK
+			// 3.7.4 the library lookupNByKey (daml-stdlib 3.7.3,
+			// DA.Internal.Template.Functions.daml lines 231-239) returns [] for
+			// n = 0 without querying the ledger or recording a node. It returns
+			// the same list whether or not the key exists, so the absent node
+			// hides no disclosure. cdx keeps a hand-built payload fail-closed.
 			name:   "non-exhaustive query_by_key stays C-07",
 			entity: "Other",
 			change: func(p *prepared.Node) {

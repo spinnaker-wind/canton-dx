@@ -90,8 +90,12 @@ func remainingDerive(t *testing.T, kind string, byKey bool, key []byte) (Node, d
 // Canton 3.7.4 citations:
 //   - Node.scala:315: QueryByKey.informeesOfNode returns the key maintainers
 //     regardless of the result or the exhaustive flag.
-//   - SBuiltinFun.scala:2461-2470: lookupByKey asks for one contract, and a
-//     limit below one is rejected, so a real miss is exhaustive.
+//   - SBuiltinFun.scala:2461-2470: the Canton query builtin rejects a limit
+//     below one. lookupByKey asks for one contract, so a recorded miss is exhaustive.
+//   - SDK 3.7.4, daml-stdlib 3.7.3 DA.Internal.Template.Functions.daml:231-239:
+//     the library lookupNByKey returns [] for n = 0 without querying the
+//     ledger and records no QueryByKey node. The result is the same whether
+//     or not the key exists, so the missing node hides no disclosure.
 //   - ContractStateMachine.scala:584-587: Canton throws if a recorded
 //     QueryByKey result is empty while exhaustive is false.
 //

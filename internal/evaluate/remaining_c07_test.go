@@ -13,9 +13,12 @@ import (
 // inconclusive. According to the Canton 3.7.4 source, a conforming
 // participant does not produce them:
 //   - Node.scala:315 defines QueryByKey informees as the key maintainers,
-//     while SBuiltinFun.scala:2461-2470 rejects a lookup limit below one and
-//     ContractStateMachine.scala:584-587 rejects an empty non-exhaustive
-//     QueryByKey.
+//     while SBuiltinFun.scala:2461-2470 rejects a lookup limit below one in
+//     the Canton query builtin and ContractStateMachine.scala:584-587 rejects
+//     an empty non-exhaustive QueryByKey. In SDK 3.7.4 the library function
+//     lookupNByKey (daml-stdlib 3.7.3, DA.Internal.Template.Functions.daml
+//     lines 231-239) returns [] for n = 0 without querying or recording a
+//     node. That result reveals nothing about the queried template.
 //   - AuthorizationChecker.scala:82-93 rejects created contracts whose key
 //     maintainers are not signatories, and TransactionCoder.scala:223
 //     requires the same when the internal coder encodes a fetch.
