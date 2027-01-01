@@ -195,14 +195,10 @@ func hasControl(s string) bool {
 	return false
 }
 
-// newPrepareWire validates req and builds the typed request body. It
+// newPrepareWireScheme validates req and builds the typed request body. It
 // reads req and never changes it. The error is fixed text that does not
 // repeat any caller value, because values (party ids, blobs) may be
 // sensitive; it names the field and the rule only.
-func newPrepareWire(req PrepareRequest) (prepareWire, error) {
-	return newPrepareWireScheme(req, HashingSchemeV2)
-}
-
 func newPrepareWireScheme(req PrepareRequest, scheme string) (prepareWire, error) {
 	if req.CommandID == "" || len(req.CommandID) > maxIDBytes || hasControl(req.CommandID) {
 		return prepareWire{}, fmt.Errorf("ledger: prepare: commandId must be 1-%d bytes without control characters", maxIDBytes)
