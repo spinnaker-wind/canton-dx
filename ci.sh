@@ -3499,6 +3499,48 @@ step_interface_exercise_check() {
 # ---- 4. rollback (C-08) live check ---------------------------------------
 ROLLBACK_REL="examples/rollback-committed"
 
+# rollback_assert_derived LABEL REPORT STEP INFORMEES_JSON WITNESSES_JSON
+# requires the report to hold exactly one step named STEP, and that step's
+# derived.informees and derived.witnesses to equal the given JSON lists.
+# derived.informees is the union of the informees of the root nodes only.
+# derived.witnesses is the union of the witnesses of every node
+# (internal/derive/derive.go, Result.ReportDerived). A nested create with an
+# observer therefore adds that observer to witnesses but not to informees.
+# A missing report, a missing or duplicate step, or a missing derived view
+# fails.
+rollback_assert_derived() {
+  python3 -I -B - "$@" <<'PY'
+import json, sys
+
+label, path, sid, inf_text, wit_text = sys.argv[1:6]
+want = {"informees": json.loads(inf_text), "witnesses": json.loads(wit_text)}
+try:
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+except Exception as e:
+    print("%s: cannot read report %s: %s" % (label, path, e), file=sys.stderr)
+    sys.exit(1)
+
+steps = [s for s in doc.get("steps", []) if s.get("id") == sid]
+if len(steps) != 1:
+    print("%s: step %s: found %d steps, want 1" % (label, sid, len(steps)), file=sys.stderr)
+    sys.exit(1)
+derived = steps[0].get("derived")
+if not isinstance(derived, dict):
+    print("%s: step %s has no derived view" % (label, sid), file=sys.stderr)
+    sys.exit(1)
+bad = False
+for key in ("informees", "witnesses"):
+    got = derived.get(key)
+    if got != want[key]:
+        print("%s: step %s derived.%s: got %r, want %r" % (label, sid, key, got, want[key]), file=sys.stderr)
+        bad = True
+    else:
+        print("%s: step %s derived.%s: %s (as expected)" % (label, sid, key, json.dumps(got)), file=sys.stderr)
+sys.exit(1 if bad else 0)
+PY
+}
+
 # step_rollback_check: builds the rollback fixture and runs
 # rollback.scenario.yaml. In step try-lookup-then-commit, Alice looks the
 # Asset up by key inside a try block, throws, and catches the exception, so
@@ -3517,7 +3559,8 @@ ROLLBACK_REL="examples/rollback-committed"
 #   not_visible Bob and Carol on Rollback:Asset = pass;
 #   step try-lookup-then-commit = ok; every other assertion passes.
 # The planted twin rollback-mutant.scenario.yaml must exit 1 with Bob's
-# not_visible Rollback:Receipt failing OBSERVED-PRESENT.
+# not_visible Rollback:Receipt failing OBSERVED-PRESENT, and Bob and Carol
+# not_visible Rollback:Asset must pass in the twin as well.
 # On failure the step prints the first error line of the report and of
 # cdx's stderr, then the reports, stdout and stderr, so the cause can be
 # reviewed. No assertion is loosened to get a pass.
@@ -3546,6 +3589,9 @@ step_rollback_check() {
     "try-lookup-then-commit.expect.not_visible[Carol][Rollback:Asset]": ["pass", ""]},
     "other_assertions_pass": true,
     "steps": {"create-asset": "ok", "create-gate": "ok", "try-lookup-then-commit": "ok"}}' || bad=1
+  # The positive Receipt has no observers, so Alice is both the only root
+  # informee and the only witness.
+  rollback_assert_derived "${label}" "$report" try-lookup-then-commit '["Alice"]' '["Alice"]' || bad=1
   if [[ "$bad" -ne 0 ]]; then
     if [[ -f "$report" ]]; then
       first="$(grep -o '"reason": "[^"]*"' "$report" | grep -v 'STEP-NOT-RUN' | head -n 1 || true)"
@@ -3569,9 +3615,17 @@ step_rollback_check() {
   live_assert_report "${label} twin" "$twin" '{"assertions": {
     "try-lookup-then-share.expect.visible[Alice][Rollback:Receipt]": ["pass", ""],
     "try-lookup-then-share.expect.not_visible[Bob][Rollback:Receipt]": ["fail", "OBSERVED-PRESENT"],
-    "try-lookup-then-share.expect.not_visible[Carol][Rollback:Receipt]": ["pass", ""]},
+    "try-lookup-then-share.expect.not_visible[Bob][Rollback:Asset]": ["pass", ""],
+    "try-lookup-then-share.expect.not_visible[Carol][Rollback:Receipt]": ["pass", ""],
+    "try-lookup-then-share.expect.not_visible[Carol][Rollback:Asset]": ["pass", ""]},
     "other_assertions_pass": true,
     "steps": {"create-asset": "ok", "create-gate": "ok", "try-lookup-then-share": "ok"}}' || bad=1
+  # The twin's derived lists differ by design. The root node is the Gate
+  # exercise by Alice, so Alice is the only informee listed in
+  # derived.informees. Bob observes the Receipt that the choice creates, so
+  # Bob witnesses that nested node and appears in derived.witnesses. The
+  # ledger observation of Bob reading the Receipt decides his assertion above.
+  rollback_assert_derived "${label} twin" "$twin" try-lookup-then-share '["Alice"]' '["Alice", "Bob"]' || bad=1
   if [[ "$bad" -ne 0 && -f "$twin" ]]; then
     first="$(grep -o '"reason": "[^"]*"' "$twin" | grep -v 'STEP-NOT-RUN' | grep -v 'OBSERVED-PRESENT' | head -n 1 || true)"
     log "${label}: first unexpected reason in twin report: ${first:-none}"
