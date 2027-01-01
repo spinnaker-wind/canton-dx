@@ -15,7 +15,6 @@ import (
 
 	"github.com/spinnaker-wind/canton-dx/internal/ledger"
 	"github.com/spinnaker-wind/canton-dx/internal/prepared"
-	"github.com/spinnaker-wind/canton-dx/internal/prepared/pb/com/daml/ledger/api/v2/interactive"
 	"github.com/spinnaker-wind/canton-dx/internal/sanitize"
 )
 
@@ -185,7 +184,11 @@ func Prepare(ctx context.Context, led Ledger, req ledger.PrepareRequest) (*Answe
 		}
 		return nil, envErr("prepare failed without a ledger decision", perr)
 	}
-	tree, err := prepared.Decode(ps.Transaction, interactive.HashingSchemeVersion_HASHING_SCHEME_VERSION_V2)
+	scheme, err := prepared.ParseHashingScheme(ps.HashingSchemeVersion)
+	if err != nil {
+		return nil, envErr("the prepared transaction could not be decoded (fail closed)", err)
+	}
+	tree, err := prepared.Decode(ps.Transaction, scheme)
 	if err != nil {
 		return nil, envErr("the prepared transaction could not be decoded (fail closed)", err)
 	}

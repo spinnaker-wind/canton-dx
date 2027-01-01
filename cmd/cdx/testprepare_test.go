@@ -58,13 +58,14 @@ func loadPrepareFixture(t *testing.T) *ledger.PreparedSubmission {
 	var body struct {
 		PreparedTransaction     []byte `json:"preparedTransaction"`
 		PreparedTransactionHash []byte `json:"preparedTransactionHash"`
+		HashingSchemeVersion    string `json:"hashingSchemeVersion"`
 	}
 	if err := json.Unmarshal(raw, &body); err != nil {
 		t.Fatal(err)
 	}
 	var hash [32]byte
 	copy(hash[:], body.PreparedTransactionHash)
-	return &ledger.PreparedSubmission{Transaction: body.PreparedTransaction, Hash: hash}
+	return &ledger.PreparedSubmission{Transaction: body.PreparedTransaction, Hash: hash, HashingSchemeVersion: body.HashingSchemeVersion}
 }
 
 func withNoSleep(t *testing.T) *int {
