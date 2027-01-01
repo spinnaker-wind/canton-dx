@@ -394,12 +394,13 @@ later, this page will describe how to verify a signature.
 
 The build already pins the base image by digest, the Debian snapshot timestamps and apt package versions, and the Temurin and dpm downloads by URL and sha256. The cdx archive placed in the build context comes from the release dry-run, which checks its own archives byte for byte. The script sets `SOURCE_DATE_EPOCH` from the created-time argument, which the container workflows set to the commit time. Buildx passes that value to the Dockerfile frontend. BuildKit uses it for the image config `created` time. File timestamps inside the image are rewritten to that value only when the exporter option `rewrite-timestamp=true` is set.
 
-This change adds four hardening steps:
+This change adds five hardening steps:
 
 - The docker exporter is called with `rewrite-timestamp=true`.
 - The Dockerfile removes `/var/log/apt`, `/var/log/dpkg.log`, and `/var/log/alternatives.log` after each apt install. apt and dpkg write the build time into those logs, and that text is file content, so rewriting timestamps does not make it stable.
 - After `useradd`, the Dockerfile sets the cdx password-change day in `/etc/shadow` to 0. `useradd` records the day the account was created, which changes with the build date.
 - The Dockerfile removes `/var/cache/ldconfig/aux-cache` after each apt install. That cache records inode numbers, change times and device ids, which differ between builds.
+- The Dockerfile copies `ci.sh`, `tooling/versions.env`, `tooling/daml-sdk.digests`, `tooling/canton-dx-sdk-setup` and `container/TEMURIN-SOURCE.txt` into a separate `context` stage, sets the modification time of every file and directory there to `SOURCE_DATE_EPOCH`, and copies them from that stage into the final image. Files copied straight from the build context kept the modification time they had on the build host. `rewrite-timestamp=true` lowers a modification time that is later than `SOURCE_DATE_EPOCH` to `SOURCE_DATE_EPOCH`, but it keeps a modification time that is earlier. Without this step, a context file older than the commit time made the image depend on that file's modification time. The `context` stage is not part of the final image, and the final image has the same number of layers as before.
 
 `tooling/container-build.sh` also accepts a no-cache option, which passes the matching no-cache option to buildx. The container-repro workflow passes it through `tooling/container-repro-check.sh`; the other container workflows do not pass it.
 
@@ -409,7 +410,7 @@ This change adds four hardening steps:
 bash tooling/container-repro-check.sh --version 0.3.0 --release-dir DIR
 ```
 
-`DIR` must contain `cdx_0.3.0_linux_amd64.tar.gz` and `SHA256SUMS`, or the matching arm64 archive when the arm64 platform is selected. The script builds the image twice with the no-cache option, gives the copied context files a different modification time before each build, and compares the config digest and the ordered layer digests inside the two exported tars. If they differ, it lists the files in the differing layers whose metadata or content differ. It prints the sha256 of each outer tar, but that checksum is not the pass condition.
+`DIR` must contain `cdx_0.3.0_linux_amd64.tar.gz` and `SHA256SUMS`, or the matching arm64 archive when the arm64 platform is selected. The script builds the image twice with the no-cache option, gives the copied context files a different modification time before each build, 2001-01-01 before the first and 2002-02-02 before the second, both earlier than the commit time, and compares the config digest and the ordered layer digests inside the two exported tars. If they differ, it lists the files in the differing layers whose metadata or content differ. It prints the sha256 of each outer tar, but that checksum is not the pass condition.
 
 The check needs Docker and Buildx, with a builder that can export `type=docker,dest=PATH`. If either is missing, the script exits 2 and builds nothing. It does not install anything, log in, or push.
 
@@ -423,7 +424,7 @@ This result covers those two linux/amd64 builds. The same comparison was repeate
 
 ### CI reproducibility gate
 
-The `container-repro` workflow runs on pushes to `main`, on pull requests targeting `main`, and on manual dispatch. One job checks out one commit: the pull-request head commit, or the pushed commit. It builds the release archives once, then runs `tooling/container-repro-check.sh` for `linux/amd64`. That script builds the candidate image twice with the no-cache option and gives the copied context files a different modification time before each build. The job passes only when all of the following hold:
+The `container-repro` workflow runs on pushes to `main`, on pull requests targeting `main`, and on manual dispatch. One job checks out one commit: the pull-request head commit, or the pushed commit. It builds the release archives once, then runs `tooling/container-repro-check.sh` for `linux/amd64`. That script builds the candidate image twice with the no-cache option and gives the copied context files a different modification time before each build, 2001-01-01 before the first and 2002-02-02 before the second, both earlier than the commit time,. The job passes only when all of the following hold:
 
 - both builds succeed;
 - both exported image tars and the comparison report exist and are not empty;
@@ -432,6 +433,8 @@ The `container-repro` workflow runs on pushes to `main`, on pull requests target
 - `tooling/container-build.sh --verify` passes on both exported images.
 
 A build error, a missing output, or a digest mismatch fails the job. The job uses read-only repository permissions, no secrets, and the BuildKit image `moby/buildkit@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c`. The container-smoke, container-multiarch-smoke and publish-ghcr workflows use the same pinned BuildKit image.
+
+The first run of this gate, at `4f66fd4d4997216bec48c8e88bafd90fb8aaf703`, failed. The two builds differed only in the modification times of the five files copied from the build context, and those modification times were the two stamps set by the check script. That showed the gap described above. The `context` stage was added to close it. The check script was not changed.
 
 Limits of the gate:
 

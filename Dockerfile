@@ -55,6 +55,21 @@ RUN cd /release && sha256sum -c --ignore-missing SHA256SUMS \
  && tar -xzf /release/cdx_*_${cdx_arch}.tar.gz -C /out/cdx --strip-components=1 \
  && sha256sum /out/dpm/dpm | cut -d' ' -f1 > /out/dpm.sha256
 
+# Files copied from the build context keep the modification time they had on
+# the build host. rewrite-timestamp=true lowers a modification time that is
+# later than SOURCE_DATE_EPOCH to SOURCE_DATE_EPOCH, but it keeps a
+# modification time that is earlier. Copy the context files into this stage
+# and set every modification time there to SOURCE_DATE_EPOCH, so the layers
+# copied into the final image do not depend on host modification times.
+# This stage is not part of the final image.
+FROM ${BASE_IMAGE}@${BASE_IMAGE_INDEX_DIGEST} AS context
+ARG SOURCE_DATE_EPOCH
+COPY ci.sh /ctx/ci.sh
+COPY tooling/versions.env tooling/daml-sdk.digests /ctx/tooling/
+COPY tooling/canton-dx-sdk-setup /ctx/tooling/canton-dx-sdk-setup
+COPY container/TEMURIN-SOURCE.txt /ctx/container/TEMURIN-SOURCE.txt
+RUN test -n "${SOURCE_DATE_EPOCH}"  && find /ctx -exec touch -h -d "@${SOURCE_DATE_EPOCH}" -- {} +
+
 FROM ${BASE_IMAGE}@${BASE_IMAGE_INDEX_DIGEST}
 ARG DEBIAN_SNAPSHOT_DEBIAN
 ARG DEBIAN_SNAPSHOT_SECURITY
@@ -98,10 +113,10 @@ COPY --from=fetch /out/dpm.sha256 /opt/canton-dx/dpm.sha256
 COPY --from=fetch /out/cdx/cdx /usr/local/bin/cdx
 COPY --from=fetch /out/cdx/LICENSE /out/cdx/NOTICE /opt/canton-dx/licenses/canton-dx/
 COPY --from=fetch /out/cdx/THIRD_PARTY_LICENSES/ /opt/canton-dx/licenses/canton-dx/THIRD_PARTY_LICENSES/
-COPY ci.sh /opt/canton-dx/ci.sh
-COPY tooling/versions.env tooling/daml-sdk.digests /opt/canton-dx/tooling/
-COPY tooling/canton-dx-sdk-setup /usr/local/bin/canton-dx-sdk-setup
-COPY container/TEMURIN-SOURCE.txt /opt/canton-dx/licenses/temurin/TEMURIN-SOURCE.txt
+COPY --from=context /ctx/ci.sh /opt/canton-dx/ci.sh
+COPY --from=context /ctx/tooling/versions.env /ctx/tooling/daml-sdk.digests /opt/canton-dx/tooling/
+COPY --from=context /ctx/tooling/canton-dx-sdk-setup /usr/local/bin/canton-dx-sdk-setup
+COPY --from=context /ctx/container/TEMURIN-SOURCE.txt /opt/canton-dx/licenses/temurin/TEMURIN-SOURCE.txt
 ARG TARGETARCH
 # The committed notice names the linux x64 JDK. On linux/arm64 only, name the
 # aarch64 JDK instead. On linux/amd64 the file is left byte-identical.
