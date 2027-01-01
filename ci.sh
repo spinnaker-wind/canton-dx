@@ -7122,22 +7122,36 @@ live_first_error() {
 }
 
 # live_report_reason FILE: print the first assertion "reason" in a cdx
-# report that is not STEP-NOT-RUN, as a JSON string, or nothing.
+# report that is not STEP-NOT-RUN, as a JSON string, or nothing when the
+# report is missing, unreadable or malformed.
 live_report_reason() {
   local f="$1"
   [[ -s "$f" ]] || return 0
   python3 -I -B - "$f" <<'PY' || true
 import json, sys
 try:
+    # This helper is only a diagnostic. Load the report and look for the
+    # first usable reason under one handler, so that valid JSON with an
+    # unexpected structure (a list, null or string at the root, a non-list
+    # "assertions" value, or a non-object assertion) falls back silently
+    # instead of printing a Python traceback into the CI log.
     with open(sys.argv[1], encoding="utf-8") as fh:
         doc = json.load(fh)
+    if not isinstance(doc, dict):
+        sys.exit(0)
+    assertions = doc.get("assertions", [])
+    if not isinstance(assertions, list):
+        sys.exit(0)
+    for a in assertions:
+        reason = a.get("reason", "")
+        # STEP-NOT-RUN is a consequence of an earlier failure, so keep
+        # looking for a reason that explains what went wrong.
+        if reason and reason != "STEP-NOT-RUN":
+            print(json.dumps(reason))
+            break
 except Exception:
+    # Print no reason; the caller then uses the captured stdout or stderr.
     sys.exit(0)
-for a in doc.get("assertions", []):
-    reason = a.get("reason", "")
-    if reason and reason != "STEP-NOT-RUN":
-        print(json.dumps(reason))
-        break
 PY
 }
 
@@ -7148,14 +7162,22 @@ PY
 # writes ledger errors (for example an HTTP 400 code) to the report and not
 # to stderr. Always print the full stdout and the full stderr. Sets LIVE_RC.
 live_check_test() {
-  local label="$1" out="$2" dir="$3" scen="$4" first="" reason=""
+  local label="$1" out="$2" dir="$3" scen="$4" first="" reason="" stdout_first=""
   LIVE_RC=0
   (cd "$dir" && slog_run "" "${label} ${scen}" "$LIVE_BIN" test --report "${out}.json" "$scen") >"${out}.out" 2>"${out}.err" || LIVE_RC=$?
   log "${label}: cdx test ${scen} exited ${LIVE_RC}"
   if [[ "$LIVE_RC" -ne 0 ]]; then
+    # Prefer an error-like line on stderr, then one on stdout. stderr can
+    # hold unrelated output (for example a tool's version banner), which
+    # must not hide an error written to stdout. When neither stream holds
+    # an error-like line, keep the first stderr line, or the first stdout
+    # line when stderr is empty, as the final fallback.
     first="$(live_first_error "${out}.err")"
-    if [[ -z "$first" ]]; then
-      first="$(live_first_error "${out}.out")"
+    if [[ -z "$first" ]] || ! grep -qE 'Error:|error:|failed|exited before|cannot|rejected' <<<"$first"; then
+      stdout_first="$(live_first_error "${out}.out")"
+      if [[ -z "$first" ]] || grep -qE 'Error:|error:|failed|exited before|cannot|rejected' <<<"$stdout_first"; then
+        first="$stdout_first"
+      fi
     fi
     if [[ -z "$first" ]] || ! grep -qE 'Error:|error:|failed|exited before|cannot|rejected' <<<"$first"; then
       reason="$(live_report_reason "${out}.json")"
