@@ -261,3 +261,21 @@ func (r runnerObserver) Observe(ctx context.Context, before, after int64) ([]run
 	}
 	return out, nil
 }
+
+// ObserveEmpty returns a complete empty projection for every provisioned
+// party on this participant, after the rights guard. See
+// observe.Observer.EmptyProjections.
+func (r runnerObserver) ObserveEmpty(ctx context.Context) ([]runner.Projection, error) {
+	projs, err := r.o.EmptyProjections(ctx)
+	var inc *observe.InconclusiveError
+	if errors.As(err, &inc) {
+		return nil, &runner.InconclusiveError{Reason: string(inc.Reason), Party: inc.Party, Detail: inc.Detail, Cause: string(inc.Cause)}
+	} else if err != nil {
+		return nil, err
+	}
+	out := make([]runner.Projection, 0, len(projs))
+	for _, p := range projs {
+		out = append(out, runner.Projection{Party: p.Party, UserID: p.UserID})
+	}
+	return out, nil
+}

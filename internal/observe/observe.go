@@ -846,6 +846,7 @@ func (o *Observer) CheckRights(ctx context.Context) error {
 
 // rightsBreach returns "" when rights is exactly [CanReadAs(party)],
 // else the fixed phrase that RightsError.Detail carries.
+
 func rightsBreach(rights []Right, party string) string {
 	switch {
 	case len(rights) == 0:
@@ -867,6 +868,7 @@ func rightsBreach(rights []Right, party string) string {
 
 // safeKind returns kind when it is a short ASCII identifier, else
 // "an unknown right", so a participant's text is never echoed raw.
+
 func safeKind(kind string) string {
 	if kind == "" || len(kind) > 64 {
 		return "an unknown right"
@@ -877,4 +879,24 @@ func safeKind(kind string) string {
 		}
 	}
 	return kind
+}
+
+// EmptyProjections returns one projection per provisioned party, with no
+// events, after the same rights guard Observe runs before every read.
+// It is used only when a non-submitting participant's ledger end did not
+// advance, so the offset window (before, after] is empty and there is no
+// update to request. The result is a complete read with no events, not a
+// skipped read. A rights failure is returned and is never treated as empty.
+func (o *Observer) EmptyProjections(ctx context.Context) ([]Projection, error) {
+	if o.readers == nil {
+		return nil, errors.New("observe: EmptyProjections needs a successful Provision first")
+	}
+	if err := o.CheckRights(ctx); err != nil {
+		return nil, err
+	}
+	out := make([]Projection, 0, len(o.readers))
+	for _, r := range o.readers {
+		out = append(out, Projection{Party: r.Party, UserID: r.UserID})
+	}
+	return out, nil
 }

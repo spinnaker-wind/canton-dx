@@ -12,10 +12,12 @@ import (
 	"time"
 
 	"github.com/spinnaker-wind/canton-dx/internal/artifact"
+	"github.com/spinnaker-wind/canton-dx/internal/derive"
 	"github.com/spinnaker-wind/canton-dx/internal/exitcode"
 	"github.com/spinnaker-wind/canton-dx/internal/junit"
 	"github.com/spinnaker-wind/canton-dx/internal/ledger"
 	"github.com/spinnaker-wind/canton-dx/internal/parties"
+	"github.com/spinnaker-wind/canton-dx/internal/prepared"
 	"github.com/spinnaker-wind/canton-dx/internal/safeio"
 	"github.com/spinnaker-wind/canton-dx/internal/sanitize"
 	"github.com/spinnaker-wind/canton-dx/internal/selector"
@@ -205,9 +207,10 @@ func runMultiParticipant(ctx context.Context, sc Scenario, deps Deps) (*Report, 
 
 		if anyObserver && out.Committed {
 			var primaryAfter int64
+			witnessHosts, witnessesKnown := witnessHostingParticipants(out.prep, partPartyIDs)
 			obs, projs, primaryAfter, err = observeMultiParticipantStep(
 				ctx, deps.Participants, partOrder, primaryName, hostName,
-				beforeByPart, partPartyIDs,
+				beforeByPart, partPartyIDs, witnessHosts, witnessesKnown,
 			)
 			if errors.As(err, &inc) && outcome == exitcode.OutcomePass {
 				caseOutcome, caseReason = exitcode.OutcomeInconclusive, clip(sanitize.String(inc.Reason))
@@ -435,6 +438,8 @@ func observeMultiParticipantStep(
 	primaryName, hostName string,
 	beforeByPart map[string]int64,
 	partPartyIDs map[string][]string,
+	witnessHosts map[string]bool,
+	witnessesKnown bool,
 ) (*artifact.Observed, []Projection, int64, error) {
 	obs := &artifact.Observed{ByParty: make(map[string]artifact.PartyObservation)}
 	var allProjs []Projection
@@ -466,7 +471,62 @@ func observeMultiParticipantStep(
 			primaryAfter = after
 		}
 
-		projs, err := pDeps.Observer.Observe(ctx, before, after)
+		var projs []Projection
+		if pName != hostName && after == before {
+			// An unchanged ledger end is a complete empty read only when
+			// this participant hosts none of the submitted transaction's
+			// witnesses. See emptyReadAllowed.
+			if !emptyReadAllowed(witnessesKnown, witnessHosts[pName]) {
+				party := ""
+				if ids := partPartyIDs[pName]; len(ids) > 0 {
+					party = ids[0]
+				}
+				detail := "ledger end did not advance and the participant may host a transaction witness"
+				if !witnessesKnown {
+					detail = "ledger end did not advance and the submitted transaction's witness set is unknown"
+				} else if witnessHosts[pName] {
+					detail = "participant hosts a transaction witness and its ledger end did not advance within the witness timeout"
+				}
+				err = &InconclusiveError{
+					Reason: "INCOMPLETE-READ",
+					Party:  party,
+					Cause:  "not_reached_after",
+					Detail: detail,
+				}
+			} else if empty, ok := pDeps.Observer.(interface {
+				ObserveEmpty(context.Context) ([]Projection, error)
+			}); ok {
+				// Guarantee relied on: a Canton participant records a
+				// committed transaction only when it hosts at least one
+				// witness of that transaction. The witness set is taken
+				// from the prepared transaction (stakeholders, informees,
+				// and parties that witness a node through an ancestor),
+				// then mapped through the scenario party-to-participant
+				// assignment. It is not taken from the expected
+				// assertions. If that set names no party hosted here,
+				// this step added no update for this participant to
+				// index, so an unchanged end after the existing witness
+				// wait is a complete read with no events.
+				//
+				// A stronger catch-up proof is not available: ledger
+				// offsets are local to each participant, and the submit
+				// response carries no completion offset, so this
+				// participant's end cannot be compared with the
+				// submission's completion offset.
+				//
+				// The empty read still runs the observer rights guard.
+				// Observers that cannot produce a complete empty read
+				// fall through to Observe, which rejects the empty
+				// window. An empty read is never a pass by default: a
+				// visible expectation still fails when no event is
+				// present.
+				projs, err = empty.ObserveEmpty(ctx)
+			} else {
+				projs, err = pDeps.Observer.Observe(ctx, before, after)
+			}
+		} else {
+			projs, err = pDeps.Observer.Observe(ctx, before, after)
+		}
 		if err != nil {
 			var inc *InconclusiveError
 			if errors.As(err, &inc) && inc != nil {
@@ -530,4 +590,132 @@ func syncNonSubmittingParticipant(ctx context.Context, end LedgerEnder, before i
 		case <-tick.C:
 		}
 	}
+}
+
+// emptyReadAllowed reports whether an unchanged ledger end on a
+// non-submitting participant may be recorded as a complete read with no
+// events. It is allowed only when the witness set is known and this
+// participant hosts none of those witnesses. Otherwise an unchanged end
+// can mean the participant has not caught up, and the read must stay
+// inconclusive.
+func emptyReadAllowed(witnessesKnown, hostsWitness bool) bool {
+	return witnessesKnown && !hostsWitness
+}
+
+// witnessHostingParticipants returns the participants that host at least
+// one witness of the prepared transaction, and whether that set is known.
+// Witnesses are the derive engine's transaction witnesses: stakeholders
+// and informees of every node, plus parties that witness a node through
+// an ancestor. The mapping is the allocated ledger party id to the
+// participant that hosts it. Expected assertions are not consulted.
+//
+// known is false when there is no prepared tree, the tree cannot be
+// derived, or a witness party is not hosted by any declared participant.
+// Callers must then refuse an unchanged non-submitting ledger end.
+func witnessHostingParticipants(prep *PrepareResult, partPartyIDs map[string][]string) (map[string]bool, bool) {
+	hosts := map[string]bool{}
+	if prep == nil || prep.Tree == nil {
+		return hosts, false
+	}
+	tx, ok := preparedDeriveTx(prep.Tree)
+	if !ok {
+		return hosts, false
+	}
+	res, err := derive.Derive(tx)
+	if err != nil {
+		return hosts, false
+	}
+	partyHost := map[string]string{}
+	for pName, ids := range partPartyIDs {
+		for _, id := range ids {
+			partyHost[id] = pName
+		}
+	}
+	for _, w := range res.Witnesses {
+		pName, ok := partyHost[w]
+		if !ok {
+			return map[string]bool{}, false
+		}
+		hosts[pName] = true
+	}
+	return hosts, true
+}
+
+// preparedDeriveTx converts a decoded prepared transaction into the
+// derive engine's input, using declared party fields only. Nodes inside
+// a rollback are omitted: a rolled-back subtree is not a committed
+// effect and informs nobody of one.
+func preparedDeriveTx(t *prepared.Tree) (derive.Tx, bool) {
+	if t == nil {
+		return derive.Tx{}, false
+	}
+	var conv func(n *prepared.Node) (derive.Node, bool)
+	conv = func(n *prepared.Node) (derive.Node, bool) {
+		if n == nil || n.InRollback {
+			return derive.Node{}, false
+		}
+		d := derive.Node{ID: n.ID}
+		switch n.Kind {
+		case "create":
+			d.Kind = derive.KindCreate
+			d.Signatories = append([]string(nil), n.Signatories...)
+			d.Observers = observersMinusSignatories(n)
+		case "exercise":
+			d.Kind = derive.KindExercise
+			d.Signatories = append([]string(nil), n.Signatories...)
+			d.Observers = observersMinusSignatories(n)
+			d.Actors = append([]string(nil), n.ActingParties...)
+			d.ChoiceObservers = append([]string(nil), n.ChoiceObservers...)
+			d.Consuming = n.Consuming
+			d.Interface = n.InterfaceID != ""
+		case "fetch":
+			d.Kind = derive.KindFetch
+			d.Signatories = append([]string(nil), n.Signatories...)
+			d.Observers = observersMinusSignatories(n)
+			d.Actors = append([]string(nil), n.ActingParties...)
+		case "query_by_key":
+			d.Kind = derive.KindLookupByKey
+			d.KeyMaintainers = append([]string(nil), n.KeyMaintainers...)
+		case "rollback":
+			d.Kind = derive.KindRollback
+		default:
+			return derive.Node{}, false
+		}
+		for _, ch := range n.Children {
+			c, ok := conv(ch)
+			if !ok {
+				if ch != nil && ch.InRollback {
+					continue
+				}
+				if d.Kind == derive.KindRollback {
+					continue
+				}
+				return derive.Node{}, false
+			}
+			d.Children = append(d.Children, c)
+		}
+		return d, true
+	}
+	var tx derive.Tx
+	for _, r := range t.Roots {
+		n, ok := conv(r)
+		if !ok {
+			return derive.Tx{}, false
+		}
+		tx.Roots = append(tx.Roots, n)
+	}
+	if len(tx.Roots) == 0 {
+		return derive.Tx{}, false
+	}
+	return tx, true
+}
+
+func observersMinusSignatories(n *prepared.Node) []string {
+	var out []string
+	for _, p := range n.Stakeholders {
+		if !slices.Contains(n.Signatories, p) {
+			out = append(out, p)
+		}
+	}
+	return out
 }
