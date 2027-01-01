@@ -410,6 +410,18 @@ func convert(rn *rawNode, inRollback bool, scheme interactive.HashingSchemeVersi
 	default:
 		return nil, fmt.Errorf("prepared transaction: node %q has an unknown node type", sanitize.String(rn.id))
 	}
+	// A contract key's maintainer list names parties. An empty entry is
+	// not a party: derivation already rejects it as an invalid party, so
+	// refuse the whole payload here for every keyed node kind (Create,
+	// Exercise, Fetch and QueryByKey), including nodes inside a rollback.
+	// Only the empty string is checked here; derivation keeps validating
+	// the other party rules (length, control characters and duplicates).
+	for _, m := range n.KeyMaintainers {
+		if m == "" {
+			errs = append(errs, fmt.Errorf("prepared transaction: node %q has an empty key maintainer", sanitize.String(rn.id)))
+			break
+		}
+	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
