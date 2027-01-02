@@ -149,7 +149,7 @@ cases. Rows D are derivations; rows R are refusals.
 | R16 | rollback with a party field | `ErrInvalidNode` | — | a rollback has no informees |
 | R17 | an empty party name | `ErrInvalidParty` | — | fail closed |
 | R18 | a party repeated in one list | `ErrInvalidParty` | — | fail closed (ambiguous input) |
-| R19 | a party with a control character, or longer than 256 bytes (now: any party outside the Daml-LF party grammar, longer than 255 characters, or whitespace only) | `ErrInvalidParty` | — | fail closed |
+| R19 | a party outside the Daml-LF party grammar (including control and non-ASCII characters), a party longer than 255 characters (ASCII, so bytes equal characters), or a whitespace-only party | `ErrInvalidParty` | — | fail closed |
 | R20 | a tree deeper than MaxDepth | `ErrTooLarge` | — | bounded work |
 | R21 | more than MaxNodes nodes | `ErrTooLarge` | — | bounded work |
 | R22 | `consuming` on a create | `ErrInvalidNode` | — | only exercises consume |
