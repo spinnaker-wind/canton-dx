@@ -1,0 +1,123 @@
+# Planted failing twin. Alice falsely claims not to see her committed fetch by key.
+# Contract-key, interface, and rollback operations each share a Receipt with Carol,
+# while Carol still falsely claims not to see that Receipt.
+version: "1"
+name: three-participant-cross-checks-mutant
+dars:
+  - ".daml/dist/multi-participant-privacy-0.0.1.dar"
+participants:
+  - name: issuer
+    parties:
+      - Alice
+  - name: counterparty
+    parties:
+      - Bob
+  - name: outsider
+    parties:
+      - Carol
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: create-asset
+    actAs:
+      - Alice
+    create:
+      template: "#multi-participant-privacy:CrossChecks:Asset"
+      args:
+        owner: "$Alice"
+        watcher: "$Bob"
+        assetId: asset-1
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Asset"
+        Bob:
+          - "CrossChecks:Asset"
+      not_visible:
+        Carol:
+          - "CrossChecks:Asset"
+  - id: create-gate
+    actAs:
+      - Alice
+    create:
+      template: "#multi-participant-privacy:CrossChecks:Gate"
+      args:
+        owner: "$Alice"
+  - id: create-coin
+    actAs:
+      - Alice
+    create:
+      template: "#multi-participant-privacy:CrossChecks:Coin"
+      args:
+        owner: "$Alice"
+        watcher: "$Bob"
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Coin"
+        Bob:
+          - "CrossChecks:Coin"
+      not_visible:
+        Carol:
+          - "CrossChecks:Coin"
+  - id: fetch-by-key
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[CrossChecks:Gate]"
+      choice: FetchAsset
+      args:
+        assetId: asset-1
+        shareWith: []
+    expect:
+      not_visible:
+        Alice:
+          - "CrossChecks:Asset"
+        Carol:
+          - "CrossChecks:Asset"
+  - id: exercise-by-key
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[CrossChecks:Gate]"
+      choice: ExerciseAsset
+      args:
+        assetId: asset-1
+        shareWith:
+          - "$Carol"
+    expect:
+      not_visible:
+        Carol:
+          - "CrossChecks:Receipt"
+  - id: interface-peek
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-coin.created[CrossChecks:Coin]"
+      choice: Peek
+      interface: "#multi-participant-privacy:CrossChecks:Token"
+      args:
+        shareWith:
+          - "$Carol"
+    expect:
+      not_visible:
+        Carol:
+          - "CrossChecks:Receipt"
+  - id: rolled-back-fetch-by-key
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[CrossChecks:Gate]"
+      choice: TryFetchAsset
+      args:
+        assetId: asset-1
+        shareWith:
+          - "$Carol"
+    expect:
+      not_visible:
+        Alice:
+          - "CrossChecks:Asset"
+        Carol:
+          - "CrossChecks:Receipt"

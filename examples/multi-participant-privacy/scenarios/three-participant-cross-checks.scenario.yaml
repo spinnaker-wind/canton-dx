@@ -1,0 +1,252 @@
+# Three-participant scenario: contract keys, direct interface exercises, and a non-effectful rollback.
+# issuer hosts Alice, counterparty hosts Bob, and outsider hosts Carol.
+version: "1"
+name: three-participant-cross-checks
+dars:
+  - ".daml/dist/multi-participant-privacy-0.0.1.dar"
+participants:
+  - name: issuer
+    parties:
+      - Alice
+  - name: counterparty
+    parties:
+      - Bob
+  - name: outsider
+    parties:
+      - Carol
+parties:
+  - Alice
+  - Bob
+  - Carol
+steps:
+  - id: create-asset
+    actAs:
+      - Alice
+    create:
+      template: "#multi-participant-privacy:CrossChecks:Asset"
+      args:
+        owner: "$Alice"
+        watcher: "$Bob"
+        assetId: asset-1
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Asset"
+        Bob:
+          - "CrossChecks:Asset"
+      not_visible:
+        Carol:
+          - "CrossChecks:Asset"
+  - id: create-gate
+    actAs:
+      - Alice
+    create:
+      template: "#multi-participant-privacy:CrossChecks:Gate"
+      args:
+        owner: "$Alice"
+  - id: create-coin
+    actAs:
+      - Alice
+    create:
+      template: "#multi-participant-privacy:CrossChecks:Coin"
+      args:
+        owner: "$Alice"
+        watcher: "$Bob"
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Coin"
+        Bob:
+          - "CrossChecks:Coin"
+      not_visible:
+        Carol:
+          - "CrossChecks:Coin"
+  - id: create-bob-asset
+    actAs:
+      - Bob
+    create:
+      template: "#multi-participant-privacy:CrossChecks:Asset"
+      args:
+        owner: "$Bob"
+        watcher: "$Alice"
+        assetId: asset-b
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Asset"
+        Bob:
+          - "CrossChecks:Asset"
+      not_visible:
+        Carol:
+          - "CrossChecks:Asset"
+  - id: create-bob-gate
+    actAs:
+      - Bob
+    create:
+      template: "#multi-participant-privacy:CrossChecks:Gate"
+      args:
+        owner: "$Bob"
+  - id: fetch-by-key
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[CrossChecks:Gate]"
+      choice: FetchAsset
+      args:
+        assetId: asset-1
+        shareWith: []
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Gate"
+      not_visible:
+        Bob:
+          - "CrossChecks:Asset"
+        Carol:
+          - "CrossChecks:Asset"
+  - id: exercise-by-key
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[CrossChecks:Gate]"
+      choice: ExerciseAsset
+      args:
+        assetId: asset-1
+        shareWith: []
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Gate"
+          - "CrossChecks:Asset"
+      not_visible:
+        Bob:
+          - "CrossChecks:Asset"
+        Carol:
+          - "CrossChecks:Asset"
+  - id: lookup-by-key-hit
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[CrossChecks:Gate]"
+      choice: LookupAsset
+      args:
+        assetId: asset-1
+        shareWith: []
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Gate"
+      not_visible:
+        Bob:
+          - "CrossChecks:Asset"
+        Carol:
+          - "CrossChecks:Asset"
+  - id: lookup-by-key-miss
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[CrossChecks:Gate]"
+      choice: LookupAsset
+      args:
+        assetId: missing-1
+        shareWith: []
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Gate"
+      not_visible:
+        Bob:
+          - "CrossChecks:Asset"
+        Carol:
+          - "CrossChecks:Asset"
+  - id: counterparty-fetch-by-key
+    actAs:
+      - Bob
+    exercise:
+      contract: "$create-bob-gate.created[CrossChecks:Gate]"
+      choice: FetchAsset
+      args:
+        assetId: asset-b
+        shareWith: []
+    expect:
+      visible:
+        Bob:
+          - "CrossChecks:Gate"
+      not_visible:
+        Alice:
+          - "CrossChecks:Asset"
+        Carol:
+          - "CrossChecks:Asset"
+  - id: interface-peek
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-coin.created[CrossChecks:Coin]"
+      choice: Peek
+      interface: "#multi-participant-privacy:CrossChecks:Token"
+      args:
+        shareWith: []
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Coin"
+        Bob:
+          - "CrossChecks:Coin"
+      not_visible:
+        Carol:
+          - "CrossChecks:Coin"
+  - id: interface-delegate
+    actAs:
+      - Bob
+    exercise:
+      contract: "$create-coin.created[CrossChecks:Coin]"
+      choice: DelegatePeek
+      interface: "#multi-participant-privacy:CrossChecks:Token"
+      args:
+        actor: "$Bob"
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Coin"
+        Bob:
+          - "CrossChecks:Coin"
+      not_visible:
+        Carol:
+          - "CrossChecks:Coin"
+  - id: rolled-back-fetch-by-key
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[CrossChecks:Gate]"
+      choice: TryFetchAsset
+      args:
+        assetId: asset-1
+        shareWith: []
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Gate"
+      not_visible:
+        Alice:
+          - "CrossChecks:Asset"
+        Bob:
+          - "CrossChecks:Asset"
+        Carol:
+          - "CrossChecks:Asset"
+  - id: interface-retire
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-coin.created[CrossChecks:Coin]"
+      choice: Retire
+      interface: "#multi-participant-privacy:CrossChecks:Token"
+      args: {}
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Coin"
+        Bob:
+          - "CrossChecks:Coin"
+      not_visible:
+        Carol:
+          - "CrossChecks:Coin"
