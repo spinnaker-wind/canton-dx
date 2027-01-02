@@ -33,6 +33,8 @@ participants: `issuer` hosts `Alice`, `counterparty` hosts `Bob`, and
 
 CI on `linux/amd64` and `linux/arm64` runs both additional scenarios with
 the existing multi-participant live check.
+For a step-by-step walkthrough, see [Test contract keys, interfaces, and
+rollbacks across participants](../../docs/how-to/test-daml-contract-visibility.md#test-contract-keys-interfaces-and-rollbacks-across-participants).
 
 ## Run
 
