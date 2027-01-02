@@ -643,6 +643,23 @@ jobs:
                   if allowed or (len(blocked), len(shown)) != (1, 0):
                       raise SystemExit("Debian layer self-test failed: install history " + name)
 
+              # Exact install-history matching distinguishes letter case and every trailing
+              # character. Each changed history must remove the Debian exemption.
+              for name, source, target in (
+                  ("different letter case", "apt-get install", "apt-get INSTALL"),
+                  ("trailing newline", " # buildkit", " # buildkit" + chr(10)),
+                  ("extra space before &&", "  && apt-get install", "   && apt-get install"),
+              ):
+                  if source not in install_history:
+                      raise SystemExit("Debian layer self-test fixture missing: " + name)
+                  changed_history = install_history.replace(source, target, 1)
+                  rep_, cfg = report_fixture()
+                  cfg["history"][2]["created_by"] = changed_history
+                  allowed = debian_os_layers(rep_, cfg)
+                  _, blocked, shown = evaluate([debian_result(severity="HIGH", diff_id=apt_diff)], [], allowed)
+                  if changed_history == install_history or allowed or (len(blocked), len(shown)) != (1, 0):
+                      raise SystemExit("Debian layer self-test failed: install history " + name)
+
               # A later layer with the same DiffID as either allowed layer makes attribution ambiguous.
               # Both the report and the image configuration agree, so only the repetition causes rejection.
               def check_repeated_layer(name, repeated):
@@ -692,6 +709,23 @@ jobs:
                       (key + "=changed-" + line.split("=", 1)[1] if line.startswith(key + "=") else line) + "\n"
                       for line in pin_text.splitlines())
                   check_drift("changed " + key, encode_pins(changed), False)
+              # Changing only the last character of a snapshot or package pin must also fail.
+              # Each line below changes exactly one pin and preserves the other pins.
+              for key, old, new_value in (
+                  ("DEBIAN_SNAPSHOT_DEBIAN", "20261224T143313Z", "20261224T143313Y"),
+                  ("DEBIAN_SNAPSHOT_SECURITY", "20261224T154318Z", "20261224T154318Y"),
+                  ("APT_PYTHON3_VERSION", "3.11.2-1+b1", "3.11.2-1+b2"),
+                  ("APT_PYTHON3_11_VERSION", "3.11.2-6+deb12u9", "3.11.2-6+deb12u8"),
+                  ("APT_CA_CERTIFICATES_VERSION", "20250419~deb12u2", "20250419~deb12u3"),
+              ):
+                  original = key + "=" + old
+                  if pin_text.splitlines().count(original) != 1:
+                      raise SystemExit("Debian base drift self-test fixture missing: " + key)
+                  changed = "".join(
+                      ((key + "=" + new_value) if line == original else line) + chr(10)
+                      for line in pin_text.splitlines())
+                  check_drift("last character of " + key, encode_pins(changed), False)
+
               # Each Debian snapshot pin must independently fail the drift check when changed.
               for key, old, new_value in (
                   ("DEBIAN_SNAPSHOT_DEBIAN", "20261224T143313Z", "20261225T143313Z"),
