@@ -11,7 +11,7 @@ This index lists every user-facing and contributor page under `docs/`, other tha
 | Page | Description |
 |---|---|
 | [Two-minute read-only tour](tour.md) | Captured-output walkthrough showing how `cdx` catches a planted privacy leak in `vault-starter-privacy`, with no install needed. |
-| [Multi-participant privacy example](../examples/multi-participant-privacy/README.md) | Two-participant privacy example (v0.4.0) with a passing cross-participant scenario (`bank` and `counterparty`) and a planted failing twin. |
+| [Multi-participant privacy example](../examples/multi-participant-privacy/README.md) | Privacy example with two-participant scenarios first shipped in v0.4.0, plus unreleased three-participant scenarios for contract keys, interface exercises, and a non-effectful rollback; each passing scenario has a planted failing twin. |
 | [Contract-key visibility example (C-07)](../examples/contract-key-flags/README.md) | Single-participant contract-key example (v0.4.0): decided verdicts for fetchByKey, exerciseByKey, and negative lookupByKey; decided verdicts for positive lookupByKey since #48; and a planted failing twin. |
 | [About canton-dx](about.md) | What "DX" stands for, how `cdx` is run, naming trivia, and the design ideas behind the tool. |
 | [Installation](installation.md) | Install `cdx` from the v0.4.0 release (download, checksum check, unpack, `cdx version`), or install the pinned Go, JDK, dpm, and Daml SDK toolchain on Linux x86-64 or Linux ARM64 and build `cdx` from source. |
@@ -39,7 +39,7 @@ This index lists every user-facing and contributor page under `docs/`, other tha
 | Page | Description |
 |---|---|
 | [How-to guides](how-to/README.md) | Index of task-oriented how-to guides for `cdx`. |
-| [How to test Daml contract visibility before shipping](how-to/test-daml-contract-visibility.md) | State per-step `visible` and `not_visible` expectations and scenario-wide `never` invariants, run `cdx test` with `--report` and `--junit`, inspect `cdx matrix`, and prove the checks can fail. |
+| [How to test Daml contract visibility before shipping](how-to/test-daml-contract-visibility.md) | State per-step `visible` and `not_visible` expectations and scenario-wide `never` invariants, run `cdx test` with `--report` and `--junit`, inspect `cdx matrix`, test visibility across participants, and prove the checks can fail. |
 | [How to start a Daml project with cdx new](how-to/new-project.md) | Install `cdx`, create a project in an empty directory, choose a template, and build and run the generated scenario. |
 | [How to run cdx in CI](how-to/run-in-ci.md) | Use `--report`, `--junit`, and `--golden`, read JUnit XML, fail the job on exit code, and save reports as a GitHub Actions artifact. |
 | [How to run cdx in a container](how-to/run-in-a-container.md) | Run `cdx` from the published `v0.4.0` GHCR `linux/amd64` image: one-time SDK volume setup, mounted project runs, host-user mode, and CI usage. |

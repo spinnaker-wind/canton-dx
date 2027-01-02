@@ -144,6 +144,127 @@ A visibility check is only useful if it fails when the model leaks. Before you r
 
 For what a passing run does and does not show, see [What `cdx` does not claim](../what-cdx-does-not-claim.md).
 
+## Test contract keys, interfaces, and rollbacks across participants
+
+Use the [multi-participant example](../../examples/multi-participant-privacy/README.md#contract-keys-interfaces-and-rollbacks) to check visibility when each party is hosted on a separate logical participant. The example does not require any command-line option beyond those already available for `cdx test`.
+
+1. Clone this repository and, from its root, build the example with the pinned Daml SDK:
+
+```sh illustrative
+cd examples/multi-participant-privacy
+dpm build
+```
+
+2. Open `scenarios/three-participant-cross-checks.scenario.yaml`. Its `participants` list maps logical participant names to the parties they host. The steps stay the ordinary `create` and `exercise` steps; each step submits as one party.
+
+```yaml
+participants:
+  - name: issuer
+    parties:
+      - Alice
+  - name: counterparty
+    parties:
+      - Bob
+  - name: outsider
+    parties:
+      - Carol
+```
+
+3. Read the steps and their `expect` blocks. The following steps show the three kinds of operation:
+
+   - `fetch-by-key`: Alice fetches a keyed contract with `fetchByKey`. The scenario also runs `exerciseByKey` and positive and negative `lookupByKey`, and Bob submits a `fetchByKey` from `counterparty` for his own keyed contract.
+   - `interface-delegate`: Bob, hosted on `counterparty`, directly exercises an interface choice on Alice's contract, which the `interface` field names. Alice also exercises a nonconsuming interface choice and then archives the contract through a consuming interface choice.
+   - `rolled-back-fetch-by-key`: Alice fetches by key inside a `try` block, throws, and catches the exception. No party should read an `Asset` event from this step.
+
+```yaml
+steps:
+  - id: fetch-by-key
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[CrossChecks:Gate]"
+      choice: FetchAsset
+      args:
+        assetId: asset-1
+        shareWith: []
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Gate"
+      not_visible:
+        Bob:
+          - "CrossChecks:Asset"
+        Carol:
+          - "CrossChecks:Asset"
+```
+
+```yaml
+steps:
+  - id: interface-delegate
+    actAs:
+      - Bob
+    exercise:
+      contract: "$create-coin.created[CrossChecks:Coin]"
+      choice: DelegatePeek
+      interface: "#multi-participant-privacy:CrossChecks:Token"
+      args:
+        actor: "$Bob"
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Coin"
+        Bob:
+          - "CrossChecks:Coin"
+      not_visible:
+        Carol:
+          - "CrossChecks:Coin"
+```
+
+```yaml
+steps:
+  - id: rolled-back-fetch-by-key
+    actAs:
+      - Alice
+    exercise:
+      contract: "$create-gate.created[CrossChecks:Gate]"
+      choice: TryFetchAsset
+      args:
+        assetId: asset-1
+        shareWith: []
+    expect:
+      visible:
+        Alice:
+          - "CrossChecks:Gate"
+      not_visible:
+        Alice:
+          - "CrossChecks:Asset"
+        Bob:
+          - "CrossChecks:Asset"
+        Carol:
+          - "CrossChecks:Asset"
+```
+
+4. Run the scenario from `examples/multi-participant-privacy` and write a report:
+
+```sh illustrative
+mkdir -p out
+cdx test --report out/three-participant-cross-checks.json scenarios/three-participant-cross-checks.scenario.yaml
+echo "exit $?"
+```
+
+The scenario exits `0`. Its report has `meta.backend` set to `sandbox-multi-participant` and `meta.tier` set to `T3`.
+
+5. Run the planted failing twin to confirm that the same check detects false assertions:
+
+```sh illustrative
+cdx test --report out/three-participant-cross-checks-mutant.json scenarios/three-participant-cross-checks-mutant.scenario.yaml
+echo "exit $?"
+```
+
+It exits `1`. Alice's claim that she does not see the contract fetched by key fails with `MODEL-PROVEN-PRESENT`. Carol's claims that she does not see receipts deliberately shared with her fail with `OBSERVED-PRESENT`, once after a contract-key exercise, once after a direct interface exercise, and once after a rolled-back fetch.
+
+To adapt this to your own model, copy the `participants` mapping, replace the party names, and write steps against your own templates, interfaces, and contract keys. Each step's `actAs` parties must be hosted on the same participant. This live coverage does not include duplicate keys, disclosed contracts, or multiple synchronizers; see [What `cdx` does not claim](../what-cdx-does-not-claim.md).
+
 ## Where to go next
 
 - **Debug a failure:** [Tutorial 3: Debug a failing run](../tutorials/03-debug-a-failing-run.md)
