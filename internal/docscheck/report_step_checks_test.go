@@ -65,10 +65,28 @@ func TestReportValidatorsRejectEmptyStepIDs(t *testing.T) {
 	}
 }
 
+// normalizeRollbackCallerText joins lines ended by a backslash continuation,
+// removes full-line comments, and then removes double quotes, single quotes
+// and backslashes so that names split by shell quoting are still counted.
+// Other callers of step_rollback_check are allowed because that function
+// runs both validators on each report.
+func normalizeRollbackCallerText(text string) string {
+	text = strings.ReplaceAll(text, "\\\n", "")
+	var lines []string
+	for _, line := range strings.Split(text, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "#") {
+			continue
+		}
+		lines = append(lines, line)
+	}
+	return strings.NewReplacer("\"", "", "'", "", "\\", "").Replace(strings.Join(lines, "\n"))
+}
+
 // TestRollbackCallersRunBothValidators checks that the only calls to
 // rollback_assert_derived in ci.sh are in step_rollback_check, and runs that
 // function with stubbed setup to confirm that each report goes through both
-// validators and that a failure of live_assert_report fails the check.
+// validators, that live_assert_report receives the exact expected assertions,
+// and that a failure of either validator fails the check.
 func TestRollbackCallersRunBothValidators(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("ci.sh requires a Unix shell")
@@ -81,8 +99,29 @@ func TestRollbackCallersRunBothValidators(t *testing.T) {
 		t.Fatal(err)
 	}
 	caller := ciFunction(t, "step_rollback_check", 0)
-	if got := rollbackCallerPaths(string(raw)); !reflect.DeepEqual(got, wantRollbackCallerPaths) {
-		t.Fatalf("paths to rollback_assert_derived = %q, want %q", got, wantRollbackCallerPaths)
+	// The whole file must contain only the definition and the two calls.
+	normalized := normalizeRollbackCallerText(string(raw))
+	if n := strings.Count(normalized, "rollback_assert_derived"); n != 3 {
+		t.Fatalf("rollback_assert_derived occurs %d times in ci.sh, want 3 (definition and two calls)", n)
+	}
+	if !strings.Contains("\n"+normalized+"\n", "\nrollback_assert_derived() {\n") {
+		t.Fatal("definition of rollback_assert_derived not found")
+	}
+	normalizedCaller := normalizeRollbackCallerText(caller)
+	for _, call := range []string{
+		"  rollback_assert_derived \"${label}\" \"$report\" try-lookup-then-commit '[\"Alice\"]' '[\"Alice\"]' || bad=1",
+		"  rollback_assert_derived \"${label} twin\" \"$twin\" try-lookup-then-share '[\"Alice\"]' '[\"Alice\", \"Bob\"]' || bad=1",
+	} {
+		want := normalizeRollbackCallerText(call)
+		found := 0
+		for _, line := range strings.Split(normalizedCaller, "\n") {
+			if line == want {
+				found++
+			}
+		}
+		if found != 1 {
+			t.Fatalf("step_rollback_check contains %d copies of %q, want 1", found, call)
+		}
 	}
 
 	for _, c := range []struct {
@@ -149,23 +188,25 @@ rollback_assert_derived() {
 			if string(calls) != want {
 				t.Errorf("calls = %q, want %q", string(calls), want)
 			}
-			for report, last := range map[string]string{
-				"rollback.json":        "try-lookup-then-commit",
-				"rollback-mutant.json": "try-lookup-then-share",
-			} {
+			for _, report := range []string{"rollback.json", "rollback-mutant.json"} {
 				data, err := os.ReadFile(filepath.Join(dir, report+".expected"))
 				if err != nil {
 					t.Fatal(err)
 				}
-				var expected struct {
-					Steps map[string]string `json:"steps"`
-				}
+				var expected any
 				if err := json.Unmarshal(data, &expected); err != nil {
 					t.Fatalf("%s expectations: %v", report, err)
 				}
-				wantSteps := map[string]string{"create-asset": "ok", "create-gate": "ok", last: "ok"}
-				if !reflect.DeepEqual(expected.Steps, wantSteps) {
-					t.Errorf("%s expected steps = %v, want %v", report, expected.Steps, wantSteps)
+				wantJSON := `{"assertions":{"try-lookup-then-commit.expect.visible[Alice][Rollback:Receipt]":["pass",""],"try-lookup-then-commit.expect.not_visible[Bob][Rollback:Receipt]":["pass",""],"try-lookup-then-commit.expect.not_visible[Bob][Rollback:Asset]":["pass",""],"try-lookup-then-commit.expect.not_visible[Carol][Rollback:Receipt]":["pass",""],"try-lookup-then-commit.expect.not_visible[Carol][Rollback:Asset]":["pass",""]},"other_assertions_pass":true,"steps":{"create-asset":"ok","create-gate":"ok","try-lookup-then-commit":"ok"}}`
+				if report == "rollback-mutant.json" {
+					wantJSON = `{"assertions":{"try-lookup-then-share.expect.visible[Alice][Rollback:Receipt]":["pass",""],"try-lookup-then-share.expect.not_visible[Bob][Rollback:Receipt]":["fail","OBSERVED-PRESENT"],"try-lookup-then-share.expect.not_visible[Bob][Rollback:Asset]":["pass",""],"try-lookup-then-share.expect.not_visible[Carol][Rollback:Receipt]":["pass",""],"try-lookup-then-share.expect.not_visible[Carol][Rollback:Asset]":["pass",""]},"other_assertions_pass":true,"steps":{"create-asset":"ok","create-gate":"ok","try-lookup-then-share":"ok"}}`
+				}
+				var wantExpected any
+				if err := json.Unmarshal([]byte(wantJSON), &wantExpected); err != nil {
+					t.Fatal(err)
+				}
+				if !reflect.DeepEqual(expected, wantExpected) {
+					t.Errorf("%s expectations = %s, want %s", report, string(data), wantJSON)
 				}
 			}
 		})
