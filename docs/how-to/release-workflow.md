@@ -14,6 +14,31 @@ The workflow is `.github/workflows/release.yml`. It is a build-only
 workflow. It creates no tag and no GitHub release, publishes nothing, and
 signs nothing.
 
+## Canonical release path
+
+The canonical way to publish a release is to build the release files from
+the exact commit on `main` with [`tooling/release-gate.py`](../../tooling/release-gate.py),
+which makes two independent builds and requires every file to be identical.
+After review of that commit, a maintainer creates the tag and the GitHub
+release through the GitHub API and uploads the seven verified files from the
+first build directly to that release. The uploaded files are then downloaded
+and checked against `SHA256SUMS`.
+
+The `release` workflow on this page is an optional additional build. It is
+not part of publishing. Its files can be compared with the canonical build,
+but they are not required. For v0.4.0, this workflow did not run; the
+maintainers uploaded the verified files directly to the GitHub release.
+The v0.4.0 release has `created_at` 2027-01-02 14:22:25 UTC and
+`published_at` 2027-01-02 15:55:37 UTC. The latter is the time it became
+public; use `published_at` when recording when a release was published.
+
+After publication, the native `linux/arm64` CI job in
+`.github/workflows/arm64.yml` downloads the `linux/arm64` archive of the
+latest published release, checks its checksum, and runs `cdx version` to
+confirm that the published binary starts and reports that release's version.
+Container images and the documentation website are published separately by
+the manually started `publish-ghcr` and `pages` workflows.
+
 ## What the workflow does
 
 A maintainer starts it by hand. It has no other trigger: no push, pull

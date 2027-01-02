@@ -6,7 +6,8 @@
 # PURPOSE
 #   Run the cdx Go test suite natively on linux/arm64, smoke-test the
 #   linux/arm64 cdx binary from the release dry-run (archive contents,
-#   SHA256SUMS, "cdx version"), and run the live Daml SDK and sandbox checks
+#   SHA256SUMS, "cdx version"), run "cdx version" from the latest published
+#   linux/arm64 release archive, and run the live Daml SDK and sandbox checks
 #   with the pinned linux/arm64 toolchain downloads that ci.sh selects on
 #   AArch64 hosts (tooling/versions.env *_LINUX_ARM64_* keys).
 #
@@ -159,6 +160,42 @@ jobs:
           fi
           [[ ! -s mcp.err ]] || { cat mcp.err >&2; echo "::error::expected empty stderr from confined linux/arm64 cdx mcp session" >&2; exit 1; }
           grep -qF '"serverInfo"' mcp.out || { cat mcp.out >&2; echo "::error::expected JSON-RPC initialize response with serverInfo from linux/arm64 cdx mcp" >&2; exit 1; }
+
+      - name: Smoke-test the published linux/arm64 release binary
+        run: |
+          set -euo pipefail
+          # out is a fresh temporary directory for the published release.
+          out="$(mktemp -d "$RUNNER_TEMP/cdx-published-arm64.XXXXXX")"
+          trap 'rm -rf -- "$out"' EXIT
+          # repo is the repository that publishes the release archives.
+          repo="spinnaker-wind/canton-dx"
+          # GitHub redirects /releases/latest to the latest published release.
+          # Resolve it once so both downloads below use the same tag. These are
+          # public downloads; no token is sent.
+          latest="$(curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 60 --output /dev/null --write-out '%{url_effective}' "https://github.com/$repo/releases/latest")"
+          prefix="https://github.com/$repo/releases/tag/"
+          [[ "$latest" == "$prefix"* ]] || { echo "::error::could not resolve the latest release tag" >&2; exit 1; }
+          tag="${latest#"$prefix"}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::latest release tag is not a stable version" >&2; exit 1; }
+          version="${tag#v}"
+          asset="cdx_${version}_linux_arm64.tar.gz"
+          echo "Published release: $tag"
+          for name in SHA256SUMS "$asset"; do
+            curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 120 --output "$out/$name" "https://github.com/$repo/releases/download/$tag/$name"
+          done
+          # Verify the archive against exactly one entry in the published checksum file.
+          awk -v name="$asset" '$2 == name { print; n++ } END { if (n != 1) exit 1 }' "$out/SHA256SUMS" > "$out/selected-checksum"
+          (cd "$out" && sha256sum -c selected-checksum)
+          mkdir "$out/unpack"
+          tar -xzf "$out/$asset" -C "$out/unpack" "cdx_${version}_linux_arm64/cdx"
+          bin="$out/unpack/cdx_${version}_linux_arm64/cdx"
+          go version -m "$bin" | grep -qE $'\tbuild\tGOARCH=arm64$' || { echo "::error::published binary is not GOARCH=arm64" >&2; exit 1; }
+          actual="$("$bin" version)"
+          printf 'published binary: %s\n' "$actual"
+          case "$actual" in
+            "cdx $version ("*) ;;
+            *) echo "::error::published binary version does not match $tag" >&2; exit 1 ;;
+          esac
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:

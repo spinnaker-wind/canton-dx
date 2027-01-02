@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The native `linux/arm64` CI job now downloads the latest published `linux/arm64` release archive, verifies its checksum, and runs `cdx version`. The [release workflow guide](docs/how-to/release-workflow.md#canonical-release-path) records the canonical release path.
+- When the `init-structured-check` CI check fails and its two reports differ, it now prints both reports.
+
 ## [0.4.0] - 2027-01-02
 
 ### Added

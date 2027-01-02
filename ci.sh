@@ -3472,7 +3472,15 @@ step_init_structured_check() {
     cmp "$LIVE_WORK/r1.json" "$LIVE_WORK/r2.json" >&2 || true
     log "${label}: normalized reports differ or are missing"; bad=1
   fi
-  live_check_dump "$label" "$LIVE_WORK/r1.json"
+  # Always print the first run's report. If the check failed and the second
+  # run's report differs, also print the second report, because the diagnostic
+  # may have printed a reason from it. Diagnostics and reports rely on cdx to
+  # sanitize ledger output; this check uses a synthetic sandbox fixture.
+  if [[ "$bad" -ne 0 ]] && ! cmp -s "$LIVE_WORK/r1.json" "$LIVE_WORK/r2.json"; then
+    live_check_dump "$label" "$LIVE_WORK/r1.json" "$LIVE_WORK/r2.json"
+  else
+    live_check_dump "$label" "$LIVE_WORK/r1.json"
+  fi
   live_check_cleanup
   [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (run 1 exit ${rc1}, run 2 exit ${rc2}); see above"
   log "${label} PASS (generated scenario ran twice, exit 0, identical normalized reports)"
