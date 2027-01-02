@@ -33,6 +33,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
+	"github.com/spinnaker-wind/canton-dx/internal/partyid"
 	ledgerv2 "github.com/spinnaker-wind/canton-dx/internal/prepared/pb/com/daml/ledger/api/v2"
 	"github.com/spinnaker-wind/canton-dx/internal/prepared/pb/com/daml/ledger/api/v2/interactive"
 	txv1 "github.com/spinnaker-wind/canton-dx/internal/prepared/pb/com/daml/ledger/api/v2/interactive/transaction/v1"
@@ -293,6 +294,13 @@ func build(pt *interactive.PreparedTransaction, scheme interactive.HashingScheme
 		attach     *[]*Node
 	}
 	t := &Tree{TransactionVersion: tx.GetVersion(), CommandID: md.GetSubmitterInfo().GetCommandId(), ActAs: sorted(md.GetSubmitterInfo().GetActAs())}
+	// The submitter's act_as parties are party identifiers too; a
+	// malformed entry refuses the payload (decode error, no tree).
+	for _, a := range t.ActAs {
+		if !partyid.Valid(a) {
+			return nil, fmt.Errorf("prepared transaction: submitter act_as contains an invalid party (%s)", partyid.Problem(a))
+		}
+	}
 	stack := make([]frame, 0, len(roots))
 	for i := len(roots) - 1; i >= 0; i-- {
 		stack = append(stack, frame{id: roots[i], depth: 1})
@@ -410,18 +418,43 @@ func convert(rn *rawNode, inRollback bool, scheme interactive.HashingSchemeVersi
 	default:
 		return nil, fmt.Errorf("prepared transaction: node %q has an unknown node type", sanitize.String(rn.id))
 	}
-	// A contract key's maintainer list names parties. An entry that is
-	// empty or consists only of whitespace is not a party, so refuse the
-	// whole payload here for every keyed node kind (Create, Exercise,
-	// Fetch and QueryByKey), including nodes inside a rollback.
-	// strings.TrimSpace removes Unicode whitespace (unicode.IsSpace),
-	// such as spaces, tabs, newlines and the non-breaking space U+00A0.
-	// It is used only to detect a blank entry: a non-blank name is kept
-	// unchanged. Derivation keeps validating the other party rules
-	// (length, control characters and duplicates).
+	// Every party named by the node must be an acceptable Daml-LF party
+	// identifier (see internal/partyid, pinned to Canton 3.7.4). This
+	// covers signatories and stakeholders on Create, Exercise and Fetch
+	// (contract observers are the stakeholders that are not signatories),
+	// acting parties, choice observers, and key maintainers on Create,
+	// Exercise, Fetch and QueryByKey, including nodes inside a rollback.
+	// A malformed party refuses the whole payload, so the transaction is
+	// reported unavailable and evaluation is inconclusive; it can never
+	// produce a PASS. Empty and whitespace-only key maintainers keep the
+	// older "empty key maintainer" wording.
+	lists := []struct {
+		field string
+		vals  []string
+	}{
+		{"signatory", n.Signatories},
+		{"stakeholder", n.Stakeholders},
+		{"acting party", n.ActingParties},
+		{"choice observer", n.ChoiceObservers},
+	}
+	for _, l := range lists {
+		for _, v := range l.vals {
+			if !partyid.Valid(v) {
+				errs = append(errs, fmt.Errorf("prepared transaction: node %q has an invalid %s (%s)", sanitize.String(rn.id), l.field, partyid.Problem(v)))
+				break
+			}
+		}
+	}
 	for _, m := range n.KeyMaintainers {
-		if strings.TrimSpace(m) == "" {
+		// strings.TrimSpace also treats tabs, newlines and Unicode
+		// spaces such as NBSP as blank, which keeps the older wording
+		// for every maintainer the previous check rejected.
+		if partyid.Blank(m) || strings.TrimSpace(m) == "" {
 			errs = append(errs, fmt.Errorf("prepared transaction: node %q has an empty key maintainer (maintainer names must not be empty or whitespace only)", sanitize.String(rn.id)))
+			break
+		}
+		if !partyid.Valid(m) {
+			errs = append(errs, fmt.Errorf("prepared transaction: node %q has an invalid key maintainer (%s)", sanitize.String(rn.id), partyid.Problem(m)))
 			break
 		}
 	}

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/spinnaker-wind/canton-dx/internal/ledger"
+	"github.com/spinnaker-wind/canton-dx/internal/partyid"
 	"github.com/spinnaker-wind/canton-dx/internal/sanitize"
 )
 
@@ -636,6 +637,12 @@ func collectWith(ctx context.Context, l Ledger, party string, before, after int6
 					}
 					if (kind != "CreatedEvent" && kind != "ExercisedEvent") || json.Unmarshal(body, &e) != nil || e.Offset == nil || e.NodeID == nil || *e.Offset <= before || *e.Offset > after {
 						return nil, IncompleteRead, CauseStreamError, "an event is not a create or exercise event inside the window"
+					} else if len(e.Witnesses) == 1 && !partyid.Valid(e.Witnesses[0]) {
+						// A witness that is not an acceptable Daml-LF party
+						// identifier (internal/partyid) cannot be trusted even
+						// if it equals the party read, so the read is
+						// inconclusive rather than accepted.
+						return nil, WrongPartyRead, CauseStreamError, "an event's witness party is not a valid party identifier"
 					} else if len(e.Witnesses) != 1 || e.Witnesses[0] != party {
 						return nil, WrongPartyRead, CauseStreamError, "an event's witness parties are not exactly the party read"
 					}

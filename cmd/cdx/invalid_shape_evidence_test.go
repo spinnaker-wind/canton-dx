@@ -169,6 +169,34 @@ func shapeCases() []shapeCase {
 	)
 	query("exhaustive empty result control", true, alice, true, false, "", "pass/")
 	query("non-exhaustive positive result control", true, alice, false, true, "", "pass/")
+	// Grammar-invalid maintainers that strings.TrimSpace does not treat
+	// as blank (a zero-width space, a name with a zero-width space, and
+	// disallowed ASCII) are refused by the party grammar on every node
+	// kind, so an exhaustive QueryByKey cannot pass on them.
+	grammarBad := []struct {
+		name  string
+		value string
+	}{
+		{name: "zero-width space", value: "\u200b"},
+		{name: "name with zero-width space", value: "Alice::1\u200b"},
+		{name: "dot", value: "Alice.1"},
+		{name: "over 255 characters", value: strings.Repeat("p", 256)},
+	}
+	for _, gb := range grammarBad {
+		for _, mixed := range []bool{false, true} {
+			maint := []string{gb.value}
+			label := gb.name + " maintainer"
+			if mixed {
+				maint = []string{"Alice::1", gb.value}
+				label = "signatory and " + label
+			}
+			for _, kind := range []string{"create", "fetch", "exercise", "query_by_key"} {
+				out = append(out, shapeCase{name: kind + ": " + label, kind: kind, hasKey: true,
+					maintainers: maint, exhaustive: kind == "query_by_key",
+					reject: "has an invalid key maintainer", want: shapeUnavailable})
+			}
+		}
+	}
 	out = append(out, shapeCase{name: "create: key without maintainers", kind: "create", hasKey: true,
 		reject: "missing required key maintainers", want: shapeUnavailable})
 

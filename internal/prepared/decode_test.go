@@ -357,10 +357,16 @@ func TestTruncationEveryByte(t *testing.T) {
 func TestRenderSanitizes(t *testing.T) {
 	evil := "x\x1b[31mred\u202e"
 	b := prepared(damlTx("2.1", []string{"0"}, node("0", v1node(1, create("#"+evil, []string{evil}, []string{evil})))), msg(sub(2, msg(strs(1, evil), str(2, evil)))))
-	tr, err := Decode(b, v2)
-	if err != nil {
-		t.Fatal(err)
+	// The decoder now refuses a party holding control or format
+	// characters, so such a payload never reaches Render through Decode.
+	if tr, err := Decode(b, v2); err == nil || tr != nil {
+		t.Fatalf("hostile party must be refused by the decoder: %v", err)
 	}
+	// Render must still sanitize every string of any tree it is given,
+	// so the same hostile strings are rendered from a tree built here.
+	tr := &Tree{TransactionVersion: "2.1", CommandID: evil, ActAs: []string{evil}, Roots: []*Node{{
+		ID: "0", Kind: "create", ContractID: "#" + evil, Signatories: []string{evil}, Stakeholders: []string{evil}, Children: []*Node{},
+	}}}
 	out := render(t, tr)
 	if strings.ContainsAny(out, "\x1b\u202e") {
 		t.Fatalf("unsanitized output: %q", out)
