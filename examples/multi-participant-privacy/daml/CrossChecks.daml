@@ -1,0 +1,142 @@
+-- Copyright 2027 The canton-dx Authors
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Contract-key, interface, and rollback operations for the three-participant
+-- scenarios. A non-empty shareWith list creates a Receipt for those parties;
+-- the planted failing twin uses that to prove that false assertions fail.
+module CrossChecks where
+
+import DA.Exception (throw)
+
+-- | RollbackSignal ends a try block on purpose; the catch block handles it.
+exception RollbackSignal
+  with
+    msg : Text
+  where
+    message "rollback signal"
+
+-- | A committed result deliberately shared with observers.
+template Receipt
+  with
+    owner : Party
+    observers : [Party]
+  where
+    signatory owner
+    observer observers
+
+-- shareReceipt creates a Receipt only when recipients is not empty, so the
+-- passing scenario runs each operation without an additional committed effect.
+shareReceipt : Party -> [Party] -> Update [ContractId Receipt]
+shareReceipt owner recipients =
+  case recipients of
+    [] -> pure []
+    _ -> do
+      cid <- create Receipt with owner = owner; observers = recipients
+      pure [cid]
+
+-- | Asset is a keyed contract. Its owner is the only key maintainer.
+template Asset
+  with
+    owner : Party
+    watcher : Party
+    assetId : Text
+  where
+    signatory owner
+    observer watcher
+
+    key (owner, assetId) : (Party, Text)
+    maintainer key._1
+
+    -- Touch is a nonconsuming choice exercised through exerciseByKey.
+    nonconsuming choice Touch : ()
+      controller owner
+      do pure ()
+
+-- | Gate holds the contract-key and rollback operations of its owner.
+template Gate
+  with
+    owner : Party
+  where
+    signatory owner
+
+    nonconsuming choice FetchAsset : [ContractId Receipt]
+      with
+        assetId : Text
+        shareWith : [Party]
+      controller owner
+      do
+        _ <- fetchByKey @Asset (owner, assetId)
+        shareReceipt owner shareWith
+
+    nonconsuming choice ExerciseAsset : [ContractId Receipt]
+      with
+        assetId : Text
+        shareWith : [Party]
+      controller owner
+      do
+        exerciseByKey @Asset (owner, assetId) Touch
+        shareReceipt owner shareWith
+
+    nonconsuming choice LookupAsset : [ContractId Receipt]
+      with
+        assetId : Text
+        shareWith : [Party]
+      controller owner
+      do
+        _ <- lookupByKey @Asset (owner, assetId)
+        shareReceipt owner shareWith
+
+    -- TryFetchAsset rolls back a fetch by key, then optionally shares a
+    -- committed Receipt with shareWith.
+    nonconsuming choice TryFetchAsset : [ContractId Receipt]
+      with
+        assetId : Text
+        shareWith : [Party]
+      controller owner
+      do
+        try do
+          _ <- fetchByKey @Asset (owner, assetId)
+          throw RollbackSignal with msg = "rolled back"
+        catch
+          (_ : RollbackSignal) -> pure ()
+        shareReceipt owner shareWith
+
+data TokenView = TokenView with
+    owner : Party
+    watcher : Party
+  deriving (Eq, Show)
+
+-- | Token exposes direct interface choices to the owner and to a delegate.
+interface Token where
+  viewtype TokenView
+
+  nonconsuming choice Peek : [ContractId Receipt]
+    with
+      shareWith : [Party]
+    observer (view this).watcher
+    controller (view this).owner
+    do shareReceipt (view this).owner shareWith
+
+  nonconsuming choice DelegatePeek : ()
+    with
+      actor : Party
+    observer (view this).watcher
+    controller actor
+    do pure ()
+
+  choice Retire : ()
+    observer (view this).watcher
+    controller (view this).owner
+    do pure ()
+
+-- | Coin implements Token. Both stakeholders receive Coin when it is created.
+template Coin
+  with
+    owner : Party
+    watcher : Party
+  where
+    signatory owner
+    observer watcher
+
+    interface instance Token for Coin where
+      view = TokenView with owner = owner; watcher = watcher
