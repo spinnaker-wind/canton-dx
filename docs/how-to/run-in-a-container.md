@@ -147,6 +147,11 @@ The check fails when:
 These findings fail the check whether or not a fixed version exists. Findings
 in Debian packages, the bundled upstream `dpm`, and the bundled Eclipse
 Temurin JDK are disclosed in the workflow summary and do not fail the check.
+Debian findings are disclosed only when Trivy reports Class `os-pkgs` and Type `debian`
+for the OS result of the scanned image archive, Debian 12.15, and the individual
+finding's layer is either the pinned Debian base layer or the following layer that
+installs Debian packages. A Debian finding elsewhere in the image, or one without
+layer information, is unrecognized and fails the check if it is HIGH or CRITICAL.
 Only results that Trivy identifies as Java archives (`Type: jar`) within the
 bundled JDK directory are treated as JDK findings. A HIGH or CRITICAL finding
 of any other or missing type in that directory, such as one in a Go binary,
