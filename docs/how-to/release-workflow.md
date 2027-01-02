@@ -35,9 +35,16 @@ public; use `published_at` when recording when a release was published.
 After publication, the native `linux/arm64` CI job in
 `.github/workflows/arm64.yml` downloads the `linux/arm64` archive of the
 latest published release, checks its checksum, and runs `cdx version` to
-confirm that the published binary starts and reports that release's version.
+confirm that the published binary starts and reports that release's version
+and the SDK and dpm versions pinned at that release tag.
 Container images and the documentation website are published separately by
 the manually started `publish-ghcr` and `pages` workflows.
+
+The `publish-ghcr` workflow rebuilds the release archives from the released
+commit and packages the rebuilt `linux/amd64` archive into the container
+image. Because the release build is reproducible, this rebuild produces the
+same files and SHA-256 hashes as the canonical build. For v0.4.0, the hashes
+recorded by `publish-ghcr` matched the files published with the release.
 
 ## What the workflow does
 

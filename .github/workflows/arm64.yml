@@ -166,11 +166,18 @@ jobs:
           set -euo pipefail
           # out is a fresh temporary directory for the published release.
           out="$(mktemp -d "$RUNNER_TEMP/cdx-published-arm64.XXXXXX")"
-          trap 'rm -rf -- "$out"' EXIT
+          # fenced is 1 while the published binary's output is being printed.
+          fence=""
+          fenced=0
+          cleanup_published() {
+            if [[ "$fenced" == 1 ]]; then printf '\n::%s::\n' "$fence"; fi
+            rm -rf -- "$out"
+          }
+          trap cleanup_published EXIT
           # repo is the repository that publishes the release archives.
           repo="spinnaker-wind/canton-dx"
           # GitHub redirects /releases/latest to the latest published release.
-          # Resolve it once so both downloads below use the same tag. These are
+          # Resolve it once so all downloads below use the same tag. These are
           # public downloads; no token is sent.
           latest="$(curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 60 --output /dev/null --write-out '%{url_effective}' "https://github.com/$repo/releases/latest")"
           prefix="https://github.com/$repo/releases/tag/"
@@ -180,8 +187,28 @@ jobs:
           version="${tag#v}"
           asset="cdx_${version}_linux_arm64.tar.gz"
           echo "Published release: $tag"
+          # download NAME URL FILE: save URL as FILE in $out. GitHub can mark a
+          # release latest before all of its assets are uploaded. Make at most six
+          # attempts, waiting 10 seconds between them, and then fail with a clear
+          # message. curl's own retries do not retry HTTP 404, which is why this
+          # loop exists.
+          download() {
+            local name="$1" url="$2" file="$3" attempt
+            for attempt in 1 2 3 4 5 6; do
+              if curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 120 --output "$out/$file" "$url"; then
+                return 0
+              fi
+              rm -f -- "$out/$file"
+              if [[ "$attempt" -lt 6 ]]; then
+                echo "Could not download $name for $tag (attempt $attempt of 6); retrying in 10 seconds"
+                sleep 10
+              fi
+            done
+            echo "::error::could not download $name for the latest release $tag after 6 attempts; the release may have been marked latest before its assets were uploaded, or GitHub may be unavailable" >&2
+            return 1
+          }
           for name in SHA256SUMS "$asset"; do
-            curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' --max-time 120 --output "$out/$name" "https://github.com/$repo/releases/download/$tag/$name"
+            download "$name" "https://github.com/$repo/releases/download/$tag/$name" "$name"
           done
           # Verify the archive against exactly one entry in the published checksum file.
           awk -v name="$asset" '$2 == name { print; n++ } END { if (n != 1) exit 1 }' "$out/SHA256SUMS" > "$out/selected-checksum"
@@ -190,12 +217,39 @@ jobs:
           tar -xzf "$out/$asset" -C "$out/unpack" "cdx_${version}_linux_arm64/cdx"
           bin="$out/unpack/cdx_${version}_linux_arm64/cdx"
           go version -m "$bin" | grep -qE $'\tbuild\tGOARCH=arm64$' || { echo "::error::published binary is not GOARCH=arm64" >&2; exit 1; }
-          actual="$("$bin" version)"
-          printf 'published binary: %s\n' "$actual"
-          case "$actual" in
-            "cdx $version ("*) ;;
-            *) echo "::error::published binary version does not match $tag" >&2; exit 1 ;;
-          esac
+          # Read the expected pins from the release tag, not from the current
+          # checkout: main may change its pins before the next release is published.
+          download "tooling/versions.env" "https://raw.githubusercontent.com/$repo/$tag/tooling/versions.env" versions.env
+          # read_pin KEY: print the value of the single KEY= line in the tagged file.
+          read_pin() {
+            awk -v key="$1" 'index($0, key "=") == 1 { value = substr($0, length(key) + 2); n++ } END { if (n != 1) exit 1; print value }' "$out/versions.env"
+          }
+          sdk_pin="$(read_pin SDK_VERSION)" || { echo "::error::could not read SDK_VERSION from $tag" >&2; exit 1; }
+          dpm_pin="$(read_pin DPM_VERSION)" || { echo "::error::could not read DPM_VERSION from $tag" >&2; exit 1; }
+          [[ "$sdk_pin" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$dpm_pin" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::invalid SDK or dpm pin in $tag" >&2; exit 1; }
+          version_rc=0
+          "$bin" version >"$out/version.stdout" 2>"$out/version.stderr" || version_rc=$?
+          # A random 128-bit fence token disables workflow commands while the
+          # downloaded binary's output is printed. Merge stderr into stdout first.
+          fence="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          [[ "$fence" =~ ^[0-9a-f]{32}$ ]] || { echo "::error::failed to generate fence token" >&2; exit 1; }
+          exec 2>&1
+          fenced=1
+          printf '::stop-commands::%s\n' "$fence"
+          printf 'published binary:\n'
+          cat "$out/version.stdout"
+          if [[ -s "$out/version.stderr" ]]; then
+            printf '\npublished binary stderr:\n'
+            cat "$out/version.stderr"
+          fi
+          printf '\n::%s::\n' "$fence"
+          fenced=0
+          [[ "$version_rc" -eq 0 ]] || { echo "::error::published binary exited $version_rc for cdx version" >&2; exit 1; }
+          actual="$(cat "$out/version.stdout")"
+          expected="cdx $version (sdk pin $sdk_pin, dpm pin $dpm_pin)"
+          [[ "$actual" == "$expected" ]] || { echo "::error::published binary version does not match $tag; expected: $expected" >&2; exit 1; }
+          echo "Published binary matches $tag: sdk pin $sdk_pin, dpm pin $dpm_pin"
+
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:

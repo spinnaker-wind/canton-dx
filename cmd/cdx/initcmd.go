@@ -61,6 +61,7 @@ scenario for that template in the DAR's main package instead of
 choosing one. The name is exact and case-sensitive. An unknown
 template, a malformed name, or a template whose fields cannot be
 filled exits 4 and writes nothing.
+If --template is repeated, the last value wins.
 
 cdx init also refuses (exit 4) an output path that contains a ..
 segment, or a relative output path that passes through a

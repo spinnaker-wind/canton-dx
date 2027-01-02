@@ -3428,6 +3428,57 @@ PY
 # ---- 2. cdx init structured-fields live check ---------------------------
 INIT_STRUCTURED_REL="examples/init-structured-fields"
 
+# INIT_STRUCTURED_WORK is the temporary directory created for
+# init-structured-check. INIT_STRUCTURED_SAVED_EXIT is the EXIT trap that was
+# installed before that check started, as printed by "trap -p EXIT".
+INIT_STRUCTURED_WORK=""
+INIT_STRUCTURED_SAVED_EXIT=""
+
+# init_structured_restore_exit: restore the EXIT trap saved by this check.
+init_structured_restore_exit() {
+  if [[ -n "$INIT_STRUCTURED_SAVED_EXIT" ]]; then
+    eval "$INIT_STRUCTURED_SAVED_EXIT"
+  else
+    trap - EXIT
+  fi
+  INIT_STRUCTURED_SAVED_EXIT=""
+}
+
+# init_structured_exit: EXIT handler for init-structured-check. It removes the
+# check's temporary directory after any failure or termination signal, then
+# runs the previously installed EXIT handler and keeps the original status.
+init_structured_exit() {
+  local rc=$? previous
+  previous="$INIT_STRUCTURED_SAVED_EXIT"
+  trap - EXIT
+  if [[ -n "$INIT_STRUCTURED_WORK" ]]; then
+    rm -rf -- "$INIT_STRUCTURED_WORK" || true
+    INIT_STRUCTURED_WORK=""
+  fi
+  if [[ -n "$previous" ]]; then
+    # "trap -p" prints: trap -- ACTION EXIT. Parse it back into arguments.
+    eval "set -- ${previous}"
+    if [[ -n "${3-}" ]]; then
+      # Suspend errexit so restoring the previous exit status does not stop
+      # this handler before the previous handler runs.
+      local flags=$-
+      set +e
+      (exit "$rc")
+      eval "$3"
+      [[ "$flags" != *e* ]] || set -e
+    fi
+  fi
+  exit "$rc"
+}
+
+# init_structured_install_exit: install the cleanup handler before the
+# temporary directory is created, preserving any existing EXIT handler.
+init_structured_install_exit() {
+  INIT_STRUCTURED_WORK=""
+  INIT_STRUCTURED_SAVED_EXIT="$(trap -p EXIT)"
+  trap init_structured_exit EXIT
+}
+
 # step_init_structured_check: builds the structured-fields fixture, runs
 # cdx init on its DAR, checks that the generated scenario chose
 # Structured:Order and holds the enum, record, variant and ContractId starter
@@ -3435,6 +3486,7 @@ INIT_STRUCTURED_REL="examples/init-structured-fields"
 # assertion passing, and the two normalized reports must be byte-identical.
 step_init_structured_check() {
   local label="init-structured-check" sc dars dar missing="" rc1 rc2
+  init_structured_install_exit
   live_check_setup "$label"
   live_check_fixture "$label" "$INIT_STRUCTURED_REL" 'init-structured-fields-*.dar'
   dars=("$LIVE_PROJ"/.daml/dist/init-structured-fields-*.dar)
@@ -3559,11 +3611,18 @@ step_init_structured_check() {
   else
     log "${label}: cdx init --template Structured:Missing exited 4"
   fi
-  if [[ -e "$LIVE_PROJ/missing.scenario.yaml" ]]; then
+  # -L also detects a dangling symbolic link, which -e does not report.
+  if [[ -e "$LIVE_PROJ/missing.scenario.yaml" || -L "$LIVE_PROJ/missing.scenario.yaml" ]]; then
     log "${label}: cdx init --template Structured:Missing wrote missing.scenario.yaml"
     tpl_bad=1
   else
     log "${label}: cdx init --template Structured:Missing wrote no file"
+  fi
+  if grep -qF 'template "Structured:Missing" was not found in the DAR' "$LIVE_WORK/missing-init.err"; then
+    log "${label}: cdx init --template Structured:Missing reported the expected unknown-template error"
+  else
+    log "${label}: cdx init --template Structured:Missing did not report the expected unknown-template error"
+    tpl_bad=1
   fi
 
   cp "$inv" "$LIVE_PROJ/invoice-false.scenario.yaml"
@@ -3599,6 +3658,8 @@ PY
   live_check_dump "$label" "$LIVE_WORK/invoice-false.json"
 
   live_check_cleanup
+  INIT_STRUCTURED_WORK=""
+  init_structured_restore_exit
   [[ "$tpl_bad" -eq 0 ]] || die "${label}: unexpected --template live result; see above"
   log "${label} PASS (default scenario ran twice; --template Structured:Invoice and Structured:Order ran; unknown template exited 4 and wrote no file; false visibility assertion failed)"
 }
@@ -7375,6 +7436,9 @@ live_check_fixture() {
   local -a dars=()
   [[ -d "$ROOT/$rel" ]] || die "${label}: fixture ${rel} is missing"
   LIVE_WORK="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/cdx-${label}-XXXXXX")" || die "${label}: mktemp -d failed"
+  if [[ "$label" == "init-structured-check" ]]; then
+    INIT_STRUCTURED_WORK="$LIVE_WORK"
+  fi
   cp -R "$ROOT/$rel" "$LIVE_WORK/proj" || die "${label}: could not copy fixture ${rel}"
   LIVE_PROJ="$LIVE_WORK/proj"
   log "${label}: dpm build ${rel}"

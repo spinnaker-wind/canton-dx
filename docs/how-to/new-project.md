@@ -122,6 +122,8 @@ and it must name a template in the DAR's main package:
 cdx init --template Structured:Invoice --out scenarios/invoice.scenario.yaml .daml/dist/init-structured-fields-0.0.1.dar
 ```
 
+If you repeat `--template`, the last value wins.
+
 An unknown template, a malformed name, or a template whose fields cannot
 be filled exits 4 and writes no file. Without `--template`, `cdx init`
 chooses a template as before. See the

@@ -4,6 +4,8 @@
 package main
 
 import (
+	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -83,5 +85,60 @@ func TestInitTemplateDoesNotOverwriteExistingFile(t *testing.T) {
 	body, _ := os.ReadFile(out)
 	if string(body) != "keep me\n" {
 		t.Fatalf("existing file changed: %q", body)
+	}
+}
+
+// TestInitTemplateLastRepeatedValueWins checks that when --template is given
+// more than once, only the last value determines the generated scenario.
+func TestInitTemplateLastRepeatedValueWins(t *testing.T) {
+	proj := t.TempDir()
+	dar := shapesDAR(t, proj)
+	// render runs cdx init with the given template arguments and returns the
+	// exit code and the generated file, or nil when no file was written.
+	n := 0
+	render := func(args ...string) (int, []byte, string) {
+		n++
+		out := filepath.Join(proj, fmt.Sprintf("repeated-%d.scenario.yaml", n))
+		full := append([]string{"init"}, args...)
+		full = append(full, "--out", out, dar)
+		code, _, stderr := cmdRun(full...)
+		body, err := os.ReadFile(out)
+		if err != nil && !os.IsNotExist(err) {
+			t.Fatal(err)
+		}
+		return code, body, stderr
+	}
+	wantCode, invoice, stderr := render("--template", "Shapes:Invoice")
+	if wantCode != 0 {
+		t.Fatalf("Invoice: code=%d stderr=%q", wantCode, stderr)
+	}
+	wantCode, coin, stderr := render("--template", "Shapes:Coin")
+	if wantCode != 0 {
+		t.Fatalf("Coin: code=%d stderr=%q", wantCode, stderr)
+	}
+	for i, c := range []struct {
+		name string
+		args []string
+		want []byte
+		fail bool
+	}{
+		{name: "coin then invoice", args: []string{"--template", "Shapes:Coin", "--template", "Shapes:Invoice"}, want: invoice},
+		{name: "invoice then coin", args: []string{"--template=Shapes:Invoice", "--template=Shapes:Coin"}, want: coin},
+		{name: "unknown then invoice", args: []string{"--template", "Shapes:Missing", "--template", "Shapes:Invoice"}, want: invoice},
+		{name: "invoice then unknown", args: []string{"--template", "Shapes:Invoice", "--template", "Shapes:Missing"}, fail: true},
+		{name: "invoice then empty", args: []string{"--template", "Shapes:Invoice", "--template", ""}, fail: true},
+	} {
+		code, body, stderr := render(c.args...)
+		if c.fail {
+			if code != 4 || body != nil {
+				t.Errorf("%d %s: code=%d wrote=%v stderr=%q, want 4 and no file", i, c.name, code, body != nil, stderr)
+			}
+			continue
+		}
+		// The output path differs between runs, but the scenario content
+		// records only the DAR path, so the files must be identical.
+		if code != 0 || !bytes.Equal(body, c.want) {
+			t.Errorf("%d %s: code=%d stderr=%q\ngot:\n%s\nwant:\n%s", i, c.name, code, stderr, body, c.want)
+		}
 	}
 }

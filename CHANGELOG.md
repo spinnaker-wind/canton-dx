@@ -13,6 +13,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The native `linux/arm64` CI job now also checks the SDK and dpm pins reported by the published release binary, retries downloads briefly when a newly published release does not yet have its files, and fences the binary's output.
+- The `init-structured-check` CI check now removes its temporary directory when it exits unexpectedly, detects a symbolic link written for an unknown template, and checks the unknown-template error message.
 - The native `linux/arm64` CI job now downloads the latest published `linux/arm64` release archive, verifies its checksum, and runs `cdx version`. The [release workflow guide](docs/how-to/release-workflow.md#canonical-release-path) records the canonical release path.
 - When the `init-structured-check` CI check fails and its two reports differ, it now prints both reports.
 
