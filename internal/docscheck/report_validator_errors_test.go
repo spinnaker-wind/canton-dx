@@ -116,8 +116,8 @@ func TestLiveAssertReportMalformedShapes(t *testing.T) {
 		{name: "empty file", body: []byte{}, wantCode: 1, wantErr: "cannot read report"},
 		{name: "missing file", missing: true, wantCode: 1, wantErr: "cannot read report"},
 		{name: "valid report", body: []byte("{\"assertions\":[{\"id\":\"a\",\"outcome\":\"pass\"}],\"steps\":[{\"id\":\"s\",\"status\":\"ok\"}],\"meta\":{\"k\":\"v\"}}"), wantCode: 0, wantErr: "as expected"},
-		{name: "valid report with mismatch", body: []byte("{\"assertions\":[{\"id\":\"a\",\"outcome\":\"fail\"}]}"), wantCode: 1, wantErr: "got"},
-		{name: "valid report missing optional keys", body: []byte("{}"), wantCode: 1, wantErr: "got"},
+		{name: "valid report with mismatch", body: []byte("{\"assertions\":[{\"id\":\"a\",\"outcome\":\"fail\"}],\"steps\":[]}"), wantCode: 1, wantErr: "got"},
+		{name: "empty object", body: []byte("{}"), wantCode: 1, malformed: true},
 	}
 	for _, def := range []int{0, 1} {
 		fn := ciFunction(t, "live_assert_report", def)
@@ -195,6 +195,147 @@ func TestRollbackAssertDerivedSorted(t *testing.T) {
 			}
 			if strings.Contains(errb, "Traceback") || strings.Contains(out, "Traceback") {
 				t.Errorf("traceback printed: %q", errb)
+			}
+		})
+	}
+}
+
+// TestLiveAssertReportRequiredFields checks that reports missing the
+// assertions or steps list, wrapped reports, and entries with wrongly
+// typed fields fail with one "malformed report" line, under both the
+// init-structured-check expectation and a full expectation.
+func TestLiveAssertReportRequiredFields(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("ci.sh requires a Unix shell")
+	}
+	for _, tool := range []string{"bash", "python3"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s not available", tool)
+		}
+	}
+	bad := []struct{ name, body string }{
+		{"empty object", "{}"},
+		{"missing assertions", "{\"steps\": []}"},
+		{"missing steps", "{\"assertions\": []}"},
+		{"wrapped report", "{\"report\": {\"assertions\": [], \"steps\": []}}"},
+		{"extra empty step", "{\"assertions\": [{\"id\": \"a\", \"outcome\": \"pass\"}], \"steps\": [{}]}"},
+		{"extra assertion numeric id", "{\"assertions\": [{\"id\": \"a\", \"outcome\": \"pass\"}, {\"id\": 7, \"outcome\": \"pass\"}], \"steps\": []}"},
+		{"extra assertion missing id", "{\"assertions\": [{\"id\": \"a\", \"outcome\": \"pass\"}, {\"outcome\": \"pass\"}], \"steps\": []}"},
+		{"extra assertion non-string reason", "{\"assertions\": [{\"id\": \"a\", \"outcome\": \"pass\"}, {\"id\": \"b\", \"outcome\": \"pass\", \"reason\": 3}], \"steps\": []}"},
+		{"assertion missing outcome", "{\"assertions\": [{\"id\": \"a\"}], \"steps\": []}"},
+		{"step missing status", "{\"assertions\": [], \"steps\": [{\"id\": \"s\"}]}"},
+		{"step numeric status", "{\"assertions\": [], \"steps\": [{\"id\": \"s\", \"status\": 1}]}"},
+	}
+	good := []struct{ name, body string }{
+		{"passing assertion without reason", "{\"assertions\": [{\"id\": \"a\", \"outcome\": \"pass\"}], \"steps\": [{\"id\": \"s\", \"status\": \"ok\"}]}"},
+		{"extra fields", "{\"schema\": \"x\", \"assertions\": [{\"id\": \"a\", \"outcome\": \"pass\", \"evidence\": {}}], \"steps\": [{\"id\": \"s\", \"status\": \"ok\", \"derived\": {}}]}"},
+	}
+	wants := []string{"{\"other_assertions_pass\": true}", "{\"assertions\": {\"a\": [\"pass\", \"\"]}, \"other_assertions_pass\": true}"}
+	for _, def := range []int{0, 1} {
+		fn := ciFunction(t, "live_assert_report", def)
+		for _, want := range wants {
+			for _, b := range bad {
+				path := filepath.Join(t.TempDir(), "report.json")
+				if err := os.WriteFile(path, []byte(b.body), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				code, out, errb := runShellFunc(t, fn, "live_assert_report", "L", path, want)
+				lines := strings.Split(strings.TrimSuffix(errb, "\n"), "\n")
+				if code != 1 || len(lines) != 1 || !strings.HasPrefix(lines[0], "L: malformed report ") || strings.Contains(errb+out, "Traceback") {
+					t.Errorf("definition %d %s want %s: exit %d stderr %q, want exit 1 and one malformed-report line", def+1, b.name, want, code, errb)
+				}
+			}
+			for _, g := range good {
+				path := filepath.Join(t.TempDir(), "report.json")
+				if err := os.WriteFile(path, []byte(g.body), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				code, _, errb := runShellFunc(t, fn, "live_assert_report", "L", path, want)
+				if code != 0 {
+					t.Errorf("definition %d %s want %s: exit %d stderr %q, want exit 0", def+1, g.name, want, code, errb)
+				}
+			}
+		}
+	}
+}
+
+// TestLiveAssertReportExceptionHandler reaches the catch-all exception
+// handler with a well-formed report and an expectation whose assertions
+// value is not an object. The handler must exit 1 with one line.
+func TestLiveAssertReportExceptionHandler(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("ci.sh requires a Unix shell")
+	}
+	for _, tool := range []string{"bash", "python3"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s not available", tool)
+		}
+	}
+	for _, def := range []int{0, 1} {
+		fn := ciFunction(t, "live_assert_report", def)
+		for _, want := range []string{"{\"assertions\": []}", "{\"assertions\": {\"a\": 5}}"} {
+			path := filepath.Join(t.TempDir(), "report.json")
+			if err := os.WriteFile(path, []byte("{\"assertions\": [{\"id\": \"a\", \"outcome\": \"pass\"}], \"steps\": []}"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			code, out, errb := runShellFunc(t, fn, "live_assert_report", "L", path, want)
+			lines := strings.Split(strings.TrimSuffix(errb, "\n"), "\n")
+			if code != 1 || len(lines) != 1 || !strings.HasPrefix(lines[0], "L: malformed report ") || strings.Contains(errb+out, "Traceback") {
+				t.Errorf("definition %d want %s: exit %d stderr %q, want exit 1 and one malformed-report line", def+1, want, code, errb)
+			}
+		}
+	}
+}
+
+// TestRollbackAssertDerivedFollowup checks duplicate preservation and
+// one-line failures for malformed rollback reports.
+func TestRollbackAssertDerivedFollowup(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("ci.sh requires a Unix shell")
+	}
+	for _, tool := range []string{"bash", "python3"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s not available", tool)
+		}
+	}
+	fn := ciFunction(t, "rollback_assert_derived", 0)
+	cases := []struct {
+		name      string
+		body      string
+		wantCode  int
+		malformed bool
+	}{
+		{"extra duplicate witness", "{\"steps\":[{\"id\":\"st\",\"derived\":{\"informees\":[\"Alice\"],\"witnesses\":[\"Alice\",\"Alice\",\"Bob\"]}}]}", 1, false},
+		{"extra duplicate informee", "{\"steps\":[{\"id\":\"st\",\"derived\":{\"informees\":[\"Alice\",\"Alice\"],\"witnesses\":[\"Alice\",\"Bob\"]}}]}", 1, false},
+		{"reversed witnesses still pass", "{\"steps\":[{\"id\":\"st\",\"derived\":{\"informees\":[\"Alice\"],\"witnesses\":[\"Bob\",\"Alice\"]}}]}", 0, false},
+		{"top-level array", "[]", 1, true},
+		{"top-level null", "null", 1, true},
+		{"top-level string", "\"x\"", 1, true},
+		{"steps null", "{\"steps\": null}", 1, true},
+		{"steps number", "{\"steps\": 3}", 1, true},
+		{"steps string", "{\"steps\": \"st\"}", 1, true},
+		{"steps object", "{\"steps\": {\"st\": 1}}", 1, true},
+		{"steps scalar item", "{\"steps\": [\"st\"]}", 1, true},
+		{"step id list", "{\"steps\": [{\"id\": [], \"derived\": {}}]}", 1, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "report.json")
+			if err := os.WriteFile(path, []byte(c.body), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			code, out, errb := runShellFunc(t, fn, "rollback_assert_derived", "L", path, "st", "[\"Alice\"]", "[\"Alice\", \"Bob\"]")
+			if code != c.wantCode {
+				t.Errorf("exit %d, want %d; stderr %q", code, c.wantCode, errb)
+			}
+			if strings.Contains(errb+out, "Traceback") {
+				t.Errorf("traceback printed: %q", errb)
+			}
+			if c.malformed {
+				lines := strings.Split(strings.TrimSuffix(errb, "\n"), "\n")
+				if len(lines) != 1 || !strings.HasPrefix(lines[0], "L: malformed report ") {
+					t.Errorf("stderr = %q, want one malformed-report line", errb)
+				}
 			}
 		})
 	}

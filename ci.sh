@@ -3336,12 +3336,16 @@ def malformed(why):
     print("%s: malformed report %s: %s" % (label, path, why), file=sys.stderr)
     sys.exit(1)
 
-# The report must be a JSON object. assertions and steps, when present,
-# must be lists of objects, and meta, when present, must be an object.
-# A missing key keeps its previous meaning (an empty list or object).
+# The report must be a JSON object. A cdx report always has assertions
+# and steps, so both must be present and must be lists of objects, and
+# meta, when present, must be an object. A missing assertions or steps
+# key is a malformed report, so an empty object or a wrapped report
+# cannot pass, even when the caller only asks that other assertions pass.
 if not isinstance(doc, dict):
     malformed("top level is %s, want an object" % type(doc).__name__)
 for key in ("assertions", "steps"):
+    if key not in doc:
+        malformed("missing %s" % key)
     if key in doc:
         value = doc[key]
         if not isinstance(value, list):
@@ -3359,6 +3363,22 @@ for key in ("assertions", "steps"):
             hash(item.get("id"))
         except TypeError:
             malformed("%s[%d] id is %s, want a string" % (key, i, type(item.get("id")).__name__))
+# Entry fields must have the types a cdx report writes: string ids,
+# a string outcome and, when present, a string reason for assertions,
+# and a string status for steps. Otherwise an extra malformed entry
+# could be ignored by the checks below.
+for i, item in enumerate(doc["assertions"]):
+    if not isinstance(item.get("id"), str):
+        malformed("assertions[%d] id is %s, want a string" % (i, type(item.get("id")).__name__))
+    if not isinstance(item.get("outcome"), str):
+        malformed("assertions[%d] outcome is %s, want a string" % (i, type(item.get("outcome")).__name__))
+    if "reason" in item and not isinstance(item["reason"], str):
+        malformed("assertions[%d] reason is %s, want a string" % (i, type(item["reason"]).__name__))
+for i, item in enumerate(doc["steps"]):
+    if not isinstance(item.get("id"), str):
+        malformed("steps[%d] id is %s, want a string" % (i, type(item.get("id")).__name__))
+    if not isinstance(item.get("status"), str):
+        malformed("steps[%d] status is %s, want a string" % (i, type(item.get("status")).__name__))
 
 try:
     bad = False
@@ -3557,32 +3577,56 @@ except Exception as e:
     print("%s: cannot read report %s: %s" % (label, path, e), file=sys.stderr)
     sys.exit(1)
 
-steps = [s for s in doc.get("steps", []) if s.get("id") == sid]
-if len(steps) != 1:
-    print("%s: step %s: found %d steps, want 1" % (label, sid, len(steps)), file=sys.stderr)
+def malformed(why):
+    # A structurally malformed report fails closed with one line on
+    # stderr and no Python traceback. The exit code stays 1.
+    print("%s: malformed report %s: %s" % (label, path, why), file=sys.stderr)
     sys.exit(1)
-derived = steps[0].get("derived")
-if not isinstance(derived, dict):
-    print("%s: step %s has no derived view" % (label, sid), file=sys.stderr)
+
+if not isinstance(doc, dict):
+    malformed("top level is %s, want an object" % type(doc).__name__)
+if "steps" in doc:
+    if not isinstance(doc["steps"], list):
+        malformed("steps is %s, want a list" % type(doc["steps"]).__name__)
+    for i, item in enumerate(doc["steps"]):
+        if not isinstance(item, dict):
+            malformed("steps[%d] is %s, want an object" % (i, type(item).__name__))
+        try:
+            hash(item.get("id"))
+        except TypeError:
+            malformed("steps[%d] id is %s, want a string" % (i, type(item.get("id")).__name__))
+
+try:
+    steps = [s for s in doc.get("steps", []) if s.get("id") == sid]
+    if len(steps) != 1:
+        print("%s: step %s: found %d steps, want 1" % (label, sid, len(steps)), file=sys.stderr)
+        sys.exit(1)
+    derived = steps[0].get("derived")
+    if not isinstance(derived, dict):
+        print("%s: step %s has no derived view" % (label, sid), file=sys.stderr)
+        sys.exit(1)
+    bad = False
+    for key in ("informees", "witnesses"):
+        got = derived.get(key)
+        # Compare the two lists after sorting them, so the check does not
+        # depend on the order in which derive lists parties. Duplicates are
+        # kept, so the comparison is not a set comparison.
+        # Only lists of strings are sorted; any other value is compared as
+        # before, so a missing or wrongly typed list still fails.
+        got_cmp, want_cmp = got, want[key]
+        if isinstance(got, list) and all(isinstance(x, str) for x in got):
+            got_cmp = sorted(got)
+        if isinstance(want[key], list) and all(isinstance(x, str) for x in want[key]):
+            want_cmp = sorted(want[key])
+        if got_cmp != want_cmp:
+            print("%s: step %s derived.%s: got %r, want %r" % (label, sid, key, got, want[key]), file=sys.stderr)
+            bad = True
+        else:
+            print("%s: step %s derived.%s: %s (as expected)" % (label, sid, key, json.dumps(got)), file=sys.stderr)
+    sys.exit(1 if bad else 0)
+except Exception as e:
+    print("%s: malformed report %s: %s" % (label, path, e), file=sys.stderr)
     sys.exit(1)
-bad = False
-for key in ("informees", "witnesses"):
-    got = derived.get(key)
-    # Compare the lists as sets of entries in sorted order, so the
-    # check does not depend on the order in which derive lists parties.
-    # Only lists of strings are sorted; any other value is compared as
-    # before, so a missing or wrongly typed list still fails.
-    got_cmp, want_cmp = got, want[key]
-    if isinstance(got, list) and all(isinstance(x, str) for x in got):
-        got_cmp = sorted(got)
-    if isinstance(want[key], list) and all(isinstance(x, str) for x in want[key]):
-        want_cmp = sorted(want[key])
-    if got_cmp != want_cmp:
-        print("%s: step %s derived.%s: got %r, want %r" % (label, sid, key, got, want[key]), file=sys.stderr)
-        bad = True
-    else:
-        print("%s: step %s derived.%s: %s (as expected)" % (label, sid, key, json.dumps(got)), file=sys.stderr)
-sys.exit(1 if bad else 0)
 PY
 }
 
@@ -7333,12 +7377,16 @@ def malformed(why):
     print("%s: malformed report %s: %s" % (label, path, why), file=sys.stderr)
     sys.exit(1)
 
-# The report must be a JSON object. assertions and steps, when present,
-# must be lists of objects, and meta, when present, must be an object.
-# A missing key keeps its previous meaning (an empty list or object).
+# The report must be a JSON object. A cdx report always has assertions
+# and steps, so both must be present and must be lists of objects, and
+# meta, when present, must be an object. A missing assertions or steps
+# key is a malformed report, so an empty object or a wrapped report
+# cannot pass, even when the caller only asks that other assertions pass.
 if not isinstance(doc, dict):
     malformed("top level is %s, want an object" % type(doc).__name__)
 for key in ("assertions", "steps"):
+    if key not in doc:
+        malformed("missing %s" % key)
     if key in doc:
         value = doc[key]
         if not isinstance(value, list):
@@ -7356,6 +7404,22 @@ for key in ("assertions", "steps"):
             hash(item.get("id"))
         except TypeError:
             malformed("%s[%d] id is %s, want a string" % (key, i, type(item.get("id")).__name__))
+# Entry fields must have the types a cdx report writes: string ids,
+# a string outcome and, when present, a string reason for assertions,
+# and a string status for steps. Otherwise an extra malformed entry
+# could be ignored by the checks below.
+for i, item in enumerate(doc["assertions"]):
+    if not isinstance(item.get("id"), str):
+        malformed("assertions[%d] id is %s, want a string" % (i, type(item.get("id")).__name__))
+    if not isinstance(item.get("outcome"), str):
+        malformed("assertions[%d] outcome is %s, want a string" % (i, type(item.get("outcome")).__name__))
+    if "reason" in item and not isinstance(item["reason"], str):
+        malformed("assertions[%d] reason is %s, want a string" % (i, type(item["reason"]).__name__))
+for i, item in enumerate(doc["steps"]):
+    if not isinstance(item.get("id"), str):
+        malformed("steps[%d] id is %s, want a string" % (i, type(item.get("id")).__name__))
+    if not isinstance(item.get("status"), str):
+        malformed("steps[%d] status is %s, want a string" % (i, type(item.get("status")).__name__))
 
 try:
     bad = False
