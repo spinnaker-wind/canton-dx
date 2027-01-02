@@ -3377,6 +3377,9 @@ for i, item in enumerate(doc["assertions"]):
 for i, item in enumerate(doc["steps"]):
     if not isinstance(item.get("id"), str):
         malformed("steps[%d] id is %s, want a string" % (i, type(item.get("id")).__name__))
+    # cdx writes a non-empty id for every step.
+    if item["id"] == "":
+        malformed("steps[%d] id is empty, want a non-empty string" % i)
     if not isinstance(item.get("status"), str):
         malformed("steps[%d] status is %s, want a string" % (i, type(item.get("status")).__name__))
 
@@ -3564,6 +3567,8 @@ ROLLBACK_REL="examples/rollback-committed"
 # fails.
 # The two lists are compared after sorting, so a different order of the
 # same parties still matches.
+# This function does not check step status. Every caller also runs
+# live_assert_report on the same report, which requires a string status.
 rollback_assert_derived() {
   python3 -I -B - "$@" <<'PY'
 import json, sys
@@ -3595,6 +3600,9 @@ if "steps" in doc:
         # extra step with a non-string id cannot be silently ignored.
         if not isinstance(item.get("id"), str):
             malformed("steps[%d] id is %s, want a string" % (i, type(item.get("id")).__name__))
+        # cdx writes a non-empty id for every step.
+        if item["id"] == "":
+            malformed("steps[%d] id is empty, want a non-empty string" % i)
 
 try:
     steps = [s for s in doc.get("steps", []) if s.get("id") == sid]
@@ -7418,6 +7426,9 @@ for i, item in enumerate(doc["assertions"]):
 for i, item in enumerate(doc["steps"]):
     if not isinstance(item.get("id"), str):
         malformed("steps[%d] id is %s, want a string" % (i, type(item.get("id")).__name__))
+    # cdx writes a non-empty id for every step.
+    if item["id"] == "":
+        malformed("steps[%d] id is empty, want a non-empty string" % i)
     if not isinstance(item.get("status"), str):
         malformed("steps[%d] status is %s, want a string" % (i, type(item.get("status")).__name__))
 
