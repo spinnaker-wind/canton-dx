@@ -17,7 +17,7 @@ import (
 // TestRootActionYAMLHardening verifies that the root composite GitHub
 // Action (action.yml) is valid YAML, uses no third-party actions, never
 // interpolates ${{ inputs.* }} directly inside a shell run block, and
-// defaults to the v0.3.0 GHCR tag with an optional digest override.
+// defaults to the v0.4.0 GHCR tag with an optional digest override.
 func TestRootActionYAMLHardening(t *testing.T) {
 	root := filepath.Join("..", "..")
 	raw, err := os.ReadFile(filepath.Join(root, "action.yml"))
@@ -44,8 +44,8 @@ func TestRootActionYAMLHardening(t *testing.T) {
 	if doc.Name == "" || doc.Runs.Using != "composite" || len(doc.Runs.Steps) == 0 {
 		t.Fatalf("unexpected action.yml structure: name=%q using=%q steps=%d", doc.Name, doc.Runs.Using, len(doc.Runs.Steps))
 	}
-	if got := doc.Inputs["image"].Default; got != "ghcr.io/spinnaker-wind/canton-dx:v0.3.0" {
-		t.Errorf("inputs.image default = %q, want ghcr.io/spinnaker-wind/canton-dx:v0.3.0", got)
+	if got := doc.Inputs["image"].Default; got != "ghcr.io/spinnaker-wind/canton-dx:v0.4.0" {
+		t.Errorf("inputs.image default = %q, want ghcr.io/spinnaker-wind/canton-dx:v0.4.0", got)
 	}
 	if _, ok := doc.Inputs["digest"]; !ok {
 		t.Errorf("inputs.digest override is missing")
@@ -62,7 +62,7 @@ func TestRootActionYAMLHardening(t *testing.T) {
 
 // TestActionRunScriptWithStubDocker tests actions/cdx/run.sh end to end
 // using a stub docker executable on PATH: host-user mode (--user,
-// -e HOME=/tmp, mode-0700 SDK dir under RUNNER_TEMP), default :v0.3.0
+// -e HOME=/tmp, mode-0700 SDK dir under RUNNER_TEMP), default :v0.4.0
 // ref, digest override, bad ref & path-escape rejection, exact version
 // matching, and --sarif / --github-annotations pass-through.
 func TestActionRunScriptWithStubDocker(t *testing.T) {
@@ -86,7 +86,7 @@ case "${1:-}" in
   run)
     for arg in "$@"; do
       if [[ "$arg" == "version" ]]; then
-        echo "${STUB_CDX_VERSION:-cdx 0.3.0 (sdk pin 3.7.4, dpm pin 1.1.3)}"
+        echo "${STUB_CDX_VERSION:-cdx 0.4.0 (sdk pin 3.7.4, dpm pin 1.1.3)}"
         exit 0
       fi
     done
@@ -131,7 +131,7 @@ exit 0
 		return rc, string(out), string(logged)
 	}
 
-	// 1. Default image ref (:v0.3.0) + host-user mode + SARIF + annotations.
+	// 1. Default image ref (:v0.4.0) + host-user mode + SARIF + annotations.
 	wd := t.TempDir()
 	rt := t.TempDir()
 	rc, out, logged := runAction(wd, rt, map[string]string{
@@ -143,8 +143,8 @@ exit 0
 	if rc != 0 {
 		t.Fatalf("default run failed (rc=%d):\n%s", rc, out)
 	}
-	if !strings.Contains(logged, "DOCKER: pull ghcr.io/spinnaker-wind/canton-dx:v0.3.0") {
-		t.Errorf("expected pull of default :v0.3.0 image, got:\n%s", logged)
+	if !strings.Contains(logged, "DOCKER: pull ghcr.io/spinnaker-wind/canton-dx:v0.4.0") {
+		t.Errorf("expected pull of default :v0.4.0 image, got:\n%s", logged)
 	}
 	// Every docker run must pass --user <uid>:<gid>.
 	for _, line := range strings.Split(strings.TrimSpace(logged), "\n") {
@@ -172,7 +172,7 @@ exit 0
 	if rc != 0 {
 		t.Fatalf("digest override failed (rc=%d):\n%s", rc, out)
 	}
-	if !strings.Contains(logged, "DOCKER: pull ghcr.io/spinnaker-wind/canton-dx:v0.3.0@"+dig) {
+	if !strings.Contains(logged, "DOCKER: pull ghcr.io/spinnaker-wind/canton-dx:v0.4.0@"+dig) {
 		t.Errorf("expected digest-pinned pull, got:\n%s", logged)
 	}
 
@@ -184,7 +184,7 @@ exit 0
 	}
 	for name, env := range map[string]map[string]string{
 		"latest tag":       {"CDX_IMAGE": "ghcr.io/spinnaker-wind/canton-dx:latest"},
-		"other registry":   {"CDX_IMAGE": "evil.example/canton-dx:v0.3.0"},
+		"other registry":   {"CDX_IMAGE": "evil.example/canton-dx:v0.4.0"},
 		"malformed digest": {"CDX_DIGEST": "sha256:nothex"},
 		"abs report path":  {"CDX_REPORT": "/tmp/evil.json"},
 		"dotdot sarif":     {"CDX_SARIF": "../evil.sarif"},
@@ -195,11 +195,11 @@ exit 0
 		}
 	}
 
-	// 4. Version mismatch (both 0.2.1 and prefix 0.3.0-rc1 / 0.3.01) fails with exit 2.
+	// 4. Version mismatch (both 0.2.1 and prefix 0.4.0-rc1 / 0.4.01) fails with exit 2.
 	for _, badVer := range []string{
 		"cdx 0.2.1 (sdk pin 3.7.4, dpm pin 1.1.3)",
-		"cdx 0.3.0-rc1 (sdk pin 3.7.4, dpm pin 1.1.3)",
-		"cdx 0.3.01 (sdk pin 3.7.4, dpm pin 1.1.3)",
+		"cdx 0.4.0-rc1 (sdk pin 3.7.4, dpm pin 1.1.3)",
+		"cdx 0.4.01 (sdk pin 3.7.4, dpm pin 1.1.3)",
 	} {
 		rc, out, _ = runAction(t.TempDir(), t.TempDir(), map[string]string{"STUB_CDX_VERSION": badVer})
 		if rc != 2 || !strings.Contains(out, "version mismatch") {
@@ -223,7 +223,7 @@ func TestActionSDKDirIsNotChmodded(t *testing.T) {
 	}
 	script := filepath.Join(root, "actions", "cdx", "run.sh")
 	stubDir := t.TempDir()
-	stub := "#!/usr/bin/env bash\ncase \"${1:-}\" in\n  run)\n    for arg in \"$@\"; do\n      if [[ \"$arg\" == \"version\" ]]; then echo \"cdx 0.3.0 (sdk pin 3.7.4, dpm pin 1.1.3)\"; fi\n    done ;;\nesac\nexit 0\n"
+	stub := "#!/usr/bin/env bash\ncase \"${1:-}\" in\n  run)\n    for arg in \"$@\"; do\n      if [[ \"$arg\" == \"version\" ]]; then echo \"cdx 0.4.0 (sdk pin 3.7.4, dpm pin 1.1.3)\"; fi\n    done ;;\nesac\nexit 0\n"
 	if err := os.WriteFile(filepath.Join(stubDir, "docker"), []byte(stub), 0o700); err != nil {
 		t.Fatal(err)
 	}

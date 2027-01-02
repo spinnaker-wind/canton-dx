@@ -10,18 +10,19 @@ fences are ordinary documentation. The script stops if the set of fences changes
 but it does not stop a fence from changing what it runs. -->
 
 **Who this is for / You will need.** Anyone who wants `cdx` on their machine.
-The first section installs the v0.3.0 release binary. The rest of the
+The first section installs the v0.4.0 release binary. The rest of the
 page is for developers who build `cdx` from source, or who need the pinned JDK,
 `dpm` and Daml SDK toolchain for `cdx test`, `cdx matrix`, and `cdx dry-run`.
 You need network access to GitHub and, for the SDK, to the Daml SDK registry.
 
 <a id="install-from-the-v013-release"></a>
 <a id="install-from-the-v020-release"></a>
+<a id="install-from-the-v030-release"></a>
 
-## Install from the v0.3.0 release
+## Install from the v0.4.0 release
 
-This is the quickest way to get `cdx`. The [v0.3.0 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.3.0)
-has prebuilt binaries for Linux x86-64 and macOS Apple
+This is the quickest way to get `cdx`. The [v0.4.0 release](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.4.0)
+has prebuilt binaries for Linux x86-64, Linux ARM64, and macOS Apple
 Silicon. You do not need Go, and you do not need a GitHub account: the release
 files download anonymously. The release archive holds the `cdx` binary, the
 license files and `versions.env`. It does not hold the examples or the corpus,
@@ -31,11 +32,13 @@ You need `curl` and `tar`, plus `sha256sum` (Linux) or `shasum` (macOS).
 
 **1. Download the archive for your platform and `SHA256SUMS`.** On Linux x86-64:
 
-    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO https://github.com/spinnaker-wind/canton-dx/releases/download/v0.3.0/cdx_0.3.0_linux_amd64.tar.gz
-    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO https://github.com/spinnaker-wind/canton-dx/releases/download/v0.3.0/SHA256SUMS
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO https://github.com/spinnaker-wind/canton-dx/releases/download/v0.4.0/cdx_0.4.0_linux_amd64.tar.gz
+    curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSLO https://github.com/spinnaker-wind/canton-dx/releases/download/v0.4.0/SHA256SUMS
 
-On macOS Apple Silicon, download `cdx_0.3.0_darwin_arm64.tar.gz` instead of the
-linux_amd64 archive, together with `SHA256SUMS`.
+On Linux ARM64, download `cdx_0.4.0_linux_arm64.tar.gz` instead of the
+linux_amd64 archive, together with `SHA256SUMS`. On macOS Apple Silicon, download
+`cdx_0.4.0_darwin_arm64.tar.gz` instead of the linux_amd64 archive, together with
+`SHA256SUMS`.
 
 **2. Check the download against `SHA256SUMS`.**
 
@@ -49,12 +52,12 @@ The release is not signed, so the checksum shows that the file matches
 
 **3. Unpack the archive and check the version.**
 
-    tar -xzf cdx_0.3.0_linux_amd64.tar.gz
-    ./cdx_0.3.0_linux_amd64/cdx version
+    tar -xzf cdx_0.4.0_linux_amd64.tar.gz
+    ./cdx_0.4.0_linux_amd64/cdx version
 
 The last command must print:
 
-    cdx 0.3.0 (sdk pin 3.7.4, dpm pin 1.1.3)
+    cdx 0.4.0 (sdk pin 3.7.4, dpm pin 1.1.3)
 
 To run `cdx` by name, put the unpacked directory on your `PATH`, or copy `cdx`
 into a directory that is already on it, such as `$HOME/.local/bin`.
@@ -85,9 +88,9 @@ commands use Linux x86-64, for example in a Linux virtual machine or container.
 | Platform | `cdx new`, `cdx init`, `cdx explain`, `cdx mcp`, `cdx version` | `cdx test`, `cdx matrix`, `cdx dry-run` | Notes |
 |---|---|---|---|
 | Linux x86-64 (`linux/amd64`) | Supported | Supported | Primary development and CI platform; full local Canton sandbox support. |
-| macOS Apple Silicon (`darwin/arm64`) | Supported (release binary or build from source) | Not supported | Sandbox-backed commands require Linux x86-64 (use a Linux x86-64 VM or container). |
+| macOS Apple Silicon (`darwin/arm64`) | Supported (release binary or build from source) | Not supported | Sandbox-backed commands require Linux (use a Linux x86-64 VM or container). |
 | Windows | Not supported | Not supported | Use WSL 2 with a Linux x86-64 distribution. |
-| Linux ARM64 (`linux/arm64`) | Not available yet | Not available yet | No `linux/arm64` release binary is published for `v0.3.0`. `linux/arm64` binaries are planned for the next release after `v0.3.0`; until then, use Linux x86-64 (for example an x86-64 virtual machine or container) or build from source. Source builds on `linux/arm64` support `cdx mcp` with an `arm64` seccomp filter (`AUDIT_ARCH_AARCH64`), planned to ship with the `linux/arm64` release archives after `v0.3.0`. See the [Roadmap](roadmap.md#arm-architecture-support). |
+| Linux ARM64 (`linux/arm64`) | Supported (release binary or build from source) | Supported | Included since `v0.4.0`; no `linux/arm64` release binary was published for `v0.3.0`. CI on native `linux/arm64` runners runs the Go tests and the live Daml SDK and sandbox checks. `cdx mcp` uses an `arm64` seccomp filter (`AUDIT_ARCH_AARCH64`). See the [Roadmap](roadmap.md#arm-architecture-support). |
 
 ## System prerequisites
 
@@ -131,7 +134,7 @@ the release binary, you only need steps 3 to 5, for the JDK, dpm, and the SDK.
 ```sh
 git clone https://github.com/spinnaker-wind/canton-dx.git
 cd canton-dx
-git checkout v0.3.0
+git checkout v0.4.0
 ```
 
 The repository is public, so the clone needs no GitHub account.

@@ -1,6 +1,6 @@
 # vault-starter-privacy
 
-**Clone note.** This example lives in the repository (not in the release archive). Clone the repository first: `git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.3.0 && cd examples/vault-starter-privacy`.
+**Clone note.** This example lives in the repository (not in the release archive). Clone the repository first: `git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.4.0 && cd examples/vault-starter-privacy`.
 
 **Who this is for / You will need.** A Daml developer who wants to see, in a few hundred lines
 of commented Daml and three scenario files, how `cdx test` checks who can see what

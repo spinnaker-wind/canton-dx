@@ -2,14 +2,14 @@
 
 **Who this is for / You will need.** A Daml developer who wants to see
 what one step of a scenario would do on the ledger before it is
-committed. You need `cdx` (for example from the [v0.3.0 release](../installation.md#install-from-the-v030-release)), a Daml project with a scenario file,
+committed. You need `cdx` (for example from the [v0.4.0 release](../installation.md#install-from-the-v040-release)), a Daml project with a scenario file,
 and the pinned dpm 1.1.3, Daml SDK 3.7.4, and JDK 21, the same
 prerequisites as `cdx test` (see the [Quickstart](../quickstart.md)).
 
 **Use this when:** you want the interpreted transaction tree of one step,
 the parties whose authority its root action needs, and the cost estimate from the [participant](../reference/glossary.md#participant) (the Canton node that hosts your parties), without committing that step.
 
-The examples below use corpus case C-02, which is in the repository and not in the release archive. Get a clone first (`git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.3.0`), with `cdx` on your `PATH`. The full reference is the [cdx dry-run reference](../cdx-dry-run.md).
+The examples below use corpus case C-02, which is in the repository and not in the release archive. Get a clone first (`git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.4.0`), with `cdx` on your `PATH`. The full reference is the [cdx dry-run reference](../cdx-dry-run.md).
 
 ## 1. Pick the step
 

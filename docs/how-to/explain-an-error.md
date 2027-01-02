@@ -18,7 +18,7 @@ every catalog entry is listed in the
 
 ## 1. Install `cdx`
 
-Install the prebuilt `cdx` binary from the [v0.3.0 release](../installation.md#install-from-the-v030-release) and put it on your `PATH` (no Go, JDK, or Daml SDK is needed for `cdx explain`). If you prefer to build from source, see [Build from source](../installation.md#build-from-source).
+Install the prebuilt `cdx` binary from the [v0.4.0 release](../installation.md#install-from-the-v040-release) and put it on your `PATH` (no Go, JDK, or Daml SDK is needed for `cdx explain`). If you prefer to build from source, see [Build from source](../installation.md#build-from-source).
 
 ## 2. Explain a code you already have
 
@@ -68,7 +68,7 @@ When you have the error as a file, give the file instead of the code.
 The file may hold a saved JSON Ledger API error body, a bare code, or raw
 error text such as a log line, and is at most 256 KiB. The path must be relative to the current directory; absolute paths, `..`, symbolic links, and non-regular files are refused.
 
-To run the sample below, clone the repository (`git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.3.0`), which keeps sample error files under `cmd/cdx/testdata/explain/`. With your own saved error file, pass its relative path instead:
+To run the sample below, clone the repository (`git clone https://github.com/spinnaker-wind/canton-dx.git && cd canton-dx && git checkout v0.4.0`), which keeps sample error files under `cmd/cdx/testdata/explain/`. With your own saved error file, pass its relative path instead:
 
 ```sh
 cdx explain cmd/cdx/testdata/explain/CONTRACT_NOT_FOUND.txt

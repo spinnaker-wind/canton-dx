@@ -3222,7 +3222,7 @@ EOF
 # END scaffold-check
 
 
-# ---- live sandbox checks for post-v0.3.0 features -----------------------
+# ---- live sandbox checks for features added after v0.3.0 ----------------
 # Live checks, each run by its own step in the sdk job of ci.yml and in
 # the arm64 live job of arm64.yml, after the existing live steps:
 #   contract-keys-check        fetch and exercise by key (C-07), with a planted twin

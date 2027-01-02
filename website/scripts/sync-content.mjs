@@ -255,7 +255,7 @@ function enhanceTutorial2Mdx(body) {
 
 // GitHub base for repository files that the site does not publish as pages.
 export const GITHUB_REPO = 'https://github.com/spinnaker-wind/canton-dx';
-export const GITHUB_REF = 'v0.3.0';
+export const GITHUB_REF = 'v0.4.0';
 
 let trackedCache = null;
 let trackedRoot = null;

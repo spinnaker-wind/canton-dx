@@ -22,8 +22,8 @@ if [[ "$uid" -eq 0 ]]; then
   exit 4
 fi
 
-DEFAULT_IMAGE="ghcr.io/spinnaker-wind/canton-dx:v0.3.0"
-EXPECTED_VERSION="${CDX_EXPECTED_VERSION:-0.3.0}"
+DEFAULT_IMAGE="ghcr.io/spinnaker-wind/canton-dx:v0.4.0"
+EXPECTED_VERSION="${CDX_EXPECTED_VERSION:-0.4.0}"
 
 image="${CDX_IMAGE:-$DEFAULT_IMAGE}"
 digest="${CDX_DIGEST:-}"

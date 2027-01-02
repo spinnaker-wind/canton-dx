@@ -11,7 +11,7 @@ but it does not stop a fence from changing what it runs. -->
 
 **Who this is for / You will need.** A developer who wants a first green run
 of `cdx test`, `cdx matrix`, and `cdx dry-run`. You need `cdx` installed (for
-example from the [v0.3.0 release](installation.md#install-from-the-v030-release))
+example from the [v0.4.0 release](installation.md#install-from-the-v040-release))
 and the Linux x86-64 toolchain from [Installation](installation.md): JDK 21,
 dpm 1.1.3, and Daml SDK 3.7.4. The toolchain install in
 [Installation](installation.md#4-install-dpm-and-the-daml-sdk) needs a clone of
@@ -123,7 +123,7 @@ GitHub account is needed):
 
     git clone https://github.com/spinnaker-wind/canton-dx.git
     cd canton-dx
-    git checkout v0.3.0
+    git checkout v0.4.0
 
 From the root of that checkout with `cdx` on your `PATH`, run case C-01 and
 compare with its committed normalized golden:

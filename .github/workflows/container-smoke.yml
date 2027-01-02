@@ -33,7 +33,7 @@ jobs:
     permissions:
       contents: read
     env:
-      VERSION: "0.3.0"
+      VERSION: "0.4.0"
       GOTOOLCHAIN: local
       GOFLAGS: -mod=readonly
       GOTELEMETRY: "off"
@@ -130,8 +130,8 @@ jobs:
     permissions:
       contents: read
     env:
-      VERSION: "0.3.0"
-      IMAGE: canton-dx:0.3.0
+      VERSION: "0.4.0"
+      IMAGE: canton-dx:0.4.0
       SOURCE_COMMIT: ${{ needs.build.outputs.commit }}
       EXPECTED_TAR_SHA256: ${{ needs.build.outputs.tar_sha256 }}
     steps:
@@ -234,7 +234,7 @@ jobs:
           # candidate locally under the Action's default name. This test-only
           # wrapper replaces only the registry pull for that exact name; every
           # other Docker command goes to the real Docker client.
-          docker tag "$IMAGE" ghcr.io/spinnaker-wind/canton-dx:v0.3.0
+          docker tag "$IMAGE" ghcr.io/spinnaker-wind/canton-dx:v0.4.0
           real_docker="$(command -v docker)"
           bindir="$RUNNER_TEMP/local-action-docker"
           mkdir -p "$bindir"

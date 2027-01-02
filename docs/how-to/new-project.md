@@ -16,7 +16,7 @@ rules and every file a template writes, is the [cdx new reference](../cdx-new.md
 
 ## 1. Install `cdx`
 
-Install the prebuilt `cdx` binary from the [v0.3.0 release](../installation.md#install-from-the-v030-release) and put it on your `PATH` (no Go required). If you prefer to build from source instead, follow [Build from source](../installation.md#build-from-source).
+Install the prebuilt `cdx` binary from the [v0.4.0 release](../installation.md#install-from-the-v040-release) and put it on your `PATH` (no Go required). If you prefer to build from source instead, follow [Build from source](../installation.md#build-from-source).
 
 ## 2. Create the project in an empty directory
 

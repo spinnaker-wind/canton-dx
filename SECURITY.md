@@ -59,13 +59,14 @@ details with anyone else.
 
 ## Supported versions
 
-The current release is [`v0.3.0`](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.3.0).
+The current release is [`v0.4.0`](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.4.0).
 Security fixes are made on the `main` branch and go
 into the next release. There are no maintained older release branches.
 
 | Version | Supported |
 |---|---|
-| `v0.3.0` (latest release) | yes |
+| `v0.4.0` (latest release) | yes |
+| `v0.3.0` | no |
 | `v0.2.1` | no |
 | `v0.2.0` | no |
 | `v0.1.3` | no |

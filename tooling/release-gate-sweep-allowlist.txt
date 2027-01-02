@@ -55,3 +55,20 @@ site:*docs/how-to/release-workflow/* | ^v0\.1\.1$ | historical note about the v0
 tree:tooling/release-gate.py | .* | the gate itself names earlier versions in comments and examples
 tree:tooling/release-gate_test.py | .* | gate test fixtures use earlier versions
 tree:tooling/release-gate-sweep-allowlist.txt | .* | this allowlist names the earlier versions it permits
+tree:docs/installation.md | ^v0[._-]3[._-]0$|^v030$ | legacy anchor kept for existing bookmarks
+site:*docs/installation/* | ^v0[._-]3[._-]0$|^v030$ | legacy anchor kept for existing bookmarks
+tree:docs/installation.md | ^v0\.3\.0$ | historical note that v0.3.0 published no linux/arm64 binary
+site:*docs/installation/* | ^v0\.3\.0$ | historical note that v0.3.0 published no linux/arm64 binary
+tree:docs/how-to/release-workflow.md | ^v0\.3\.0$ | historical note that the v0.3.0 release has no linux/arm64 archive
+site:*docs/how-to/release-workflow/* | ^v0\.3\.0$ | historical note that the v0.3.0 release has no linux/arm64 archive
+tree:docs/how-to/run-in-a-container.md | ^v0\.3\.0$ | records the v0.3.0 container image, its digests, and its scan
+site:*docs/how-to/run-in-a-container/* | ^v0\.3\.0$ | records the v0.3.0 container image, its digests, and its scan
+tree:docs/what-cdx-does-not-claim.md | ^v0\.3\.0$ | historical note that v0.3.0 published no linux/arm64 archive
+site:*docs/what-cdx-does-not-claim/* | ^v0\.3\.0$ | historical note that v0.3.0 published no linux/arm64 archive
+tree:docs/roadmap.md | ^v0\.3\.0$ | roadmap records features shipped in v0.3.0 and the published v0.3.0 platform state
+site:*docs/roadmap/* | ^v0\.3\.0$ | roadmap records features shipped in v0.3.0 and the published v0.3.0 platform state
+tree:tooling/release-dry-run.sh | ^v0\.3\.0$ | historical comment that linux/arm64 archives were added after v0.3.0
+tree:ci.sh | ^v0\.3\.0$ | historical comment naming features added after v0.3.0
+tree:.github/workflows/container-scan.yml | ^v0\.3\.0$ | historical comment about the v0.3.0 container scan
+tree:.github/workflows/container-scan.yml | ^0\.3\.0$ | self-test fixture label, not the built image version
+tree:tooling/container-repro-check.sh | ^0\.3\.0$ | syntax example in the usage text and the version-format error

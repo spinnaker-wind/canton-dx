@@ -7,7 +7,7 @@
 Always pin the Action reference to a full 40-character commit SHA:
 
 - Pin `spinnaker-wind/canton-dx@<40-char-commit-sha>` (never a floating branch or mutable tag).
-- By default the Action runs `ghcr.io/spinnaker-wind/canton-dx:v0.3.0` and verifies that `cdx version` inside the container matches `0.3.0` exactly. For immutable image pinning, pass `digest` with the `sha256:...` index digest from the `v0.3.0` release notes. The Action refuses `:latest` and non-official registries.
+- By default the Action runs `ghcr.io/spinnaker-wind/canton-dx:v0.4.0` and verifies that `cdx version` inside the container matches `0.4.0` exactly. For immutable image pinning, pass `digest` with the `sha256:...` index digest from the `v0.4.0` release notes. The Action refuses `:latest` and non-official registries.
 
 ## Host-user mode and permissions
 
@@ -34,7 +34,7 @@ jobs:
         uses: spinnaker-wind/canton-dx@<full-commit-sha>
         with:
           scenario: scenarios/main.scenario.yaml
-          # Optional: pin the GHCR image by index digest from the v0.3.0 release notes.
+          # Optional: pin the GHCR image by index digest from the v0.4.0 release notes.
           # digest: sha256:...
           report: out/report.json
           junit: out/junit.xml

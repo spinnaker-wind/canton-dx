@@ -4,7 +4,7 @@
 
 ## Status
 
-The `v0.3.0` `linux/amd64` container image is published at `ghcr.io/spinnaker-wind/canton-dx:v0.3.0` (index digest `sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96`, image digest `sha256:afe0289c692ddd8119066d3d66ed31d54ef284f0532a5ca7020dbec0575ed2f2`). Always pull by digest. If you prefer a host binary, see [Installation](../installation.md).
+The `v0.4.0` `linux/amd64` container image is published at `ghcr.io/spinnaker-wind/canton-dx:v0.4.0`. The `v0.4.0` index and `linux/amd64` image digests are published in the [v0.4.0 release notes](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.4.0); pin by digest in production CI. The `v0.4.0` image digest differs from the `v0.3.0` image digest (index digest `sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96`, image digest `sha256:afe0289c692ddd8119066d3d66ed31d54ef284f0532a5ca7020dbec0575ed2f2`) because the Dockerfile and build process changed after `v0.3.0`. Reproducibility of the `linux/arm64` container image remains on the roadmap and is not checked. If you prefer a host binary, see [Installation](../installation.md).
 
 ## What the image contains
 
@@ -22,8 +22,8 @@ License files are kept in the image under `/opt/canton-dx/licenses/`, and the Te
 ## Run it
 
 ```sh illustrative
-# 1. Pull the v0.3.0 image (pin by the index digest from the v0.3.0 release notes in CI).
-docker pull ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96
+# 1. Pull the v0.4.0 image (pin by the index digest from the v0.4.0 release notes in CI).
+docker pull ghcr.io/spinnaker-wind/canton-dx:v0.4.0
 
 # 2. One-time: create a volume for the SDK and install the pinned SDK 3.7.4 into it.
 #    canton-dx-sdk-setup runs the unchanged ./ci.sh checks in order:
@@ -31,16 +31,16 @@ docker pull ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3
 docker volume create canton-dx-dpm
 docker run --rm -v canton-dx-dpm:/var/lib/cdx/.dpm \
   --entrypoint /usr/local/bin/canton-dx-sdk-setup \
-  ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96
+  ghcr.io/spinnaker-wind/canton-dx:v0.4.0
 
 # 3. Create a project and run its scenario, with the current directory mounted at /work.
 #    No user override and no HOME override: the image user 10001 and the DPM_HOME set in the image are used.
 mkdir -p "$HOME/cdx-work" && cd "$HOME/cdx-work"
 docker run --rm -v canton-dx-dpm:/var/lib/cdx/.dpm -v "$PWD":/work -w /work \
-  ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96 \
+  ghcr.io/spinnaker-wind/canton-dx:v0.4.0 \
   new --template multi-party demo
 docker run --rm -v canton-dx-dpm:/var/lib/cdx/.dpm -v "$PWD":/work -w /work/demo \
-  ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96 \
+  ghcr.io/spinnaker-wind/canton-dx:v0.4.0 \
   test scenarios/main.scenario.yaml
 ```
 
@@ -49,7 +49,7 @@ Step 2 needs network access to `europe-docker.pkg.dev`. Step 3 needs no network.
 A convenience alias:
 
 ```sh illustrative
-alias cdx='docker run --rm -v canton-dx-dpm:/var/lib/cdx/.dpm -v "$PWD":/work -w /work ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96'
+alias cdx='docker run --rm -v canton-dx-dpm:/var/lib/cdx/.dpm -v "$PWD":/work -w /work ghcr.io/spinnaker-wind/canton-dx:v0.4.0'
 ```
 
 Running setup again on a volume that already holds a verified SDK reports that it is already installed and verified, and exits 0. If the volume holds a partial or failed install, setup refuses and tells you to remove the volume and start again. It does not install over a partial install.
@@ -67,10 +67,10 @@ Use a host directory instead of a named volume, create it as the host user with 
 mkdir -p -m 700 "$HOME/.canton-dx-dpm"
 docker run --rm --user "$(id -u):$(id -g)" -v "$HOME/.canton-dx-dpm":/var/lib/cdx/.dpm \
   --entrypoint /usr/local/bin/canton-dx-sdk-setup \
-  ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96
+  ghcr.io/spinnaker-wind/canton-dx:v0.4.0
 docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$HOME/.canton-dx-dpm":/var/lib/cdx/.dpm \
   -v "$PWD":/work -w /work/demo \
-  ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96 \
+  ghcr.io/spinnaker-wind/canton-dx:v0.4.0 \
   test scenarios/main.scenario.yaml
 ```
 
@@ -92,10 +92,10 @@ SDK setup copies the pinned `dpm` into a temporary directory under `/tmp` (for e
 docker volume create canton-dx-dpm
 docker run --rm --read-only --tmpfs /tmp:rw,exec -v canton-dx-dpm:/var/lib/cdx/.dpm \
   --entrypoint /usr/local/bin/canton-dx-sdk-setup \
-  ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96
+  ghcr.io/spinnaker-wind/canton-dx:v0.4.0
 docker run --rm --read-only --tmpfs /tmp:rw,exec -v canton-dx-dpm:/var/lib/cdx/.dpm \
   --entrypoint /usr/local/bin/canton-dx-sdk-setup \
-  ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96 --verify-only
+  ghcr.io/spinnaker-wind/canton-dx:v0.4.0 --verify-only
 ```
 
 `cdx test` also needs a writable `/var/lib/cdx`, because `damlc` writes `.cache` under `HOME`, which is `/var/lib/cdx`. A bare `docker --tmpfs /var/lib/cdx` is owned by root, so UID 10001 cannot write it. Mount it owned by UID and GID 10001 with mode 0700, and mount `/tmp` with `exec`:
@@ -104,7 +104,7 @@ docker run --rm --read-only --tmpfs /tmp:rw,exec -v canton-dx-dpm:/var/lib/cdx/.
 docker run --rm --read-only --tmpfs /tmp:rw,exec \
   --tmpfs /var/lib/cdx:rw,uid=10001,gid=10001,mode=0700 \
   -v canton-dx-dpm:/var/lib/cdx/.dpm -v "$PWD":/work -w /work/demo \
-  ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96 \
+  ghcr.io/spinnaker-wind/canton-dx:v0.4.0 \
   test scenarios/main.scenario.yaml
 ```
 
@@ -115,7 +115,7 @@ docker run --rm --read-only --tmpfs /tmp:rw,exec \
   --tmpfs /var/lib/cdx:rw,uid=10001,gid=10001,mode=0700 \
   --network none --cap-drop ALL --security-opt no-new-privileges \
   -v canton-dx-dpm:/var/lib/cdx/.dpm -v "$PWD":/work -w /work/demo \
-  ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96 \
+  ghcr.io/spinnaker-wind/canton-dx:v0.4.0 \
   test scenarios/main.scenario.yaml
 ```
 
@@ -214,15 +214,15 @@ Use a dedicated named volume, or a dedicated host directory created for this pur
     docker volume create canton-dx-dpm
     docker run --rm -v canton-dx-dpm:/var/lib/cdx/.dpm \
       --entrypoint /usr/local/bin/canton-dx-sdk-setup \
-      ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96
+      ghcr.io/spinnaker-wind/canton-dx:v0.4.0
     docker run --rm -v canton-dx-dpm:/var/lib/cdx/.dpm -v "$PWD":/work -w /work \
-      ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96 test scenarios/main.scenario.yaml
+      ghcr.io/spinnaker-wind/canton-dx:v0.4.0 test scenarios/main.scenario.yaml
 
 # Only if a host SDK directory must be reused (bind mount): verify it before first use.
 - run: |
     docker run --rm -v "$PWD/.ci-dpm-home":/var/lib/cdx/.dpm \
       --entrypoint /usr/local/bin/canton-dx-sdk-setup \
-      ghcr.io/spinnaker-wind/canton-dx@sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96 --verify-only
+      ghcr.io/spinnaker-wind/canton-dx:v0.4.0 --verify-only
 ```
 
 ## Platforms

@@ -1,9 +1,8 @@
-# Multi-Participant Privacy Example (Post-`v0.3.0`)
+# Multi-Participant Privacy Example (v0.4.0)
 
 **Who this is for / You will need.** Developers testing cross-participant
 Daml contract visibility with `cdx test` on a local two-participant Canton
-topology. Multi-participant scenarios are implemented in source for release
-after `v0.3.0`. Follow the [Installation guide](../../docs/installation.md)
+topology. Multi-participant scenarios are included in `v0.4.0`. Follow the [Installation guide](../../docs/installation.md)
 and build `cdx` from source before running this example.
 
 ## Topology

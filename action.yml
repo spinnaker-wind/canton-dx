@@ -12,9 +12,9 @@ inputs:
     description: "Workspace-relative path to the .scenario.yaml file to run."
     required: true
   image:
-    description: "GHCR image reference (defaults to ghcr.io/spinnaker-wind/canton-dx:v0.3.0; never :latest)."
+    description: "GHCR image reference (defaults to ghcr.io/spinnaker-wind/canton-dx:v0.4.0; never :latest)."
     required: false
-    default: "ghcr.io/spinnaker-wind/canton-dx:v0.3.0"
+    default: "ghcr.io/spinnaker-wind/canton-dx:v0.4.0"
   digest:
     description: "Optional sha256:<64-hex> digest override appended to the image reference."
     required: false

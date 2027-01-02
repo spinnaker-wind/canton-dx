@@ -22,7 +22,7 @@ request, or schedule starts it.
 1. It checks out the repository without keeping credentials.
 2. It checks the version input. The version must look like `0.1.0` or
    `0.1.0-rc.1` and must not contain `..`. The maintainer types the
-   version to build, for example `0.3.0`; the workflow form offers
+   version to build, for example `0.4.0`; the workflow form offers
    `0.1.0` as its default value, so it must be changed to the version
    being built. When `tooling/release-dry-run.sh` is run locally without
    `--version`, it uses `0.0.0-dryrun`.
@@ -34,7 +34,7 @@ request, or schedule starts it.
    [`tooling/release-dry-run.sh`](../../tooling/release-dry-run.sh), the
    same offline, reproducible script as the release dry-run, with the
    version input. Every release archive must be built with the exact Go
-   version pinned in `tooling/versions.env` (Go 1.27.5 for v0.3.0);
+   version pinned in `tooling/versions.env` (Go 1.27.5 for v0.4.0);
    `release-dry-run.sh` checks the first line of `go version -m` of each
    built binary against `GO_VERSION` and fails without writing release files
    if any other Go version was used (added after v0.1.1, whose published
@@ -67,7 +67,7 @@ SHA256SUMS
 
 The `linux/arm64` archive and SBOM are built by the workflow in this
 source tree. They are not part of the `v0.3.0` release; `linux/arm64`
-archives are planned for the next release after `v0.3.0`.
+archives are included in `v0.4.0`.
 
 The `modules_*.txt` files that the release dry-run also writes are not
 uploaded.
@@ -91,7 +91,7 @@ the checksum check, unpacking an archive, and reading an SBOM. With a
 checkout of this repository, maintainers can also run the full
 `--verify-dir` check.
 
-The release files are not signed. To install the current release, see [Install from the v0.3.0 release](../installation.md#install-from-the-v030-release).
+The release files are not signed. To install the current release, see [Install from the v0.4.0 release](../installation.md#install-from-the-v040-release).
 
 ## Related
 

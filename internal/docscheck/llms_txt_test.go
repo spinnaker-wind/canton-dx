@@ -273,7 +273,7 @@ func generateLLMSTxt(root string) (string, error) {
 	b.WriteString("# canton-dx\n\n")
 	b.WriteString("<!-- Generated file. Do not edit by hand. -->\n\n")
 	b.WriteString("> cdx is a local privacy test runner for Daml and Canton.\n")
-	b.WriteString("> It is alpha: the CLI, scenario format, and report schema may still change before v1.0.0. The current release is v0.3.0.\n\n")
+	b.WriteString("> It is alpha: the CLI, scenario format, and report schema may still change before v1.0.0. The current release is v0.4.0.\n\n")
 	b.WriteString("Links are absolute URLs of the documentation site, " + llmsSiteBase + ",\n")
 	b.WriteString("so they work from this file in the repository and from the copy published at\n")
 	b.WriteString(llmsSiteBase + "llms.txt. To install cdx, see " + llmsSiteURL("docs/installation.md") + ".\n")

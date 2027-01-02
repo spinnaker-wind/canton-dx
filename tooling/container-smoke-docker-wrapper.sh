@@ -11,7 +11,7 @@
 first=""
 if [ "$#" -gt 0 ]; then first="$1"; fi
 if [ "$first" = "pull" ]; then
-  if [ "$#" -ne 2 ] || [ "$2" != "ghcr.io/spinnaker-wind/canton-dx:v0.3.0" ]; then
+  if [ "$#" -ne 2 ] || [ "$2" != "ghcr.io/spinnaker-wind/canton-dx:v0.4.0" ]; then
     echo "unexpected image pull in container test: $*" >&2
     exit 1
   fi
