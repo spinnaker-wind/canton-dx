@@ -3591,9 +3591,9 @@ if "steps" in doc:
     for i, item in enumerate(doc["steps"]):
         if not isinstance(item, dict):
             malformed("steps[%d] is %s, want an object" % (i, type(item).__name__))
-        try:
-            hash(item.get("id"))
-        except TypeError:
+        # Every step id must be a string, as in live_assert_report, so an
+        # extra step with a non-string id cannot be silently ignored.
+        if not isinstance(item.get("id"), str):
             malformed("steps[%d] id is %s, want a string" % (i, type(item.get("id")).__name__))
 
 try:

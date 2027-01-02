@@ -340,3 +340,87 @@ func TestRollbackAssertDerivedFollowup(t *testing.T) {
 		})
 	}
 }
+
+// TestRollbackAssertDerivedNonStringStepIDs checks that an extra step whose
+// id is not a string is rejected with the same one-line error that
+// live_assert_report prints, even when the expected step is present and valid.
+func TestRollbackAssertDerivedNonStringStepIDs(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("ci.sh requires a Unix shell")
+	}
+	for _, tool := range []string{"bash", "python3"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s not available", tool)
+		}
+	}
+	rollback := ciFunction(t, "rollback_assert_derived", 0)
+	live := ciFunction(t, "live_assert_report", 1)
+	cases := []struct {
+		name  string
+		extra string
+		kind  string
+	}{
+		{"numeric", "{\"id\":7,\"status\":\"ok\"}", "int"},
+		{"null", "{\"id\":null,\"status\":\"ok\"}", "NoneType"},
+		{"boolean", "{\"id\":true,\"status\":\"ok\"}", "bool"},
+		{"missing", "{\"status\":\"ok\"}", "NoneType"},
+		{"list", "{\"id\":[],\"status\":\"ok\"}", "list"},
+		{"string", "{\"id\":\"other\",\"status\":\"ok\"}", ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			body := "{\"assertions\":[],\"steps\":[{\"id\":\"st\",\"status\":\"ok\",\"derived\":{\"informees\":[\"Alice\"],\"witnesses\":[\"Alice\",\"Bob\"]}}," + c.extra + "]}"
+			path := filepath.Join(t.TempDir(), "report.json")
+			if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			code, out, errb := runShellFunc(t, rollback, "rollback_assert_derived", "L", path, "st", "[\"Alice\"]", "[\"Alice\", \"Bob\"]")
+			if c.kind == "" {
+				if code != 0 {
+					t.Errorf("exit %d, want 0 for an extra step with a string id; stderr %q", code, errb)
+				}
+				return
+			}
+			want := fmt.Sprintf("L: malformed report %s: steps[1] id is %s, want a string\n", path, c.kind)
+			if code != 1 || errb != want || strings.Contains(errb+out, "Traceback") {
+				t.Errorf("exit %d stderr %q, want exit 1 and stderr %q", code, errb, want)
+			}
+			liveCode, _, liveErr := runShellFunc(t, live, "live_assert_report", "L", path, "{\"other_assertions_pass\":true}")
+			if liveCode != 1 || liveErr != want {
+				t.Errorf("live_assert_report: exit %d stderr %q, want exit 1 and stderr %q", liveCode, liveErr, want)
+			}
+		})
+	}
+}
+
+// TestRollbackAssertDerivedExceptionHandler checks that an unexpected
+// exception during the rollback comparison exits 1 with one error line.
+// The preceding shape checks reject ordinary malformed reports, so this test
+// injects an exception into the extracted copy of the function, after those
+// checks, using an otherwise valid report.
+func TestRollbackAssertDerivedExceptionHandler(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("ci.sh requires a Unix shell")
+	}
+	for _, tool := range []string{"bash", "python3"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s not available", tool)
+		}
+	}
+	fn := ciFunction(t, "rollback_assert_derived", 0)
+	anchor := "try:\n    steps = [s for s in doc.get(\"steps\", []) if s.get(\"id\") == sid]\n"
+	if strings.Count(fn, anchor) != 1 {
+		t.Fatal("rollback comparison block not found exactly once")
+	}
+	fn = strings.Replace(fn, anchor, "try:\n    raise RuntimeError(\"injected comparison failure\")\n    steps = [s for s in doc.get(\"steps\", []) if s.get(\"id\") == sid]\n", 1)
+	path := filepath.Join(t.TempDir(), "report.json")
+	body := "{\"steps\":[{\"id\":\"st\",\"derived\":{\"informees\":[\"Alice\"],\"witnesses\":[\"Alice\",\"Bob\"]}}]}"
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errb := runShellFunc(t, fn, "rollback_assert_derived", "L", path, "st", "[\"Alice\"]", "[\"Alice\", \"Bob\"]")
+	want := fmt.Sprintf("L: malformed report %s: injected comparison failure\n", path)
+	if code != 1 || errb != want || strings.Contains(errb+out, "Traceback") {
+		t.Errorf("exit %d stderr %q, want exit 1 and stderr %q", code, errb, want)
+	}
+}
