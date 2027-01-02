@@ -96,7 +96,7 @@ result is sorted and has no repeats.
 |---|---|
 | No roots; a rollback at the root | `ErrInvalidTx` |
 | Empty or repeated node id; unknown kind; a field the kind does not have (actors or choice observers on a create, children on a create, fetch or lookup, `consuming` or `interface` on a non-exercise, maintainers on anything but a lookup, parties on a rollback); a missing required field (signatories on create, exercise and fetch; actors on exercise and fetch; maintainers on a lookup; at least one child on a rollback) | `ErrInvalidNode` |
-| An empty party, a party longer than 256 bytes or holding a control character, a party repeated in one list | `ErrInvalidParty` |
+| An empty party, a party longer than 255 characters or outside the Daml-LF party grammar (including control and non-ASCII characters), or a whitespace-only party, a party repeated in one list | `ErrInvalidParty` |
 | More than `MaxNodes` (10000) nodes, or deeper than `MaxDepth` (128) | `ErrTooLarge` |
 | More than `MaxParties` (256) entries in one party list (checked before the entries are examined), or more than `MaxParties` distinct parties across the whole transaction (added in M2-X3, issue #289, from the PR #303 review) | `ErrTooLarge` |
 
@@ -149,7 +149,7 @@ cases. Rows D are derivations; rows R are refusals.
 | R16 | rollback with a party field | `ErrInvalidNode` | — | a rollback has no informees |
 | R17 | an empty party name | `ErrInvalidParty` | — | fail closed |
 | R18 | a party repeated in one list | `ErrInvalidParty` | — | fail closed (ambiguous input) |
-| R19 | a party with a control character, or longer than 256 bytes | `ErrInvalidParty` | — | fail closed |
+| R19 | a party with a control character, or longer than 256 bytes (now: any party outside the Daml-LF party grammar, longer than 255 characters, or whitespace only) | `ErrInvalidParty` | — | fail closed |
 | R20 | a tree deeper than MaxDepth | `ErrTooLarge` | — | bounded work |
 | R21 | more than MaxNodes nodes | `ErrTooLarge` | — | bounded work |
 | R22 | `consuming` on a create | `ErrInvalidNode` | — | only exercises consume |

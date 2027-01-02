@@ -23,9 +23,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"unicode"
 
 	"github.com/spinnaker-wind/canton-dx/internal/artifact"
+	"github.com/spinnaker-wind/canton-dx/internal/partyid"
 )
 
 // Kind is the kind of a transaction node.
@@ -61,8 +61,10 @@ const (
 	MaxNodes = 10000
 	// MaxDepth is the deepest nesting allowed; a root has depth 1.
 	MaxDepth = 128
-	// MaxPartyLen is the longest party string accepted, in bytes.
-	MaxPartyLen = 256
+	// MaxPartyLen is the longest party string accepted, in characters.
+	// It equals partyid.MaxLen, the Canton 3.7.4 Daml-LF Party limit of
+	// 255 (it was 256 bytes before the grammar check was added).
+	MaxPartyLen = partyid.MaxLen
 	// MaxParties is the largest number of distinct parties one
 	// transaction may name, across every party list of every node.
 	// Because every single list is a subset of that set, it is also the
@@ -525,18 +527,17 @@ func (v *validator) node(n Node, depth int) error {
 	return nil
 }
 
-// checkParties refuses an empty, overlong, control-character or
-// repeated party in one list.
+// checkParties refuses a party that is not an acceptable Daml-LF party
+// identifier (internal/partyid: empty, whitespace only, longer than
+// MaxPartyLen, or containing a character outside the grammar, which
+// includes control characters and every non-ASCII character), or a party
+// repeated in one list. Direct callers of Derive are covered because
+// every node list passes through here.
 func checkParties(list []string) error {
 	seen := map[string]bool{}
 	for _, p := range list {
-		if p == "" || len(p) > MaxPartyLen {
-			return fmt.Errorf("%w: empty or longer than %d bytes", ErrInvalidParty, MaxPartyLen)
-		}
-		for _, r := range p {
-			if unicode.IsControl(r) {
-				return fmt.Errorf("%w: control character", ErrInvalidParty)
-			}
+		if why := partyid.Problem(p); why != "" {
+			return fmt.Errorf("%w: %s", ErrInvalidParty, why)
 		}
 		if seen[p] {
 			return fmt.Errorf("%w: repeated", ErrInvalidParty)
