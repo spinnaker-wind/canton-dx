@@ -53,7 +53,39 @@ func TestInitStructuredCheckDumpsFailedSecondReport(t *testing.T) {
 	stubs := `set -euo pipefail
 live_check_setup() { LIVE_WORK="$TEST_DIR"; LIVE_PROJ="$TEST_DIR"; }
 live_check_fixture() { :; }
-fake_cdx() { cp "$TEST_DIR/scenario.txt" generated.scenario.yaml; }
+fake_cdx() {
+  local out="generated.scenario.yaml" template=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --out) out="$2"; shift 2 ;;
+      --template) template="$2"; shift 2 ;;
+      *) shift ;;
+    esac
+  done
+  if [[ "$template" == "Structured:Missing" ]]; then
+    printf '%s\n' 'unknown template' >&2
+    return 4
+  fi
+  if [[ "$template" == "Structured:Invoice" ]]; then
+    cat > "$out" <<'EOF'
+parties:
+  - Auditor
+  - Reviewer
+  - Outsider
+steps:
+  - id: create-invoice
+    create:
+      template: "#init-structured-fields:Structured:Invoice"
+    expect:
+      visible:
+        Auditor: ["Structured:Invoice"]
+      not_visible:
+        Outsider: ["Structured:Invoice"]
+EOF
+    return 0
+  fi
+  cp "$TEST_DIR/scenario.txt" "$out"
+}
 LIVE_BIN=fake_cdx
 live_check_test() {
   LIVE_RC=0
@@ -62,6 +94,7 @@ live_check_test() {
     report="$SECOND"
     if [[ "$FAIL_SECOND" == 1 ]]; then LIVE_RC=1; fi
   fi
+  if [[ "$4" == invoice-false.scenario.yaml ]]; then LIVE_RC=1; fi
   if [[ -n "$report" ]]; then printf '%s\n' "$report" > "$2.json"; fi
 }
 live_assert_report() { [[ -f "$2" ]]; }

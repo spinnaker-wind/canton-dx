@@ -112,7 +112,19 @@ privacy scenario for one of its templates without overwriting an existing
 file. It fills record, enum, and variant fields with starter values, and a
 ContractId field with a reference to a contract created by an earlier step
 that it adds to the scenario. Review the starter values, including enum
-constructors and variant tags, before you rely on the scenario. See the
+constructors and variant tags, before you rely on the scenario.
+
+To scaffold a particular template instead of the one `cdx init` chooses,
+pass `--template Module:Template`. The name is exact and case-sensitive,
+and it must name a template in the DAR's main package:
+
+```sh illustrative
+cdx init --template Structured:Invoice --out scenarios/invoice.scenario.yaml .daml/dist/init-structured-fields-0.0.1.dar
+```
+
+An unknown template, a malformed name, or a template whose fields cannot
+be filled exits 4 and writes no file. Without `--template`, `cdx init`
+chooses a template as before. See the
 [`cdx init` reference](../reference/cli.md#cdx-init).
 
 ## Related

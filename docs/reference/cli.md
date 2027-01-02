@@ -228,7 +228,7 @@ Examples:
 ### Usage
 
 ```text
-usage: cdx init [--out PATH] [--name NAME] DAR
+usage: cdx init [--out PATH] [--name NAME] [--template NAME] DAR
 ```
 
 ### Description
@@ -248,6 +248,7 @@ Examples:
 |---|---|---|---|---|
 | `--out` | - | `string` | - | output scenario path (default &lt;pkg&gt;.scenario.yaml) |
 | `--name` | - | `string` | - | override the generated scenario name |
+| `--template` | - | `string` | - | template to scaffold, as Module:Template |
 | `--help` | `-h` | - | - | show this help |
 
 ### Notes
@@ -273,6 +274,12 @@ exits 4. It does not read ensure clauses, signatory expressions, or
 interface choices, so the starter scenario can still fail cdx test;
 review and edit it before relying on it. The file is created with
 mode 0644, like the files cdx new writes.
+
+With --template Module:Template, cdx init writes the starter
+scenario for that template in the DAR's main package instead of
+choosing one. The name is exact and case-sensitive. An unknown
+template, a malformed name, or a template whose fields cannot be
+filled exits 4 and writes nothing.
 
 cdx init also refuses (exit 4) an output path that contains a ..
 segment, or a relative output path that passes through a

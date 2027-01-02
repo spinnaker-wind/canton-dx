@@ -19,7 +19,7 @@ import (
 	"github.com/spinnaker-wind/canton-dx/internal/sanitize"
 )
 
-const initHelp = `usage: cdx init [--out PATH] [--name NAME] DAR
+const initHelp = `usage: cdx init [--out PATH] [--name NAME] [--template NAME] DAR
 
 Inspect a compiled Daml archive (.dar) and write a starter privacy
 scenario YAML file without overwriting any existing file.
@@ -31,6 +31,8 @@ Examples:
 Flags:
   --out string    output scenario path (default <pkg>.scenario.yaml)
   --name string   override the generated scenario name
+  --template string
+                  template to scaffold, as Module:Template
   -h, --help      show this help
 
 DAR must be an existing regular .dar file. If the
@@ -54,6 +56,12 @@ interface choices, so the starter scenario can still fail cdx test;
 review and edit it before relying on it. The file is created with
 mode 0644, like the files cdx new writes.
 
+With --template Module:Template, cdx init writes the starter
+scenario for that template in the DAR's main package instead of
+choosing one. The name is exact and case-sensitive. An unknown
+template, a malformed name, or a template whose fields cannot be
+filled exits 4 and writes nothing.
+
 cdx init also refuses (exit 4) an output path that contains a ..
 segment, or a relative output path that passes through a
 symbolic-link directory below the working directory. For an absolute
@@ -72,11 +80,13 @@ func runInitCmd(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("init", flag.ContinueOnError)
 	outFlag := flags.String("out", "", "output scenario path (default <pkg>.scenario.yaml)")
 	nameFlag := flags.String("name", "", "override the generated scenario name")
+	templateFlag := flags.String("template", "", "template to scaffold, as Module:Template")
 	operands, err := parseFlags(flags, args)
-	outSet, nameSet := false, false
+	outSet, nameSet, templateSet := false, false, false
 	flags.Visit(func(f *flag.Flag) {
 		outSet = outSet || f.Name == "out"
 		nameSet = nameSet || f.Name == "name"
+		templateSet = templateSet || f.Name == "template"
 	})
 	var oe *optionError
 	switch {
@@ -90,6 +100,8 @@ func runInitCmd(args []string, stdout, stderr io.Writer) int {
 		return usageError(stderr, "cdx: init: option \"--out\" needs a path, not \"\".\n"+initHint)
 	case nameSet && *nameFlag == "":
 		return usageError(stderr, "cdx: init: option \"--name\" needs a value, not \"\".\n"+initHint)
+	case templateSet && *templateFlag == "":
+		return usageError(stderr, "cdx: init: option \"--template\" needs a value, not \"\".\n"+initHint)
 	case len(operands) == 0:
 		return usageError(stderr, "cdx: init: no DAR file given.\n"+initHint)
 	case len(operands) > 1:
@@ -108,7 +120,11 @@ func runInitCmd(args []string, stdout, stderr io.Writer) int {
 	}
 
 	darRel := computeDARRelPath(darArg, outPath)
-	res, err := darinit.RenderScenarioDetailed(sum, darRel, darinit.Options{Name: *nameFlag})
+	opts := darinit.Options{Name: *nameFlag}
+	if templateSet {
+		opts.Template = *templateFlag
+	}
+	res, err := darinit.RenderScenarioDetailed(sum, darRel, opts)
 	if err != nil {
 		return usageError(stderr, fmt.Sprintf("cdx: init: %s", sanitize.String(err.Error())))
 	}

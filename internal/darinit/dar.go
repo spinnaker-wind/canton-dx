@@ -65,6 +65,9 @@ var (
 	// package has a field cdx init cannot fill with a starter value
 	// (for example a record, enum, variant, or ContractId field).
 	ErrNoScaffoldableTemplate = errors.New("darinit: no template can be scaffolded automatically")
+	// ErrInvalidTemplate indicates that --template is empty, malformed,
+	// unknown, or ambiguous. The caller writes no scenario file.
+	ErrInvalidTemplate = errors.New("darinit: invalid template selection")
 )
 
 var (

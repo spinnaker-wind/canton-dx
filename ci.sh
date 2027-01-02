@@ -3481,9 +3481,126 @@ step_init_structured_check() {
   else
     live_check_dump "$label" "$LIVE_WORK/r1.json"
   fi
+  if [[ "$bad" -ne 0 ]]; then
+    live_check_cleanup
+    die "${label}: unexpected live result (run 1 exit ${rc1}, run 2 exit ${rc2}); see above"
+  fi
+  log "${label}: default generated scenario ran twice, exit 0, identical normalized reports"
+
+  # Explicit template selection. These checks reuse the fixture built above
+  # and run only after the default generated scenario has passed.
+  local tpl_bad=0
+  local inv ord rc_inv rc_ord rc_missing rc_false
+
+  if ! (cd "$LIVE_PROJ" && "$LIVE_BIN" init --template Structured:Invoice --out invoice.scenario.yaml "$dar") >"$LIVE_WORK/invoice-init.out" 2>"$LIVE_WORK/invoice-init.err"; then
+    cat "$LIVE_WORK/invoice-init.out" "$LIVE_WORK/invoice-init.err" >&2 || true
+    live_check_cleanup
+    die "${label}: cdx init --template Structured:Invoice failed"
+  fi
+  cat "$LIVE_WORK/invoice-init.out" "$LIVE_WORK/invoice-init.err" >&2 || true
+  inv="$LIVE_PROJ/invoice.scenario.yaml"
+  printf -- '----- %s: Structured:Invoice scenario -----\n' "$label" >&2
+  cat "$inv" >&2 || true
+  missing=""
+  [[ -f "$inv" ]] || missing="${missing} invoice.scenario.yaml;"
+  grep -qF 'template: "#init-structured-fields:Structured:Invoice"' "$inv" || missing="${missing} create of Structured:Invoice;"
+  if grep -qF 'Structured:Order' "$inv"; then missing="${missing} unexpected Structured:Order;"; fi
+  grep -qE '^[[:space:]]+- Auditor$' "$inv" || missing="${missing} party Auditor;"
+  grep -qE '^[[:space:]]+- Reviewer$' "$inv" || missing="${missing} party Reviewer;"
+  grep -qF 'Auditor: ["Structured:Invoice"]' "$inv" || missing="${missing} Auditor visibility assertion;"
+  grep -qF 'Outsider: ["Structured:Invoice"]' "$inv" || missing="${missing} Outsider visibility assertion;"
+  if [[ -n "$missing" ]]; then
+    live_check_cleanup
+    die "${label}: Structured:Invoice scenario is missing or unexpected:$missing"
+  fi
+  log "${label}: --template Structured:Invoice wrote a scenario that creates only Structured:Invoice and names Auditor and Reviewer"
+
+  live_check_test "$label" "$LIVE_WORK/invoice" "$LIVE_PROJ" invoice.scenario.yaml
+  rc_inv="$LIVE_RC"
+  [[ "$rc_inv" -eq 0 ]] || { log "${label}: cdx test invoice.scenario.yaml exited $rc_inv, want 0"; tpl_bad=1; }
+  live_assert_report "${label} invoice" "$LIVE_WORK/invoice.json" '{"assertions": {"create-invoice.expect.visible[Auditor][Structured:Invoice]": ["pass", ""], "create-invoice.expect.not_visible[Outsider][Structured:Invoice]": ["pass", ""]}, "other_assertions_pass": true, "steps": {"create-invoice": "ok"}}' || tpl_bad=1
+  live_check_dump "$label" "$LIVE_WORK/invoice.json"
+
+  if ! (cd "$LIVE_PROJ" && "$LIVE_BIN" init --template Structured:Order --out order.scenario.yaml "$dar") >"$LIVE_WORK/order-init.out" 2>"$LIVE_WORK/order-init.err"; then
+    cat "$LIVE_WORK/order-init.out" "$LIVE_WORK/order-init.err" >&2 || true
+    live_check_cleanup
+    die "${label}: cdx init --template Structured:Order failed"
+  fi
+  cat "$LIVE_WORK/order-init.out" "$LIVE_WORK/order-init.err" >&2 || true
+  ord="$LIVE_PROJ/order.scenario.yaml"
+  printf -- '----- %s: Structured:Order scenario -----\n' "$label" >&2
+  cat "$ord" >&2 || true
+  missing=""
+  [[ -f "$ord" ]] || missing="${missing} order.scenario.yaml;"
+  grep -qF 'side: "Buy"' "$ord" || missing="${missing} enum starter value;"
+  grep -qE '^[[:space:]]+terms:$' "$ord" || missing="${missing} record starter value;"
+  grep -qF 'tag: "Circle"' "$ord" || missing="${missing} variant starter value;"
+  grep -qF '"$create-invoice.created[Structured:Invoice]"' "$ord" || missing="${missing} ContractId selector;"
+  grep -qE '^[[:space:]]+- id: create-invoice$' "$ord" || missing="${missing} earlier create-invoice step;"
+  grep -qF 'template: "#init-structured-fields:Structured:Order"' "$ord" || missing="${missing} chosen template Structured:Order;"
+  if [[ -n "$missing" ]]; then
+    live_check_cleanup
+    die "${label}: Structured:Order scenario is missing:$missing"
+  fi
+  log "${label}: --template Structured:Order wrote the structured scenario with the earlier create-invoice step"
+
+  live_check_test "$label" "$LIVE_WORK/order" "$LIVE_PROJ" order.scenario.yaml
+  rc_ord="$LIVE_RC"
+  [[ "$rc_ord" -eq 0 ]] || { log "${label}: cdx test order.scenario.yaml exited $rc_ord, want 0"; tpl_bad=1; }
+  live_assert_report "${label} order" "$LIVE_WORK/order.json" '{"other_assertions_pass": true, "steps": {"create-invoice": "ok", "create-order": "ok"}}' || tpl_bad=1
+  live_check_dump "$label" "$LIVE_WORK/order.json"
+
+  rc_missing=0
+  (cd "$LIVE_PROJ" && "$LIVE_BIN" init --template Structured:Missing --out missing.scenario.yaml "$dar") >"$LIVE_WORK/missing-init.out" 2>"$LIVE_WORK/missing-init.err" || rc_missing=$?
+  cat "$LIVE_WORK/missing-init.out" "$LIVE_WORK/missing-init.err" >&2 || true
+  if [[ "$rc_missing" -ne 4 ]]; then
+    log "${label}: cdx init --template Structured:Missing exited $rc_missing, want 4"
+    tpl_bad=1
+  else
+    log "${label}: cdx init --template Structured:Missing exited 4"
+  fi
+  if [[ -e "$LIVE_PROJ/missing.scenario.yaml" ]]; then
+    log "${label}: cdx init --template Structured:Missing wrote missing.scenario.yaml"
+    tpl_bad=1
+  else
+    log "${label}: cdx init --template Structured:Missing wrote no file"
+  fi
+
+  cp "$inv" "$LIVE_PROJ/invoice-false.scenario.yaml"
+  python3 -I -B - "$LIVE_PROJ/invoice-false.scenario.yaml" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+old = """      visible:
+        Auditor: [QStructured:InvoiceQ]
+      not_visible:
+        Outsider: [QStructured:InvoiceQ]"""
+new = """      visible:
+        Auditor: [QStructured:InvoiceQ]
+        Outsider: [QStructured:InvoiceQ]"""
+old = old.replace("Q", chr(34))
+new = new.replace("Q", chr(34))
+if text.count(old) != 1:
+    print("invoice-false: expected one outsider not_visible block", file=sys.stderr)
+    sys.exit(1)
+open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
+PY
+  printf -- '----- %s: false-assertion Invoice scenario -----\n' "$label" >&2
+  cat "$LIVE_PROJ/invoice-false.scenario.yaml" >&2 || true
+  live_check_test "$label" "$LIVE_WORK/invoice-false" "$LIVE_PROJ" invoice-false.scenario.yaml
+  rc_false="$LIVE_RC"
+  if [[ "$rc_false" -ne 1 ]]; then
+    log "${label}: false visibility assertion exited $rc_false, want 1"
+    tpl_bad=1
+  else
+    log "${label}: false visibility assertion exited 1"
+  fi
+  live_assert_report "${label} false invoice" "$LIVE_WORK/invoice-false.json" '{"assertions": {"create-invoice.expect.visible[Outsider][Structured:Invoice]": ["fail", "OBSERVED-ABSENT"]}}' || tpl_bad=1
+  live_check_dump "$label" "$LIVE_WORK/invoice-false.json"
+
   live_check_cleanup
-  [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (run 1 exit ${rc1}, run 2 exit ${rc2}); see above"
-  log "${label} PASS (generated scenario ran twice, exit 0, identical normalized reports)"
+  [[ "$tpl_bad" -eq 0 ]] || die "${label}: unexpected --template live result; see above"
+  log "${label} PASS (default scenario ran twice; --template Structured:Invoice and Structured:Order ran; unknown template exited 4 and wrote no file; false visibility assertion failed)"
 }
 
 # ---- 3. direct interface exercise live check ----------------------------

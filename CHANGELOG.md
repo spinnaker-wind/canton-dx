@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **`cdx init --template Module:Template`:** `cdx init --template Module:Template DAR` writes a starter privacy scenario for the named template in the DAR's main package. The name is exact and case-sensitive. Without `--template`, `cdx init` chooses a template as before, and that output stays byte-identical. An unknown template, a malformed name, or a template whose fields `cdx init` cannot fill exits with code 4 and writes no file. Existing output files are still not overwritten. The scenario schema is unchanged.
+
 ### Changed
 
 - The native `linux/arm64` CI job now downloads the latest published `linux/arm64` release archive, verifies its checksum, and runs `cdx version`. The [release workflow guide](docs/how-to/release-workflow.md#canonical-release-path) records the canonical release path.

@@ -18,6 +18,10 @@ import (
 
 type Options struct {
 	Name string
+	// Template, when non-empty, selects the template for the starter
+	// scenario as Module:Template. An empty Template keeps the existing
+	// automatic choice and its byte-identical output.
+	Template string
 }
 
 type RenderResult struct {
@@ -111,6 +115,10 @@ func RenderScenarioDetailed(sum *Summary, darRelPath string, opts Options) (*Ren
 		name = strings.ToLower(sum.PackageName)
 	}
 	name = normalizeScenarioName(name)
+
+	if opts.Template != "" {
+		return renderSelectedTemplate(sum, darRel, name, opts)
+	}
 
 	primary, skipped := pickPrimaryTemplate(sum.Templates)
 	if sum.structured != nil && anyComplex(sum.Templates) {
