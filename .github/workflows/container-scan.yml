@@ -47,6 +47,7 @@ jobs:
       commit: ${{ steps.record.outputs.commit }}
       tar_sha256: ${{ steps.record.outputs.tar_sha256 }}
       gomod_sha256: ${{ steps.record.outputs.gomod_sha256 }}
+      base_pins: ${{ steps.record.outputs.base_pins }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -186,6 +187,9 @@ jobs:
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "tar_sha256=$(sha256sum "$RUNNER_TEMP/canton-dx-image.tar" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "gomod_sha256=$(sha256sum go.mod | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          # Transfer the committed base pins as one encoded line; the scan job parses them as data.
+          test -f tooling/container-base.env && test ! -L tooling/container-base.env
+          echo "base_pins=$(base64 -w0 tooling/container-base.env)" >> "$GITHUB_OUTPUT"
 
       # Pass only the module manifest, so the scan job still needs no checkout.
       - name: Upload Go module manifest
@@ -217,6 +221,7 @@ jobs:
       SOURCE_COMMIT: ${{ needs.build.outputs.commit }}
       EXPECTED_TAR_SHA256: ${{ needs.build.outputs.tar_sha256 }}
       EXPECTED_GOMOD_SHA256: ${{ needs.build.outputs.gomod_sha256 }}
+      BASE_PINS_B64: ${{ needs.build.outputs.base_pins }}
     steps:
       # This job deliberately has no repository checkout.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -275,13 +280,112 @@ jobs:
           DEBIAN_TARGET = str(TAR) + " (debian 12.15)"
           # Uncompressed digest (DiffID) of the filesystem layer in the pinned amd64 base image.
           DEBIAN_BASE_DIFF_ID = "sha256:ec942b7e34ffedd8bc90eaa194d0b91defc1448e9ba4e797e025c7fcb0bbc7c2"
+          # Fixed build arguments recorded in the history of the Debian package-install layer.
+          DEBIAN_INSTALL_ARGS = (
+              'DEBIAN_SNAPSHOT_DEBIAN=20261224T143313Z',
+              'DEBIAN_SNAPSHOT_SECURITY=20261224T154318Z',
+              'APT_CA_CERTIFICATES_VERSION=20250419~deb12u2',
+              'APT_CURL_VERSION=7.88.1-10+deb12u15',
+              'APT_PYTHON3_VERSION=3.11.2-1+b1',
+              'APT_PYTHON3_11_VERSION=3.11.2-6+deb12u9',
+          )
+          # Complete BuildKit command for layer 1. Any added, removed, or changed command
+          # removes the Debian exemption until this expected command is reviewed and updated.
+          DEBIAN_INSTALL_COMMAND = (
+              '/bin/bash -euo pipefail -c printf \'%s\\n\'       "deb [check-valid-until=no] '
+              'http://snapshot.debian.org/archive/debian/${DEBIAN_SNAPSHOT_DEBIAN} bookworm main"       "deb '
+              '[check-valid-until=no] '
+              'http://snapshot.debian.org/archive/debian-security/${DEBIAN_SNAPSHOT_SECURITY} bookworm-security '
+              'main"       > /etc/apt/sources.list  && rm -f /etc/apt/sources.list.d/debian.sources  && apt-get '
+              'update  && apt-get install -y --no-install-recommends       '
+              '"ca-certificates=${APT_CA_CERTIFICATES_VERSION}"       "curl=${APT_CURL_VERSION}"       '
+              '"python3=${APT_PYTHON3_VERSION}"  && rm -rf /var/lib/apt/lists/*  && test "$(dpkg-query -W '
+              '-f=\'${Version}\' ca-certificates)" = "${APT_CA_CERTIFICATES_VERSION}"  && test "$(dpkg-query -W '
+              '-f=\'${Version}\' curl)" = "${APT_CURL_VERSION}"  && test "$(dpkg-query -W -f=\'${Version}\' python3)" '
+              '= "${APT_PYTHON3_VERSION}"  && test "$(dpkg-query -W -f=\'${Version}\' python3.11)" = '
+              '"${APT_PYTHON3_11_VERSION}"  && rm -rf /var/log/apt /var/log/dpkg.log /var/log/alternatives.log  && '
+              'rm -f /var/cache/ldconfig/aux-cache # buildkit'
+          )
+          DEBIAN_INSTALL_COMMAND = "".join(DEBIAN_INSTALL_COMMAND)
+
+          def debian_install_history(config):
+              """Construct the exact expected created_by value for layer 1.
+
+              BuildKit records the build arguments in this history entry. Package and snapshot
+              arguments are fixed above. The version, revision, and creation time come from the
+              verified image's labels, because the revision and creation time change per commit.
+              The caller separately verifies the revision label against the source commit.
+              """
+              import re
+              labels = config["config"]["Labels"]
+              version = labels["org.opencontainers.image.version"]
+              revision = labels["org.opencontainers.image.revision"]
+              created = labels["org.opencontainers.image.created"]
+              if not all(isinstance(x, str) for x in (version, revision, created)):
+                  raise ValueError("image identity labels must be strings")
+              if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+                  raise ValueError("invalid image version label")
+              if not re.fullmatch(r"[0-9a-f]{40}", revision):
+                  raise ValueError("invalid image revision label")
+              if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})", created):
+                  raise ValueError("invalid image creation time label")
+              return ("RUN |9 " + " ".join(DEBIAN_INSTALL_ARGS)
+                      + " VERSION=" + version + " REVISION=" + revision + " CREATED=" + created
+                      + " " + DEBIAN_INSTALL_COMMAND)
+
+          # The Dockerfile builds from BASE_IMAGE_INDEX_DIGEST. These values and the layer
+          # DiffID above were verified together against that base image and its amd64 manifest.
+          # A manifest digest cannot be converted into a layer DiffID offline, so the scan
+          # requires the whole recorded pairing to remain unchanged.
+          DEBIAN_BASE_PINS = {
+              "BASE_IMAGE": "debian:bookworm-slim",
+              "BASE_IMAGE_INDEX_DIGEST": "sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c",
+              "BASE_IMAGE_AMD64_DIGEST": "sha256:89752e4ca018819124905ecbc6990f385c0e2aab3b7cf7ccb104d7ad3fc5ab5b",
+          }
+          DEBIAN_PAIRED_DIFF_ID = "sha256:ec942b7e34ffedd8bc90eaa194d0b91defc1448e9ba4e797e025c7fcb0bbc7c2"
+
+          def debian_base_drift(encoded, base_diff_id):
+              """Return an error message if the transferred base pin file is missing, invalid,
+              or inconsistent with the recorded base image and layer DiffID; otherwise return None.
+              This check reads only the build job's output and makes no network requests.
+              """
+              import base64, re
+              try:
+                  if not isinstance(encoded, str) or not encoded:
+                      return "base image pin file was not transferred by the build job"
+                  text = base64.b64decode(encoded, validate=True).decode("utf-8")
+                  pins = {}
+                  for line in text.splitlines():
+                      if not line or line.startswith("#"):
+                          continue
+                      m = re.fullmatch(r"([A-Z0-9_]+)=([^\s]*)", line)
+                      if not m:
+                          return "base image pin file contains a malformed line"
+                      key, value = m.groups()
+                      if key in pins:
+                          return "base image pin file contains a duplicate key: " + key
+                      pins[key] = value
+                  expected = dict(DEBIAN_BASE_PINS)
+                  for arg in DEBIAN_INSTALL_ARGS:
+                      key, value = arg.split("=", 1)
+                      expected[key] = value
+                  for key, value in expected.items():
+                      if pins.get(key) != value:
+                          return "base image pin drift in tooling/container-base.env: " + key
+                  if base_diff_id != DEBIAN_PAIRED_DIFF_ID:
+                      return "base image pin drift: DEBIAN_BASE_DIFF_ID does not match the recorded base image"
+                  return None
+              except (ValueError, TypeError):
+                  return "base image pin file could not be decoded"
+
+
 
           def debian_os_layers(report, config):
               """Return the DiffIDs of the two Debian OS layers, or an empty set to fail closed.
 
               Layer 0 is the pinned Debian base. Layer 1 is the Dockerfile step that installs
               Debian packages; its digest changes with the commit timestamp, so it is identified
-              by its position and build history in the verified image configuration.
+              by its position and exact build history in the verified image configuration.
               """
               try:
                   metadata = report["Metadata"]
@@ -298,7 +402,7 @@ jobs:
                       return set()
                   if not history[0].startswith("# debian.sh --arch 'amd64'"):
                       return set()
-                  if not history[1].startswith("RUN ") or "apt-get install" not in history[1]:
+                  if history[1] != debian_install_history(config):
                       return set()
                   if [layer.get("DiffID") for layer in layers] != diffs:
                       return set()
@@ -307,7 +411,7 @@ jobs:
                   if not all(isinstance(x, str) and len(x) == 71 and x.startswith("sha256:") for x in diffs[:2]):
                       return set()
                   return set(diffs[:2])
-              except (AttributeError, KeyError, TypeError):
+              except (AttributeError, KeyError, TypeError, ValueError):
                   return set()
 
           def classify(r):
@@ -451,14 +555,21 @@ jobs:
               # The report-level check accepts only the expected image, OS, and first two layers.
               apt_diff = "sha256:" + "1" * 64
               app_diff = "sha256:" + "2" * 64
+              fixture_labels = {
+                  "org.opencontainers.image.version": "0.3.0",
+                  "org.opencontainers.image.revision": "a" * 40,
+                  "org.opencontainers.image.created": "2027-01-01T00:00:00Z",
+              }
+
               def report_fixture():
                   diffs = [DEBIAN_BASE_DIFF_ID, apt_diff, app_diff]
                   cfg = {
+                      "config": {"Labels": dict(fixture_labels)},
                       "rootfs": {"diff_ids": list(diffs)},
                       "history": [
                           {"created_by": "# debian.sh --arch 'amd64' out/ 'bookworm'"},
                           {"created_by": "ARG VERSION=test", "empty_layer": True},
-                          {"created_by": "RUN apt-get install -y curl"},
+                          {"created_by": debian_install_history({"config": {"Labels": fixture_labels}})},
                           {"created_by": "COPY /out/jdk /opt/java/jdk"},
                       ],
                   }
@@ -491,6 +602,81 @@ jobs:
               check_layers("different base history", lambda a, b: b["history"][0].update(created_by="# ubuntu"), set())
               check_layers("different second layer", lambda a, b: b["history"][2].update(created_by="COPY app /app"), set())
               check_layers("missing history", lambda a, b: b.pop("history"), set())
+              install_history = debian_install_history({"config": {"Labels": fixture_labels}})
+
+              def set_install(value):
+                  return lambda a, b: b["history"][2].update(created_by=value)
+
+              # Other installation commands, including ones containing "apt-get install", are not exempt.
+              check_layers("other apt install command", set_install("RUN apt-get install -y curl"), set())
+              check_layers("prepended install command", set_install("COPY app /app && " + install_history), set())
+              check_layers("prepended shell command", set_install(install_history.replace("/bin/bash -euo pipefail -c ", "/bin/bash -euo pipefail -c true && ", 1)), set())
+              check_layers("appended install command", set_install(install_history + " && cp /tmp/app /usr/bin/app"), set())
+              check_layers("changed package argument", set_install(install_history.replace("APT_CURL_VERSION=", "APT_CURL_VERSION=other-", 1)), set())
+              check_layers("changed revision argument", set_install(install_history.replace("REVISION=" + "a" * 40, "REVISION=" + "b" * 40, 1)), set())
+              check_layers("changed creation time argument", set_install(install_history.replace("CREATED=2027-01-01T00:00:00Z", "CREATED=2027-01-02T00:00:00Z", 1)), set())
+              check_layers("missing image labels", lambda a, b: b["config"].pop("Labels"), set())
+              check_layers("invalid revision label", lambda a, b: (
+                  b["config"]["Labels"].update({"org.opencontainers.image.revision": "invalid"}),
+                  b["history"][2].update(created_by=install_history.replace("REVISION=" + "a" * 40, "REVISION=invalid", 1))), set())
+
+              # The exact command is allowed only at layer 1, not at a later layer.
+              def move_install(a, b):
+                  b["history"][2]["created_by"] = "COPY /out/jdk /opt/java/jdk"
+                  b["history"][3]["created_by"] = install_history
+
+              check_layers("install command at later layer", move_install, set())
+
+              # A later layer with the same DiffID as either allowed layer makes attribution ambiguous.
+              # Both the report and the image configuration agree, so only the repetition causes rejection.
+              def check_repeated_layer(name, repeated):
+                  rep_, cfg = report_fixture()
+                  cfg["rootfs"]["diff_ids"][2] = repeated
+                  rep_["Metadata"]["Layers"][2]["DiffID"] = repeated
+                  allowed = debian_os_layers(rep_, cfg)
+                  _, blocked, shown = evaluate([debian_result(severity="HIGH", diff_id=repeated)], [], allowed)
+                  if allowed or (len(blocked), len(shown)) != (1, 0):
+                      raise SystemExit("Debian layer self-test failed: " + name)
+
+              check_repeated_layer("later layer repeats base DiffID", DEBIAN_BASE_DIFF_ID)
+              check_repeated_layer("later layer repeats install DiffID", apt_diff)
+
+              # The build job transfers tooling/container-base.env without requiring a checkout here.
+              import base64
+
+              def encode_pins(text):
+                  return base64.b64encode(text.encode("utf-8")).decode("ascii")
+
+              pin_text = "".join((
+                  'BASE_IMAGE=debian:bookworm-slim\n',
+                  'BASE_IMAGE_INDEX_DIGEST=sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c\n',
+                  'BASE_IMAGE_AMD64_DIGEST=sha256:89752e4ca018819124905ecbc6990f385c0e2aab3b7cf7ccb104d7ad3fc5ab5b\n',
+                  'DEBIAN_SNAPSHOT_DEBIAN=20261224T143313Z\n',
+                  'DEBIAN_SNAPSHOT_SECURITY=20261224T154318Z\n',
+                  'APT_CA_CERTIFICATES_VERSION=20250419~deb12u2\n',
+                  'APT_CURL_VERSION=7.88.1-10+deb12u15\n',
+                  'APT_PYTHON3_VERSION=3.11.2-1+b1\n',
+                  'APT_PYTHON3_11_VERSION=3.11.2-6+deb12u9\n',
+              ))
+
+              def check_drift(name, encoded, expected_ok, base_diff_id=DEBIAN_BASE_DIFF_ID):
+                  error = debian_base_drift(encoded, base_diff_id)
+                  if (error is None) != expected_ok:
+                      raise SystemExit("Debian base drift self-test failed: " + name)
+
+              check_drift("matching base pins", encode_pins(pin_text), True)
+              check_drift("missing base pins", "", False)
+              check_drift("undecodable base pins", "!!!", False)
+              check_drift("malformed base pins", encode_pins(pin_text + "not a pin\n"), False)
+              check_drift("duplicate base pin", encode_pins(pin_text + "BASE_IMAGE=debian:bookworm-slim\n"), False)
+              check_drift("missing base digest", encode_pins("".join(
+                  line + "\n" for line in pin_text.splitlines() if not line.startswith("BASE_IMAGE_INDEX_DIGEST="))), False)
+              for key in ("BASE_IMAGE", "BASE_IMAGE_INDEX_DIGEST", "BASE_IMAGE_AMD64_DIGEST", "APT_CURL_VERSION"):
+                  changed = "".join(
+                      (key + "=changed-" + line.split("=", 1)[1] if line.startswith(key + "=") else line) + "\n"
+                      for line in pin_text.splitlines())
+                  check_drift("changed " + key, encode_pins(changed), False)
+              check_drift("changed base DiffID", encode_pins(pin_text), False, "sha256:" + "3" * 64)
 
               _, blocked, shown = evaluate([debian_result()], [])
               if (len(blocked), len(shown)) != (1, 0):
@@ -504,6 +690,12 @@ jobs:
               print("policy self-tests passed")
 
           policy_selftest()
+
+          # Stop before scanning if the build's base image pins and the scan's layer pin differ.
+          drift = debian_base_drift(os.environ.get("BASE_PINS_B64"), DEBIAN_BASE_DIFF_ID)
+          if drift is not None:
+              fail(drift)
+          print("base image pins match")
 
           names = sorted(k for k in os.environ if k.startswith("TRIVY_"))
           save("trivy-env-names.json", names)
