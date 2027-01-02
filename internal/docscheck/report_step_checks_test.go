@@ -5,10 +5,12 @@ package docscheck
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
@@ -79,23 +81,23 @@ func TestRollbackCallersRunBothValidators(t *testing.T) {
 		t.Fatal(err)
 	}
 	caller := ciFunction(t, "step_rollback_check", 0)
-	countCalls := func(text string) int {
-		n := 0
-		for _, line := range strings.Split(text, "\n") {
-			line = strings.TrimSpace(line)
-			if strings.HasPrefix(line, "#") || line == "rollback_assert_derived() {" {
-				continue
-			}
-			n += strings.Count(line, "rollback_assert_derived")
-		}
-		return n
-	}
-	if all, inside := countCalls(string(raw)), countCalls(caller); all != 2 || inside != 2 {
-		t.Fatalf("rollback_assert_derived calls: %d in ci.sh, %d in step_rollback_check; want 2 in both", all, inside)
+	if got := rollbackCallerPaths(string(raw)); !reflect.DeepEqual(got, wantRollbackCallerPaths) {
+		t.Fatalf("paths to rollback_assert_derived = %q, want %q", got, wantRollbackCallerPaths)
 	}
 
-	for _, failLive := range []string{"", "rollback.json", "rollback-mutant.json"} {
-		t.Run("fail-live="+failLive, func(t *testing.T) {
+	for _, c := range []struct {
+		name         string
+		failLive     string
+		failRollback string
+	}{
+		{name: "success"},
+		{name: "live fails positive", failLive: "rollback.json"},
+		{name: "live fails twin", failLive: "rollback-mutant.json"},
+		{name: "rollback fails positive", failRollback: "rollback.json"},
+		{name: "rollback fails twin", failRollback: "rollback-mutant.json"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			failLive := c.failLive
 			dir := t.TempDir()
 			logPath := filepath.Join(dir, "calls")
 			stubs := `
@@ -114,14 +116,16 @@ live_check_dump() { :; }
 live_check_cleanup() { :; }
 live_assert_report() {
   printf 'live %s %s\n' "$1" "${2##*/}" >> "$CALL_LOG"
+  printf '%s' "$3" > "$LIVE_WORK/${2##*/}.expected"
   [ "${2##*/}" != "$FAIL_LIVE" ]
 }
 rollback_assert_derived() {
   printf 'rollback %s %s\n' "$1" "${2##*/}" >> "$CALL_LOG"
+  [ "${2##*/}" != "$FAIL_ROLLBACK" ]
 }
 `
 			cmd := exec.Command("bash", "-c", "set -euo pipefail\n"+stubs+caller+"step_rollback_check\n")
-			cmd.Env = append(os.Environ(), "LIVE_WORK="+dir, "CALL_LOG="+logPath, "FAIL_LIVE="+failLive)
+			cmd.Env = append(os.Environ(), "LIVE_WORK="+dir, "CALL_LOG="+logPath, "FAIL_LIVE="+failLive, "FAIL_ROLLBACK="+c.failRollback)
 			var out bytes.Buffer
 			cmd.Stdout = &out
 			cmd.Stderr = &out
@@ -131,7 +135,7 @@ rollback_assert_derived() {
 					t.Fatal(err)
 				}
 			}
-			if (err == nil) != (failLive == "") {
+			if (err == nil) != (failLive == "" && c.failRollback == "") {
 				t.Errorf("step_rollback_check error = %v; output %q", err, out.String())
 			}
 			calls, err := os.ReadFile(logPath)
@@ -144,6 +148,25 @@ rollback_assert_derived() {
 				"rollback rollback-check twin rollback-mutant.json\n"
 			if string(calls) != want {
 				t.Errorf("calls = %q, want %q", string(calls), want)
+			}
+			for report, last := range map[string]string{
+				"rollback.json":        "try-lookup-then-commit",
+				"rollback-mutant.json": "try-lookup-then-share",
+			} {
+				data, err := os.ReadFile(filepath.Join(dir, report+".expected"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				var expected struct {
+					Steps map[string]string `json:"steps"`
+				}
+				if err := json.Unmarshal(data, &expected); err != nil {
+					t.Fatalf("%s expectations: %v", report, err)
+				}
+				wantSteps := map[string]string{"create-asset": "ok", "create-gate": "ok", last: "ok"}
+				if !reflect.DeepEqual(expected.Steps, wantSteps) {
+					t.Errorf("%s expected steps = %v, want %v", report, expected.Steps, wantSteps)
+				}
 			}
 		})
 	}
