@@ -81,20 +81,21 @@ needed when you use the release binary. Then continue with the [Quickstart](quic
 `cdx explain`, `cdx mcp`, and `cdx version`. It cannot run `cdx test`,
 `cdx matrix`, or `cdx dry-run`, because the sandbox lifecycle is implemented
 for Linux only and refuses to start a sandbox on other systems. For those
-commands use Linux x86-64, for example in a Linux virtual machine or container.
+commands use Linux x86-64 or Linux ARM64, for example in a Linux virtual machine,
+or use a Linux x86-64 container.
 
 ## Platform compatibility
 
 | Platform | `cdx new`, `cdx init`, `cdx explain`, `cdx mcp`, `cdx version` | `cdx test`, `cdx matrix`, `cdx dry-run` | Notes |
 |---|---|---|---|
 | Linux x86-64 (`linux/amd64`) | Supported | Supported | Primary development and CI platform; full local Canton sandbox support. |
-| macOS Apple Silicon (`darwin/arm64`) | Supported (release binary or build from source) | Not supported | Sandbox-backed commands require Linux (use a Linux x86-64 VM or container). |
+| macOS Apple Silicon (`darwin/arm64`) | Supported (release binary or build from source) | Not supported | Sandbox-backed commands require Linux (use a VM running Linux x86-64 or Linux ARM64, or a Linux x86-64 container). |
 | Windows | Not supported | Not supported | Use WSL 2 with a Linux x86-64 distribution. |
 | Linux ARM64 (`linux/arm64`) | Supported (release binary or build from source) | Supported | Included since `v0.4.0`; no `linux/arm64` release binary was published for `v0.3.0`. CI on native `linux/arm64` runners runs the Go tests and the live Daml SDK and sandbox checks. `cdx mcp` uses an `arm64` seccomp filter (`AUDIT_ARCH_AARCH64`). See the [Roadmap](roadmap.md#arm-architecture-support). |
 
 ## System prerequisites
 
-You need these system tools on Linux x86-64: `git`, `curl`, CA certificates for
+You need these system tools on Linux x86-64 or Linux ARM64: `git`, `curl`, CA certificates for
 HTTPS (`ca-certificates` on Debian and Ubuntu), and `python3`. A minimal Ubuntu
 24.04, such as the official `ubuntu:24.04` container image or a minimal server
 install, does not include `git`, `curl`, `ca-certificates`, or `python3`. On

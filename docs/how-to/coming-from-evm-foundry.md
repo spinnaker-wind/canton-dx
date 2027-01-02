@@ -1,6 +1,6 @@
 # Coming from EVM and Foundry
 
-**Who this is for / You will need.** You write Solidity and test it with Foundry, and you are starting to write or review Daml on Canton. You need no tools to read this page. To run the examples, you need the tools from the [installation guide](../installation.md) and a `cdx` build on Linux x86-64.
+**Who this is for / You will need.** You write Solidity and test it with Foundry, and you are starting to write or review Daml on Canton. You need no tools to read this page. To run the examples, you need the tools from the [installation guide](../installation.md) and a `cdx` build on Linux x86-64 or Linux ARM64.
 
 This guide maps the testing habits you already have onto `cdx`. Most of the shift is about one question that EVM tests rarely ask: not only *what happened*, but *who could see it*.
 

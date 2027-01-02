@@ -23,8 +23,10 @@ repository. To check archives you need `sha256sum` (or `shasum`) and
   `linux/arm64` archives are included in `v0.4.0`. The release files are not signed. There are no published
   OS packages, but a `linux/amd64` container image with `cdx`, the JDK,
   and `dpm` is published for `v0.4.0` at
-  `ghcr.io/spinnaker-wind/canton-dx:v0.4.0`. Its index and `linux/amd64`
-  image digests are published in the [v0.4.0 release notes](https://github.com/spinnaker-wind/canton-dx/releases/tag/v0.4.0).
+  `ghcr.io/spinnaker-wind/canton-dx:v0.4.0` (index digest
+  `sha256:2d387ecb1f49ec552de123ea1f26c8b41cec16763c6a32b88e899b9027793424`,
+  image digest
+  `sha256:33753c6318a7951ef1ac7b84cd94b46c845e58a542b99c3e85c7ca15cf52986f`).
   The `v0.4.0` image digest differs from the `v0.3.0` image digest
   (index digest
   `sha256:971972a44f7c6a33d5cddd0de7a3fd5dac70f75ffa007088a34ddc5afa6f6c96`,

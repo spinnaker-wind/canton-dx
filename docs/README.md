@@ -14,7 +14,7 @@ This index lists every user-facing and contributor page under `docs/`, other tha
 | [Multi-participant privacy example](../examples/multi-participant-privacy/README.md) | Two-participant privacy example (v0.4.0) with a passing cross-participant scenario (`bank` and `counterparty`) and a planted failing twin. |
 | [Contract-key visibility example (C-07)](../examples/contract-key-flags/README.md) | Single-participant contract-key example (v0.4.0): decided verdicts for fetchByKey, exerciseByKey, and negative lookupByKey; decided verdicts for positive lookupByKey since #48; and a planted failing twin. |
 | [About canton-dx](about.md) | What "DX" stands for, how `cdx` is run, naming trivia, and the design ideas behind the tool. |
-| [Installation](installation.md) | Install `cdx` from the v0.4.0 release (download, checksum check, unpack, `cdx version`), or install the pinned Go, JDK, dpm, and Daml SDK toolchain on Linux x86-64 and build `cdx` from source. |
+| [Installation](installation.md) | Install `cdx` from the v0.4.0 release (download, checksum check, unpack, `cdx version`), or install the pinned Go, JDK, dpm, and Daml SDK toolchain on Linux x86-64 or Linux ARM64 and build `cdx` from source. |
 | [Quickstart: run cdx test, cdx matrix, and cdx dry-run](quickstart.md) | Scaffold a starter project with `cdx new --template multi-party demo`, run its scenario with `cdx test`, print the visibility matrix with `cdx matrix`, and preview a step with `cdx dry-run`. |
 | [What cdx does not claim](what-cdx-does-not-claim.md) | Exact scope of a `cdx` result: what a passing run shows, what it does not show, per-command limits, platforms, and releases. |
 

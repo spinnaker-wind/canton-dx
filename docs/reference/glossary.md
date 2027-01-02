@@ -112,7 +112,7 @@ The top-level ledger command submitted by a scenario step—either a `create` or
 
 ## Sandbox
 
-A local Canton ledger started by `dpm sandbox` for one run. `cdx test`, `cdx matrix`, and `cdx dry-run` start a throwaway sandbox, use it, and stop it. It runs on Linux x86-64 only. See [Installation](../installation.md#platform-compatibility).
+A local Canton ledger started by `dpm sandbox` for one run. `cdx test`, `cdx matrix`, and `cdx dry-run` start a throwaway sandbox, use it, and stop it. It runs on Linux x86-64 and Linux ARM64. CI on native `linux/arm64` runners runs the Go tests, a smoke test of the release binary, and live sandbox checks. See [Installation](../installation.md#platform-compatibility).
 
 ## Scenario
 

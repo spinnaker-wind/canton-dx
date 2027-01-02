@@ -29,7 +29,7 @@ With `cdx`, you can:
 - look up Canton and Daml ledger error codes offline with `cdx explain`;
 - give AI coding agents a read-only MCP server with `cdx mcp`.
 
-No install is needed to see this for yourself: the [two-minute read-only tour](docs/tour.md) walks through a leak being caught, using captured output. When you are ready to run scenarios, you need Linux x86-64 and a local `dpm sandbox`. A passing run is a regression test for your Daml model, not an audit; [what `cdx` does not claim](docs/what-cdx-does-not-claim.md) sets out the full scope.
+No install is needed to see this for yourself: the [two-minute read-only tour](docs/tour.md) walks through a leak being caught, using captured output. When you are ready to run scenarios, you need Linux x86-64 or Linux ARM64 and a local `dpm sandbox`. A passing run is a regression test for your Daml model, not an audit; [what `cdx` does not claim](docs/what-cdx-does-not-claim.md) sets out the full scope. CI on native `linux/arm64` runners runs the Go tests, a smoke test of the release binary, and live sandbox checks. See the [`linux/arm64` workflow](https://github.com/spinnaker-wind/canton-dx/blob/main/.github/workflows/arm64.yml).
 
 ## Where to go next
 

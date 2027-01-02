@@ -1,6 +1,6 @@
 # Multi-Participant Privacy Scenarios (First Slice)
 
-- **Status:** Draft (post-`v0.3.0`, first slice)
+- **Status:** Draft (`v0.4.0`, first slice)
 - **Date:** 2026-12-31
 - **Scope:** Local multi-participant Canton topology within a single `dpm sandbox` JVM (`dpm` 1.1.3, Canton / Daml SDK 3.7.4), with zero new dependencies.
 
@@ -16,7 +16,7 @@ This design defines an honest, buildable first slice of multi-participant scenar
 4. Evaluates existing `expect.visible`, `expect.not_visible`, `expect.authorizers`, `expect.fails`, and `invariants` assertions against genuine cross-participant observations.
 5. Preserves 100% byte-for-byte backward compatibility for all existing single-participant scenarios and golden reports.
 
-This feature ships **after `v0.3.0`** and does not alter any `v0.3.0` release artifact.
+This feature ships in **`v0.4.0`** and does not alter any `v0.3.0` release artifact.
 
 ## 2. User-Facing Scenario Syntax
 

@@ -1,6 +1,6 @@
 # How to test Daml contract visibility before shipping
 
-**Who this is for / You will need.** You have a Daml model and want CI to fail when a party can see a contract it should not see. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), a `cdx` build on Linux x86-64, and a scenario file for your model. If you have not written a scenario yet, [Tutorial 1](../tutorials/01-first-privacy-scenario.md) shows how.
+**Who this is for / You will need.** You have a Daml model and want CI to fail when a party can see a contract it should not see. You need the tools from the [installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21), a `cdx` build on Linux x86-64 or Linux ARM64, and a scenario file for your model. If you have not written a scenario yet, [Tutorial 1](../tutorials/01-first-privacy-scenario.md) shows how.
 
 **Use this when:** you want to state who must and must not see each contract, check that those promises hold at every step, inspect who saw what, and run the checks in CI.
 

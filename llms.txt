@@ -15,7 +15,7 @@ See https://spinnaker-wind.github.io/canton-dx/docs/what-cdx-does-not-claim/ for
 - [canton-dx](https://spinnaker-wind.github.io/canton-dx/): Homepage: overview of canton-dx, Quickstart and Install entry points, the two-minute tour, a before-and-after leak-catch example, and links to tutorials, how-to guides, reference pages, and the glossary.
 - [Two-minute read-only tour](https://spinnaker-wind.github.io/canton-dx/docs/tour/): Captured-output walkthrough showing how `cdx` catches a planted privacy leak in `vault-starter-privacy`, with no install needed.
 - [About canton-dx](https://spinnaker-wind.github.io/canton-dx/docs/about/): What "DX" stands for, how `cdx` is run, naming trivia, and the design ideas behind the tool.
-- [Installation](https://spinnaker-wind.github.io/canton-dx/docs/installation/): Install `cdx` from the v0.4.0 release (download, checksum check, unpack, `cdx version`), or install the pinned Go, JDK, dpm, and Daml SDK toolchain on Linux x86-64 and build `cdx` from source.
+- [Installation](https://spinnaker-wind.github.io/canton-dx/docs/installation/): Install `cdx` from the v0.4.0 release (download, checksum check, unpack, `cdx version`), or install the pinned Go, JDK, dpm, and Daml SDK toolchain on Linux x86-64 or Linux ARM64 and build `cdx` from source.
 - [Quickstart: run cdx test, cdx matrix, and cdx dry-run](https://spinnaker-wind.github.io/canton-dx/docs/quickstart/): Scaffold a starter project with `cdx new --template multi-party demo`, run its scenario with `cdx test`, print the visibility matrix with `cdx matrix`, and preview a step with `cdx dry-run`.
 
 ## Tutorials

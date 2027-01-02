@@ -2,7 +2,7 @@
 
 The cookbook is a set of short recipes for common `cdx` tasks. Each recipe gives the command or YAML to use, the result to expect, and the one caveat that matters, so you can find an answer without reading a whole guide.
 
-Recipes that run a scenario need `cdx` on Linux x86-64 (for example the [v0.4.0 release binary](installation.md#install-from-the-v040-release)) and the pinned tools from the [Installation guide](installation.md) (`dpm` 1.1.3, Daml SDK 3.7.4, and JDK 21).
+Recipes that run a scenario need `cdx` on Linux x86-64 or Linux ARM64 (for example the [v0.4.0 release binary](installation.md#install-from-the-v040-release)) and the pinned tools from the [Installation guide](installation.md) (`dpm` 1.1.3, Daml SDK 3.7.4, and JDK 21). CI on native `linux/arm64` runners runs the Go tests, a smoke test of the release binary, and live sandbox checks.
 
 Several recipes use the `corpus/` and `examples/` directories, which are in the repository and not in the release archive. Unless a recipe says otherwise, the commands assume you are in the root of a checkout of the repository and that `cdx` is on your `PATH`:
 

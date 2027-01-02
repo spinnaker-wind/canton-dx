@@ -1,6 +1,6 @@
 # Tutorial 1: Run your first scenario
 
-**Who this is for / You will need.** You have finished the [Quickstart](../quickstart.md) and want to write privacy assertions for a project of your own. You need the tools from the [Installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21) and a `cdx` build on Linux x86-64. The commands below assume `cdx` is on your `PATH`.
+**Who this is for / You will need.** You have finished the [Quickstart](../quickstart.md) and want to write privacy assertions for a project of your own. You need the tools from the [Installation guide](../installation.md) (dpm 1.1.3, Daml SDK 3.7.4, and JDK 21) and a `cdx` build on Linux x86-64 or Linux ARM64. The commands below assume `cdx` is on your `PATH`.
 
 By the end of this tutorial you will have created a small multi-party project, read the scenario it generates, run it, and added your own visibility assertions, including a rule that must hold at every step. You will finish by breaking one assertion on purpose, to see that it can fail. Seeing a check fail on purpose is the best way to trust it later.
 
