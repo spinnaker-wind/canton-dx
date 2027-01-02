@@ -268,6 +268,48 @@ jobs:
           CATEGORIES = ("cdx", "go.mod", "debian", "dpm", "jdk", "other")
           EXEMPT = ("debian", "dpm", "jdk")
 
+          # Trivy names the OS result after the scanned archive and the detected OS version.
+          # For the pinned linux/amd64 Debian base image this is exactly the archive path
+          # followed by the Debian release. There is no separate filesystem path for OS results.
+          DEBIAN_OS = {"Family": "debian", "Name": "12.15"}
+          DEBIAN_TARGET = str(TAR) + " (debian 12.15)"
+          # Uncompressed digest (DiffID) of the filesystem layer in the pinned amd64 base image.
+          DEBIAN_BASE_DIFF_ID = "sha256:ec942b7e34ffedd8bc90eaa194d0b91defc1448e9ba4e797e025c7fcb0bbc7c2"
+
+          def debian_os_layers(report, config):
+              """Return the DiffIDs of the two Debian OS layers, or an empty set to fail closed.
+
+              Layer 0 is the pinned Debian base. Layer 1 is the Dockerfile step that installs
+              Debian packages; its digest changes with the commit timestamp, so it is identified
+              by its position and build history in the verified image configuration.
+              """
+              try:
+                  metadata = report["Metadata"]
+                  if report.get("ArtifactType") != "container_image" or report.get("ArtifactName") != str(TAR):
+                      return set()
+                  if metadata.get("OS") != DEBIAN_OS:
+                      return set()
+                  diffs = config["rootfs"]["diff_ids"]
+                  layers = metadata["Layers"]
+                  history = [h.get("created_by", "") for h in config["history"] if not h.get("empty_layer")]
+                  if not isinstance(diffs, list) or not isinstance(layers, list) or len(diffs) < 2 or len(history) < 2:
+                      return set()
+                  if diffs[0] != DEBIAN_BASE_DIFF_ID:
+                      return set()
+                  if not history[0].startswith("# debian.sh --arch 'amd64'"):
+                      return set()
+                  if not history[1].startswith("RUN ") or "apt-get install" not in history[1]:
+                      return set()
+                  if [layer.get("DiffID") for layer in layers] != diffs:
+                      return set()
+                  if len(set(diffs[:2])) != 2 or any(x in diffs[2:] for x in diffs[:2]):
+                      return set()
+                  if not all(isinstance(x, str) and len(x) == 71 and x.startswith("sha256:") for x in diffs[:2]):
+                      return set()
+                  return set(diffs[:2])
+              except (AttributeError, KeyError, TypeError):
+                  return set()
+
           def classify(r):
               """Return the category of one image-scan result, using exact component paths."""
               target = str(r.get("Target", ""))
@@ -276,7 +318,9 @@ jobs:
               if path == "usr/local/bin/cdx":
                   return "cdx"
               if cls == "os-pkgs" and typ == "debian":
-                  return "debian"
+                  if r.get("Target") == DEBIAN_TARGET:
+                      return "debian"
+                  return "other"
               if cls == "lang-pkgs" and typ == "gobinary" and path == "opt/canton-dx/tools/dpm-1.1.3/dpm":
                   return "dpm"
               # Only Java archives (Trivy Type jar) under the JDK directory are disclosed.
@@ -286,8 +330,13 @@ jobs:
                   return "jdk"
               return "other"
 
-          def evaluate(image_results, module_results):
-              """Count findings by origin and severity and collect blocking and disclosed rows."""
+          def evaluate(image_results, module_results, debian_layers=()):
+              """Count findings by origin and severity and collect blocking and disclosed rows.
+
+              debian_layers holds the DiffIDs returned by debian_os_layers(). A Debian finding
+              outside those layers, or without layer information, is unrecognized and blocks
+              when its severity is HIGH or CRITICAL.
+              """
               by_origin = {c: {s: 0 for s in SEVERITIES} for c in CATEGORIES}
               blocking, disclosed = [], []
               groups = [(r, classify(r)) for r in image_results] + [(r, "go.mod") for r in module_results]
@@ -301,10 +350,16 @@ jobs:
                       severity = item.get("Severity")
                       if severity not in SEVERITIES:
                           raise ValueError("finding has a missing or unrecognized severity")
-                      by_origin[category][severity] += 1
+                      origin = category
+                      if category == "debian":
+                          layer = item.get("Layer")
+                          diff_id = layer.get("DiffID") if isinstance(layer, dict) else None
+                          if not isinstance(diff_id, str) or diff_id not in debian_layers:
+                              origin = "other"
+                      by_origin[origin][severity] += 1
                       if severity in ("HIGH", "CRITICAL"):
                           row = {
-                              "origin": category,
+                              "origin": origin,
                               "target": str(r.get("Target", "")),
                               "severity": severity,
                               "id": str(item.get("VulnerabilityID", "")),
@@ -313,7 +368,7 @@ jobs:
                               "fixed": str(item.get("FixedVersion", "")),
                               "status": str(item.get("Status", "")),
                           }
-                          (disclosed if category in EXEMPT else blocking).append(row)
+                          (disclosed if origin in EXEMPT else blocking).append(row)
               return by_origin, blocking, disclosed
 
           def policy_selftest():
@@ -330,7 +385,6 @@ jobs:
                   ([], [result("go.mod", "HIGH", typ="gomod")], 1, 0),
                   ([], [result("go.mod", "CRITICAL", typ="gomod")], 1, 0),
                   ([result(cdx, "LOW"), result(cdx, "MEDIUM"), result(cdx, "UNKNOWN")], [], 0, 0),
-                  ([result("image (debian 12)", "CRITICAL", "os-pkgs", "debian")], [], 0, 1),
                   ([result("opt/canton-dx/tools/dpm-1.1.3/dpm", "HIGH")], [], 0, 1),
                   ([result("opt/java/temurin-21.0.13.1+2/lib/example.jar", "HIGH", typ="jar")], [], 0, 1),
                   ([result("/opt/java/temurin-21.0.13.1+2/lib/example.jar", "CRITICAL", typ="jar")], [], 0, 1),
@@ -346,10 +400,101 @@ jobs:
                   ([result(cdx, "HIGH", "os-pkgs", "debian")], [], 1, 0),
                   ([{"Target": cdx, "Class": "lang-pkgs", "Type": "gobinary"}], [], 0, 0),
               ]
+              # Self-test layers stand in for the base layer and the Debian package-install layer
+              # that debian_os_layers() derives from a verified image.
+              test_layers = {DEBIAN_BASE_DIFF_ID, "sha256:" + "1" * 64}
+
+              def debian_result(target=DEBIAN_TARGET, severity="CRITICAL", cls="os-pkgs", typ="debian",
+                                diff_id=DEBIAN_BASE_DIFF_ID):
+                  r = result(target, severity, cls, typ)
+                  r["Vulnerabilities"][0]["Layer"] = {"DiffID": diff_id}
+                  return r
+
+              jdk_absent = result("opt/java/temurin-21.0.13.1+2/lib/example.jar", "HIGH", typ="jar")
+              del jdk_absent["Type"]
+              debian_absent = debian_result()
+              del debian_absent["Type"]
+              layer_absent = debian_result(severity="HIGH")
+              del layer_absent["Vulnerabilities"][0]["Layer"]
+              layer_malformed = debian_result(severity="HIGH")
+              layer_malformed["Vulnerabilities"][0]["Layer"] = ["unexpected"]
+              cdx_debian = debian_result(target=cdx)
+
+              cases += [
+                  ([debian_result()], [], 0, 1),
+                  ([debian_result(severity="HIGH", diff_id="sha256:" + "1" * 64)], [], 0, 1),
+                  ([debian_result(target="image (debian 12)")], [], 1, 0),
+                  ([debian_result(target="/tmp/other-image.tar (debian 12.15)")], [], 1, 0),
+                  ([debian_result(target=str(TAR) + " (debian 12.14)")], [], 1, 0),
+                  ([debian_result(target=DEBIAN_TARGET + "/extra")], [], 1, 0),
+                  ([debian_result(target="opt/other/rootfs (debian 12.15)")], [], 1, 0),
+                  ([debian_result(target=None)], [], 1, 0),
+                  ([cdx_debian], [], 1, 0),
+                  ([debian_result(cls="lang-pkgs")], [], 1, 0),
+                  ([debian_result(severity="HIGH", diff_id="sha256:" + "2" * 64)], [], 1, 0),
+                  ([debian_result(severity="CRITICAL", diff_id=None)], [], 1, 0),
+                  ([layer_absent], [], 1, 0),
+                  ([layer_malformed], [], 1, 0),
+                  # A completely absent Type field must block, as must a different letter case.
+                  ([jdk_absent], [], 1, 0),
+                  ([debian_absent], [], 1, 0),
+                  ([result("opt/java/temurin-21.0.13.1+2/lib/example.jar", "HIGH", typ="JAR")], [], 1, 0),
+                  ([result("opt/java/temurin-21.0.13.1+2/lib/example.jar", "CRITICAL", typ="Jar")], [], 1, 0),
+                  ([debian_result(severity="HIGH", typ="Debian")], [], 1, 0),
+                  ([debian_result(severity="CRITICAL", typ="DEBIAN")], [], 1, 0),
+                  ([debian_result(severity="HIGH", cls="OS-PKGS")], [], 1, 0),
+              ]
               for i, (image, modules, nb, nd) in enumerate(cases, 1):
-                  _, blocked, shown = evaluate(image, modules)
+                  _, blocked, shown = evaluate(image, modules, test_layers)
                   if (len(blocked), len(shown)) != (nb, nd):
                       raise SystemExit(f"policy self-test {i} failed")
+              # The report-level check accepts only the expected image, OS, and first two layers.
+              apt_diff = "sha256:" + "1" * 64
+              app_diff = "sha256:" + "2" * 64
+              def report_fixture():
+                  diffs = [DEBIAN_BASE_DIFF_ID, apt_diff, app_diff]
+                  cfg = {
+                      "rootfs": {"diff_ids": list(diffs)},
+                      "history": [
+                          {"created_by": "# debian.sh --arch 'amd64' out/ 'bookworm'"},
+                          {"created_by": "ARG VERSION=test", "empty_layer": True},
+                          {"created_by": "RUN apt-get install -y curl"},
+                          {"created_by": "COPY /out/jdk /opt/java/jdk"},
+                      ],
+                  }
+                  rep_ = {
+                      "ArtifactType": "container_image",
+                      "ArtifactName": str(TAR),
+                      "Metadata": {"OS": dict(DEBIAN_OS), "Layers": [{"DiffID": x} for x in diffs]},
+                  }
+                  return rep_, cfg
+
+              def check_layers(name, change, expected):
+                  rep_, cfg = report_fixture()
+                  change(rep_, cfg)
+                  if debian_os_layers(rep_, cfg) != expected:
+                      raise SystemExit("Debian layer self-test failed: " + name)
+
+              check_layers("expected image", lambda a, b: None, {DEBIAN_BASE_DIFF_ID, apt_diff})
+              check_layers("different archive", lambda a, b: a.update(ArtifactName=str(TAR) + ".other"), set())
+              check_layers("different artifact type", lambda a, b: a.update(ArtifactType="filesystem"), set())
+              check_layers("different OS", lambda a, b: a["Metadata"].update(OS={"Family": "ubuntu", "Name": "12.15"}), set())
+              check_layers("different Debian release", lambda a, b: a["Metadata"].update(OS={"Family": "debian", "Name": "13"}), set())
+              check_layers("missing layers", lambda a, b: a["Metadata"].pop("Layers"), set())
+              check_layers("mismatched layers", lambda a, b: a["Metadata"]["Layers"].reverse(), set())
+              check_layers("different base", lambda a, b: b["rootfs"]["diff_ids"].__setitem__(0, app_diff), set())
+              def change_base(a, b):
+                  b["rootfs"]["diff_ids"][0] = "sha256:" + "3" * 64
+                  a["Metadata"]["Layers"][0]["DiffID"] = "sha256:" + "3" * 64
+
+              check_layers("consistently different base", change_base, set())
+              check_layers("different base history", lambda a, b: b["history"][0].update(created_by="# ubuntu"), set())
+              check_layers("different second layer", lambda a, b: b["history"][2].update(created_by="COPY app /app"), set())
+              check_layers("missing history", lambda a, b: b.pop("history"), set())
+
+              _, blocked, shown = evaluate([debian_result()], [])
+              if (len(blocked), len(shown)) != (1, 0):
+                  raise SystemExit("policy self-test accepted a Debian finding without verified layers")
               try:
                   evaluate([result(cdx, "unexpected")], [])
               except ValueError:
@@ -528,7 +673,11 @@ jobs:
               return (text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                       .replace("|", "&#124;").replace(chr(96), "&#96;"))
 
-          by_origin, blocking, disclosed = evaluate(results, module_results)
+          # Derive the allowed Debian layers from the image whose identity and archive hash
+          # were verified above. If the report or image does not match, no Debian finding is
+          # exempted.
+          debian_layers = debian_os_layers(report, config)
+          by_origin, blocking, disclosed = evaluate(results, module_results, debian_layers)
           # Image totals exclude the separate go.mod scan, because the same module can
           # appear both in go.mod and in the compiled cdx binary.
           counts = {s: sum(by_origin[c][s] for c in CATEGORIES if c != "go.mod") for s in SEVERITIES}
