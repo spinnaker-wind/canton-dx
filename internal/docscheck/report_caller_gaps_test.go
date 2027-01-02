@@ -73,7 +73,7 @@ func TestReportValidatorsRejectWhitespaceIDs(t *testing.T) {
 					if field == "steps" {
 						index = 1
 					}
-					want := fmt.Sprintf("L: malformed report %s: %s[%d] id is empty, want a non-empty string\n", path, field, index)
+					want := fmt.Sprintf("L: malformed report %s: %s[%d] id is empty or whitespace-only, want a non-empty string\n", path, field, index)
 					if code != 1 || errb != want || strings.Contains(errb+out, "Traceback") {
 						t.Errorf("exit %d stderr %q, want exit 1 and stderr %q", code, errb, want)
 					}
