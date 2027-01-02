@@ -627,6 +627,22 @@ jobs:
 
               check_layers("install command at later layer", move_install, set())
 
+              # The install history must match exactly; even whitespace-only differences block.
+              for name, changed_history in (
+                  ("collapsed whitespace", " ".join(install_history.split())),
+                  ("leading whitespace", " " + install_history),
+                  ("trailing whitespace", install_history + " "),
+                  ("tab instead of space", install_history.replace("apt-get install", "apt-get" + chr(9) + "install", 1)),
+              ):
+                  if changed_history == install_history or changed_history.split() != install_history.split():
+                      raise SystemExit("Debian layer self-test fixture invalid: " + name)
+                  rep_, cfg = report_fixture()
+                  cfg["history"][2]["created_by"] = changed_history
+                  allowed = debian_os_layers(rep_, cfg)
+                  _, blocked, shown = evaluate([debian_result(severity="HIGH", diff_id=apt_diff)], [], allowed)
+                  if allowed or (len(blocked), len(shown)) != (1, 0):
+                      raise SystemExit("Debian layer self-test failed: install history " + name)
+
               # A later layer with the same DiffID as either allowed layer makes attribution ambiguous.
               # Both the report and the image configuration agree, so only the repetition causes rejection.
               def check_repeated_layer(name, repeated):
@@ -676,6 +692,16 @@ jobs:
                       (key + "=changed-" + line.split("=", 1)[1] if line.startswith(key + "=") else line) + "\n"
                       for line in pin_text.splitlines())
                   check_drift("changed " + key, encode_pins(changed), False)
+              # Each Debian snapshot pin must independently fail the drift check when changed.
+              for key, old, new_value in (
+                  ("DEBIAN_SNAPSHOT_DEBIAN", "20261224T143313Z", "20261225T143313Z"),
+                  ("DEBIAN_SNAPSHOT_SECURITY", "20261224T154318Z", "20261225T154318Z"),
+              ):
+                  original = key + "=" + old
+                  replacement = key + "=" + new_value
+                  if pin_text.count(original) != 1:
+                      raise SystemExit("Debian base drift self-test fixture missing: " + key)
+                  check_drift("changed " + key, encode_pins(pin_text.replace(original, replacement, 1)), False)
               check_drift("changed base DiffID", encode_pins(pin_text), False, "sha256:" + "3" * 64)
 
               _, blocked, shown = evaluate([debian_result()], [])
