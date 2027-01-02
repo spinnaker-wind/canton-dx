@@ -3330,38 +3330,72 @@ except Exception as e:  # unreadable or invalid JSON is a failure
     print("%s: cannot read report %s: %s" % (label, path, e), file=sys.stderr)
     sys.exit(1)
 
-bad = False
-got = {}
-for a in doc.get("assertions", []):
-    got.setdefault(a.get("id"), []).append([a.get("outcome"), a.get("reason", "")])
-expected = want.get("assertions", {})
-for aid, exp in expected.items():
-    if got.get(aid) != [list(exp)]:
-        print("%s: assertion %s: got %r, want %r" % (label, aid, got.get(aid), [list(exp)]), file=sys.stderr)
-        bad = True
-    else:
-        print("%s: assertion %s: %s %s (as expected)" % (label, aid, exp[0], exp[1]), file=sys.stderr)
-if want.get("other_assertions_pass"):
-    for aid, values in got.items():
-        if aid in expected:
-            continue
-        for outcome, reason in values:
-            if outcome != "pass":
-                print("%s: unexpected %s: %s %s" % (label, aid, outcome, reason), file=sys.stderr)
-                bad = True
-for key, value in want.get("meta", {}).items():
-    actual = doc.get("meta", {}).get(key)
-    if actual != value:
-        print("%s: meta.%s: got %r, want %r" % (label, key, actual, value), file=sys.stderr)
-        bad = True
-steps = {}
-for s in doc.get("steps", []):
-    steps.setdefault(s.get("id"), []).append(s.get("status"))
-for sid, status in want.get("steps", {}).items():
-    if steps.get(sid) != [status]:
-        print("%s: step %s: got status %r, want %r" % (label, sid, steps.get(sid), [status]), file=sys.stderr)
-        bad = True
-sys.exit(1 if bad else 0)
+def malformed(why):
+    # A structurally malformed report fails closed with one line on
+    # stderr and no Python traceback. The exit code stays 1.
+    print("%s: malformed report %s: %s" % (label, path, why), file=sys.stderr)
+    sys.exit(1)
+
+# The report must be a JSON object. assertions and steps, when present,
+# must be lists of objects, and meta, when present, must be an object.
+# A missing key keeps its previous meaning (an empty list or object).
+if not isinstance(doc, dict):
+    malformed("top level is %s, want an object" % type(doc).__name__)
+for key in ("assertions", "steps"):
+    if key in doc:
+        value = doc[key]
+        if not isinstance(value, list):
+            malformed("%s is %s, want a list" % (key, type(value).__name__))
+        for i, item in enumerate(value):
+            if not isinstance(item, dict):
+                malformed("%s[%d] is %s, want an object" % (key, i, type(item).__name__))
+if "meta" in doc and not isinstance(doc["meta"], dict):
+    malformed("meta is %s, want an object" % type(doc["meta"]).__name__)
+# An assertion id or step id must be usable as a lookup key. Lists and
+# objects are not, and would otherwise fail partway through the checks.
+for key in ("assertions", "steps"):
+    for i, item in enumerate(doc.get(key, [])):
+        try:
+            hash(item.get("id"))
+        except TypeError:
+            malformed("%s[%d] id is %s, want a string" % (key, i, type(item.get("id")).__name__))
+
+try:
+    bad = False
+    got = {}
+    for a in doc.get("assertions", []):
+        got.setdefault(a.get("id"), []).append([a.get("outcome"), a.get("reason", "")])
+    expected = want.get("assertions", {})
+    for aid, exp in expected.items():
+        if got.get(aid) != [list(exp)]:
+            print("%s: assertion %s: got %r, want %r" % (label, aid, got.get(aid), [list(exp)]), file=sys.stderr)
+            bad = True
+        else:
+            print("%s: assertion %s: %s %s (as expected)" % (label, aid, exp[0], exp[1]), file=sys.stderr)
+    if want.get("other_assertions_pass"):
+        for aid, values in got.items():
+            if aid in expected:
+                continue
+            for outcome, reason in values:
+                if outcome != "pass":
+                    print("%s: unexpected %s: %s %s" % (label, aid, outcome, reason), file=sys.stderr)
+                    bad = True
+    for key, value in want.get("meta", {}).items():
+        actual = doc.get("meta", {}).get(key)
+        if actual != value:
+            print("%s: meta.%s: got %r, want %r" % (label, key, actual, value), file=sys.stderr)
+            bad = True
+    steps = {}
+    for s in doc.get("steps", []):
+        steps.setdefault(s.get("id"), []).append(s.get("status"))
+    for sid, status in want.get("steps", {}).items():
+        if steps.get(sid) != [status]:
+            print("%s: step %s: got status %r, want %r" % (label, sid, steps.get(sid), [status]), file=sys.stderr)
+            bad = True
+    sys.exit(1 if bad else 0)
+except Exception as e:
+    print("%s: malformed report %s: %s" % (label, path, e), file=sys.stderr)
+    sys.exit(1)
 PY
 }
 
@@ -3508,6 +3542,8 @@ ROLLBACK_REL="examples/rollback-committed"
 # observer therefore adds that observer to witnesses but not to informees.
 # A missing report, a missing or duplicate step, or a missing derived view
 # fails.
+# The two lists are compared after sorting, so a different order of the
+# same parties still matches.
 rollback_assert_derived() {
   python3 -I -B - "$@" <<'PY'
 import json, sys
@@ -3532,7 +3568,16 @@ if not isinstance(derived, dict):
 bad = False
 for key in ("informees", "witnesses"):
     got = derived.get(key)
-    if got != want[key]:
+    # Compare the lists as sets of entries in sorted order, so the
+    # check does not depend on the order in which derive lists parties.
+    # Only lists of strings are sorted; any other value is compared as
+    # before, so a missing or wrongly typed list still fails.
+    got_cmp, want_cmp = got, want[key]
+    if isinstance(got, list) and all(isinstance(x, str) for x in got):
+        got_cmp = sorted(got)
+    if isinstance(want[key], list) and all(isinstance(x, str) for x in want[key]):
+        want_cmp = sorted(want[key])
+    if got_cmp != want_cmp:
         print("%s: step %s derived.%s: got %r, want %r" % (label, sid, key, got, want[key]), file=sys.stderr)
         bad = True
     else:
@@ -7282,38 +7327,72 @@ except Exception as e:
     print("%s: cannot read report %s: %s" % (label, path, e), file=sys.stderr)
     sys.exit(1)
 
-bad = False
-got = {}
-for a in doc.get("assertions", []):
-    got.setdefault(a.get("id"), []).append([a.get("outcome"), a.get("reason", "")])
-expected = want.get("assertions", {})
-for aid, exp in expected.items():
-    if got.get(aid) != [list(exp)]:
-        print("%s: assertion %s: got %r, want %r" % (label, aid, got.get(aid), [list(exp)]), file=sys.stderr)
-        bad = True
-    else:
-        print("%s: assertion %s: %s %s (as expected)" % (label, aid, exp[0], exp[1]), file=sys.stderr)
-if want.get("other_assertions_pass"):
-    for aid, values in got.items():
-        if aid in expected:
-            continue
-        for outcome, reason in values:
-            if outcome != "pass":
-                print("%s: unexpected %s: %s %s" % (label, aid, outcome, reason), file=sys.stderr)
-                bad = True
-for key, value in want.get("meta", {}).items():
-    actual = doc.get("meta", {}).get(key)
-    if actual != value:
-        print("%s: meta.%s: got %r, want %r" % (label, key, actual, value), file=sys.stderr)
-        bad = True
-steps = {}
-for s in doc.get("steps", []):
-    steps.setdefault(s.get("id"), []).append(s.get("status"))
-for sid, status in want.get("steps", {}).items():
-    if steps.get(sid) != [status]:
-        print("%s: step %s: got status %r, want %r" % (label, sid, steps.get(sid), [status]), file=sys.stderr)
-        bad = True
-sys.exit(1 if bad else 0)
+def malformed(why):
+    # A structurally malformed report fails closed with one line on
+    # stderr and no Python traceback. The exit code stays 1.
+    print("%s: malformed report %s: %s" % (label, path, why), file=sys.stderr)
+    sys.exit(1)
+
+# The report must be a JSON object. assertions and steps, when present,
+# must be lists of objects, and meta, when present, must be an object.
+# A missing key keeps its previous meaning (an empty list or object).
+if not isinstance(doc, dict):
+    malformed("top level is %s, want an object" % type(doc).__name__)
+for key in ("assertions", "steps"):
+    if key in doc:
+        value = doc[key]
+        if not isinstance(value, list):
+            malformed("%s is %s, want a list" % (key, type(value).__name__))
+        for i, item in enumerate(value):
+            if not isinstance(item, dict):
+                malformed("%s[%d] is %s, want an object" % (key, i, type(item).__name__))
+if "meta" in doc and not isinstance(doc["meta"], dict):
+    malformed("meta is %s, want an object" % type(doc["meta"]).__name__)
+# An assertion id or step id must be usable as a lookup key. Lists and
+# objects are not, and would otherwise fail partway through the checks.
+for key in ("assertions", "steps"):
+    for i, item in enumerate(doc.get(key, [])):
+        try:
+            hash(item.get("id"))
+        except TypeError:
+            malformed("%s[%d] id is %s, want a string" % (key, i, type(item.get("id")).__name__))
+
+try:
+    bad = False
+    got = {}
+    for a in doc.get("assertions", []):
+        got.setdefault(a.get("id"), []).append([a.get("outcome"), a.get("reason", "")])
+    expected = want.get("assertions", {})
+    for aid, exp in expected.items():
+        if got.get(aid) != [list(exp)]:
+            print("%s: assertion %s: got %r, want %r" % (label, aid, got.get(aid), [list(exp)]), file=sys.stderr)
+            bad = True
+        else:
+            print("%s: assertion %s: %s %s (as expected)" % (label, aid, exp[0], exp[1]), file=sys.stderr)
+    if want.get("other_assertions_pass"):
+        for aid, values in got.items():
+            if aid in expected:
+                continue
+            for outcome, reason in values:
+                if outcome != "pass":
+                    print("%s: unexpected %s: %s %s" % (label, aid, outcome, reason), file=sys.stderr)
+                    bad = True
+    for key, value in want.get("meta", {}).items():
+        actual = doc.get("meta", {}).get(key)
+        if actual != value:
+            print("%s: meta.%s: got %r, want %r" % (label, key, actual, value), file=sys.stderr)
+            bad = True
+    steps = {}
+    for s in doc.get("steps", []):
+        steps.setdefault(s.get("id"), []).append(s.get("status"))
+    for sid, status in want.get("steps", {}).items():
+        if steps.get(sid) != [status]:
+            print("%s: step %s: got status %r, want %r" % (label, sid, steps.get(sid), [status]), file=sys.stderr)
+            bad = True
+    sys.exit(1 if bad else 0)
+except Exception as e:
+    print("%s: malformed report %s: %s" % (label, path, e), file=sys.stderr)
+    sys.exit(1)
 PY
 }
 
