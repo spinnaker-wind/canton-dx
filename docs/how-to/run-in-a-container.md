@@ -160,6 +160,14 @@ MEDIUM, LOW, and UNKNOWN findings are counted and disclosed. The workflow also
 fails if it cannot download or verify the scanner, fetch the database, or find
 the expected image components in the scan report.
 
+The workflow keeps its own copies of the pins in
+[tooling/container-base.env](../../tooling/container-base.env). When you change
+a base image digest or an apt pin (the Debian snapshot timestamps or the package
+versions) in that file, update the workflow's copies in the same pull request:
+the pairing between the base image digests and the base layer DiffID, and the
+expected history of the package-install layer. If the copies do not match, the
+scan fails by design.
+
 To review a run, open it from the **Actions** tab. The scan job's summary lists
 counts by origin and severity and lists every HIGH and CRITICAL finding. The
 `canton-dx-scan-evidence-<run id>` artifact, kept for 7 days, contains the full
