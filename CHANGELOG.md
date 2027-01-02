@@ -9,6 +9,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Live multi-participant checks for contract keys, interfaces, and rollbacks:** The [multi-participant example](examples/multi-participant-privacy/README.md#contract-keys-interfaces-and-rollbacks) adds a three-participant scenario and a planted failing twin. CI on `linux/amd64` and `linux/arm64` runs `fetchByKey`, `exerciseByKey`, positive and negative `lookupByKey`, direct nonconsuming, delegated, and consuming interface exercises, and a non-effectful rolled-back `fetchByKey` across those participants, and checks that the twin fails with the expected assertion reasons.
+
 - **`cdx init --template Module:Template`:** `cdx init --template Module:Template DAR` writes a starter privacy scenario for the named template in the DAR's main package. The name is exact and case-sensitive. Without `--template`, `cdx init` chooses a template as before, and that output stays byte-identical. An unknown template, a malformed name, or a template whose fields `cdx init` cannot fill exits with code 4 and writes no file. Existing output files are still not overwritten. The scenario schema is unchanged.
 
 ### Changed

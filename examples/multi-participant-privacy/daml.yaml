@@ -9,3 +9,5 @@ dependencies:
   - daml-script
 build-options:
   - --target=2.3 # Pins Daml-LF 2.3 output for Canton 3.7.4.
+  - -Wno-deprecated-exceptions
+  - -Wno-upgrade-exceptions

@@ -7666,6 +7666,379 @@ except Exception as e:
 PY
 }
 
+# multi_participant_cross_checks runs the three-participant contract-key,
+# interface, and rollback scenarios using the DAR already built by
+# step_multi_participant_check. It returns 1 if either run differs from the
+# expected result. The caller owns cleanup of LIVE_WORK.
+multi_participant_cross_checks() {
+  local label="$1" cross_bad=0 cross_rc cross_twin_rc cross_start cross_elapsed
+  cross_start="$(date +%s)"
+
+  live_check_test "$label" "$LIVE_WORK/cross" "$LIVE_PROJ" scenarios/three-participant-cross-checks.scenario.yaml
+  cross_rc="$LIVE_RC"
+  live_check_test "$label" "$LIVE_WORK/cross-mutant" "$LIVE_PROJ" scenarios/three-participant-cross-checks-mutant.scenario.yaml
+  cross_twin_rc="$LIVE_RC"
+
+  [[ "$cross_rc" -eq 0 ]] || { log "$label cross: passing scenario exited $cross_rc, want 0"; cross_bad=1; }
+  live_assert_report "$label cross" "$LIVE_WORK/cross.json" '{
+  "assertions": {
+    "create-asset.fails": [
+      "pass",
+      ""
+    ],
+    "create-asset.expect.visible[Alice][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "create-asset.expect.visible[Bob][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "create-asset.expect.not_visible[Carol][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "create-gate.fails": [
+      "pass",
+      ""
+    ],
+    "create-coin.fails": [
+      "pass",
+      ""
+    ],
+    "create-coin.expect.visible[Alice][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ],
+    "create-coin.expect.visible[Bob][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ],
+    "create-coin.expect.not_visible[Carol][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ],
+    "create-bob-asset.fails": [
+      "pass",
+      ""
+    ],
+    "create-bob-asset.expect.visible[Alice][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "create-bob-asset.expect.visible[Bob][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "create-bob-asset.expect.not_visible[Carol][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "create-bob-gate.fails": [
+      "pass",
+      ""
+    ],
+    "fetch-by-key.fails": [
+      "pass",
+      ""
+    ],
+    "fetch-by-key.expect.visible[Alice][CrossChecks:Gate]": [
+      "pass",
+      ""
+    ],
+    "fetch-by-key.expect.not_visible[Bob][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "fetch-by-key.expect.not_visible[Carol][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "exercise-by-key.fails": [
+      "pass",
+      ""
+    ],
+    "exercise-by-key.expect.visible[Alice][CrossChecks:Gate]": [
+      "pass",
+      ""
+    ],
+    "exercise-by-key.expect.visible[Alice][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "exercise-by-key.expect.not_visible[Bob][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "exercise-by-key.expect.not_visible[Carol][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "lookup-by-key-hit.fails": [
+      "pass",
+      ""
+    ],
+    "lookup-by-key-hit.expect.visible[Alice][CrossChecks:Gate]": [
+      "pass",
+      ""
+    ],
+    "lookup-by-key-hit.expect.not_visible[Bob][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "lookup-by-key-hit.expect.not_visible[Carol][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "lookup-by-key-miss.fails": [
+      "pass",
+      ""
+    ],
+    "lookup-by-key-miss.expect.visible[Alice][CrossChecks:Gate]": [
+      "pass",
+      ""
+    ],
+    "lookup-by-key-miss.expect.not_visible[Bob][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "lookup-by-key-miss.expect.not_visible[Carol][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "counterparty-fetch-by-key.fails": [
+      "pass",
+      ""
+    ],
+    "counterparty-fetch-by-key.expect.visible[Bob][CrossChecks:Gate]": [
+      "pass",
+      ""
+    ],
+    "counterparty-fetch-by-key.expect.not_visible[Alice][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "counterparty-fetch-by-key.expect.not_visible[Carol][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "interface-peek.fails": [
+      "pass",
+      ""
+    ],
+    "interface-peek.expect.visible[Alice][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ],
+    "interface-peek.expect.visible[Bob][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ],
+    "interface-peek.expect.not_visible[Carol][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ],
+    "interface-delegate.fails": [
+      "pass",
+      ""
+    ],
+    "interface-delegate.expect.visible[Alice][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ],
+    "interface-delegate.expect.visible[Bob][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ],
+    "interface-delegate.expect.not_visible[Carol][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ],
+    "rolled-back-fetch-by-key.fails": [
+      "pass",
+      ""
+    ],
+    "rolled-back-fetch-by-key.expect.visible[Alice][CrossChecks:Gate]": [
+      "pass",
+      ""
+    ],
+    "rolled-back-fetch-by-key.expect.not_visible[Alice][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "rolled-back-fetch-by-key.expect.not_visible[Bob][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "rolled-back-fetch-by-key.expect.not_visible[Carol][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "interface-retire.fails": [
+      "pass",
+      ""
+    ],
+    "interface-retire.expect.visible[Alice][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ],
+    "interface-retire.expect.visible[Bob][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ],
+    "interface-retire.expect.not_visible[Carol][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ]
+  },
+  "other_assertions_pass": true,
+  "meta": {
+    "backend": "sandbox-multi-participant",
+    "tier": "T3"
+  },
+  "steps": {
+    "create-asset": "ok",
+    "create-gate": "ok",
+    "create-coin": "ok",
+    "create-bob-asset": "ok",
+    "create-bob-gate": "ok",
+    "fetch-by-key": "ok",
+    "exercise-by-key": "ok",
+    "lookup-by-key-hit": "ok",
+    "lookup-by-key-miss": "ok",
+    "counterparty-fetch-by-key": "ok",
+    "interface-peek": "ok",
+    "interface-delegate": "ok",
+    "rolled-back-fetch-by-key": "ok",
+    "interface-retire": "ok"
+  }
+}' || cross_bad=1
+
+  [[ "$cross_twin_rc" -eq 1 ]] || { log "$label cross: planted failing twin exited $cross_twin_rc, want 1"; cross_bad=1; }
+  live_assert_report "$label cross twin" "$LIVE_WORK/cross-mutant.json" '{
+  "assertions": {
+    "create-asset.fails": [
+      "pass",
+      ""
+    ],
+    "create-asset.expect.visible[Alice][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "create-asset.expect.visible[Bob][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "create-asset.expect.not_visible[Carol][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "create-gate.fails": [
+      "pass",
+      ""
+    ],
+    "create-coin.fails": [
+      "pass",
+      ""
+    ],
+    "create-coin.expect.visible[Alice][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ],
+    "create-coin.expect.visible[Bob][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ],
+    "create-coin.expect.not_visible[Carol][CrossChecks:Coin]": [
+      "pass",
+      ""
+    ],
+    "fetch-by-key.fails": [
+      "pass",
+      ""
+    ],
+    "fetch-by-key.expect.not_visible[Alice][CrossChecks:Asset]": [
+      "fail",
+      "MODEL-PROVEN-PRESENT"
+    ],
+    "fetch-by-key.expect.not_visible[Carol][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "exercise-by-key.fails": [
+      "pass",
+      ""
+    ],
+    "exercise-by-key.expect.not_visible[Carol][CrossChecks:Receipt]": [
+      "fail",
+      "OBSERVED-PRESENT"
+    ],
+    "interface-peek.fails": [
+      "pass",
+      ""
+    ],
+    "interface-peek.expect.not_visible[Carol][CrossChecks:Receipt]": [
+      "fail",
+      "OBSERVED-PRESENT"
+    ],
+    "rolled-back-fetch-by-key.fails": [
+      "pass",
+      ""
+    ],
+    "rolled-back-fetch-by-key.expect.not_visible[Alice][CrossChecks:Asset]": [
+      "pass",
+      ""
+    ],
+    "rolled-back-fetch-by-key.expect.not_visible[Carol][CrossChecks:Receipt]": [
+      "fail",
+      "OBSERVED-PRESENT"
+    ]
+  },
+  "other_assertions_pass": true,
+  "meta": {
+    "backend": "sandbox-multi-participant",
+    "tier": "T3"
+  },
+  "steps": {
+    "create-asset": "ok",
+    "create-gate": "ok",
+    "create-coin": "ok",
+    "fetch-by-key": "ok",
+    "exercise-by-key": "ok",
+    "interface-peek": "ok",
+    "rolled-back-fetch-by-key": "ok"
+  }
+}' || cross_bad=1
+
+  # The consuming interface choice must archive the Coin created earlier.
+  python3 -I -B - "$label" "$LIVE_WORK/cross.json" <<'PY' || cross_bad=1
+import json, sys
+label, path = sys.argv[1], sys.argv[2]
+try:
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+    steps = [s for s in doc["steps"] if s.get("id") == "interface-retire"]
+    archived = steps[0].get("diff", {}).get("archived", []) if len(steps) == 1 else []
+    templates = [a.get("template") for a in archived]
+except Exception as e:
+    print("%s cross: cannot read interface archive report: %s" % (label, e), file=sys.stderr)
+    sys.exit(1)
+if templates != ["CrossChecks:Coin"]:
+    print("%s cross: interface-retire archived %r, want [CrossChecks:Coin]" % (label, templates), file=sys.stderr)
+    sys.exit(1)
+print("%s cross: interface-retire archived CrossChecks:Coin" % label, file=sys.stderr)
+PY
+
+  live_check_dump "$label" "$LIVE_WORK/cross.json" "$LIVE_WORK/cross-mutant.json"
+  cross_elapsed=$(( $(date +%s) - cross_start ))
+  if [[ "$cross_bad" -ne 0 ]]; then
+    log "$label cross: unexpected live result (passing exit $cross_rc, twin exit $cross_twin_rc, $cross_elapsed s)"
+    return 1
+  fi
+  log "$label CROSS PASS (three participants; contract keys, interfaces, and rollback exit 0; planted twin exit 1; $cross_elapsed seconds)"
+  return 0
+}
+
 step_multi_participant_check() {
   local label="multi-participant-check" pass_rc mutant_rc bad=0
   live_check_setup "$label"
@@ -7696,7 +8069,10 @@ step_multi_participant_check() {
       },
       "meta": {"backend": "sandbox-multi-participant", "tier": "T3"}}' || bad=1
   live_check_dump "$label" "$LIVE_WORK/pass.json" "$LIVE_WORK/mutant.json"
+  local cross_bad=0
+  multi_participant_cross_checks "$label" || cross_bad=1
   live_check_cleanup
+  [[ "$cross_bad" -eq 0 ]] || bad=1
   [[ "$bad" -eq 0 ]] || die "${label}: unexpected live result (passing exit ${pass_rc}, twin exit ${mutant_rc}); see the reports above"
   log "${label} PASS (passing scenario exit 0 on sandbox-multi-participant T3; planted twin exit 1 with Carol OBSERVED-PRESENT)"
 }
