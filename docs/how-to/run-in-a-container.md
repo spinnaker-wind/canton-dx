@@ -147,6 +147,10 @@ The check fails when:
 These findings fail the check whether or not a fixed version exists. Findings
 in Debian packages, the bundled upstream `dpm`, and the bundled Eclipse
 Temurin JDK are disclosed in the workflow summary and do not fail the check.
+Only results that Trivy identifies as Java archives (`Type: jar`) within the
+bundled JDK directory are treated as JDK findings. A HIGH or CRITICAL finding
+of any other or missing type in that directory, such as one in a Go binary,
+fails the check as an unrecognized component.
 MEDIUM, LOW, and UNKNOWN findings are counted and disclosed. The workflow also
 fails if it cannot download or verify the scanner, fetch the database, or find
 the expected image components in the scan report.
