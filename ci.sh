@@ -3372,7 +3372,7 @@ for i, item in enumerate(doc["assertions"]):
         malformed("assertions[%d] id is %s, want a string" % (i, type(item.get("id")).__name__))
     # cdx writes a non-empty, non-whitespace id for every assertion.
     if not item["id"].strip():
-        malformed("assertions[%d] id is empty, want a non-empty string" % i)
+        malformed("assertions[%d] id is empty or whitespace-only, want a non-empty string" % i)
     if not isinstance(item.get("outcome"), str):
         malformed("assertions[%d] outcome is %s, want a string" % (i, type(item.get("outcome")).__name__))
     if "reason" in item and not isinstance(item["reason"], str):
@@ -3382,7 +3382,7 @@ for i, item in enumerate(doc["steps"]):
         malformed("steps[%d] id is %s, want a string" % (i, type(item.get("id")).__name__))
     # cdx writes a non-empty, non-whitespace id for every step.
     if not item["id"].strip():
-        malformed("steps[%d] id is empty, want a non-empty string" % i)
+        malformed("steps[%d] id is empty or whitespace-only, want a non-empty string" % i)
     if not isinstance(item.get("status"), str):
         malformed("steps[%d] status is %s, want a string" % (i, type(item.get("status")).__name__))
 
@@ -3605,7 +3605,7 @@ if "steps" in doc:
             malformed("steps[%d] id is %s, want a string" % (i, type(item.get("id")).__name__))
         # cdx writes a non-empty, non-whitespace id for every step.
         if not item["id"].strip():
-            malformed("steps[%d] id is empty, want a non-empty string" % i)
+            malformed("steps[%d] id is empty or whitespace-only, want a non-empty string" % i)
 
 try:
     steps = [s for s in doc.get("steps", []) if s.get("id") == sid]
@@ -7424,7 +7424,7 @@ for i, item in enumerate(doc["assertions"]):
         malformed("assertions[%d] id is %s, want a string" % (i, type(item.get("id")).__name__))
     # cdx writes a non-empty, non-whitespace id for every assertion.
     if not item["id"].strip():
-        malformed("assertions[%d] id is empty, want a non-empty string" % i)
+        malformed("assertions[%d] id is empty or whitespace-only, want a non-empty string" % i)
     if not isinstance(item.get("outcome"), str):
         malformed("assertions[%d] outcome is %s, want a string" % (i, type(item.get("outcome")).__name__))
     if "reason" in item and not isinstance(item["reason"], str):
@@ -7434,7 +7434,7 @@ for i, item in enumerate(doc["steps"]):
         malformed("steps[%d] id is %s, want a string" % (i, type(item.get("id")).__name__))
     # cdx writes a non-empty, non-whitespace id for every step.
     if not item["id"].strip():
-        malformed("steps[%d] id is empty, want a non-empty string" % i)
+        malformed("steps[%d] id is empty or whitespace-only, want a non-empty string" % i)
     if not isinstance(item.get("status"), str):
         malformed("steps[%d] status is %s, want a string" % (i, type(item.get("status")).__name__))
 

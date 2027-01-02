@@ -56,7 +56,7 @@ func TestReportValidatorsRejectEmptyStepIDs(t *testing.T) {
 					}
 					return
 				}
-				want := fmt.Sprintf("L: malformed report %s: steps[1] id is empty, want a non-empty string\n", path)
+				want := fmt.Sprintf("L: malformed report %s: steps[1] id is empty or whitespace-only, want a non-empty string\n", path)
 				if code != 1 || errb != want || strings.Contains(errb+out, "Traceback") {
 					t.Errorf("exit %d stderr %q, want exit 1 and stderr %q", code, errb, want)
 				}
@@ -65,21 +65,112 @@ func TestReportValidatorsRejectEmptyStepIDs(t *testing.T) {
 	}
 }
 
-// normalizeRollbackCallerText joins lines ended by a backslash continuation,
-// removes full-line comments, and then removes double quotes, single quotes
-// and backslashes so that names split by shell quoting are still counted.
-// Other callers of step_rollback_check are allowed because that function
-// runs both validators on each report.
+// normalizeRollbackCallerText joins lines ended by a backslash continuation
+// and removes full-line comments. In bash, a comment ends at the end of its
+// physical line even when that line ends with a backslash, so the following
+// line is still examined as a separate command. Finally, the function removes
+// double quotes, single quotes and backslashes so that names split by shell
+// quoting are still counted. Other callers of step_rollback_check are allowed
+// because that function runs both validators on each report.
 func normalizeRollbackCallerText(text string) string {
-	text = strings.ReplaceAll(text, "\\\n", "")
+	// physical holds each original line. Split keeps the empty final element
+	// of a text that ends in a newline, and this function preserves it.
+	physical := strings.Split(text, "\n")
 	var lines []string
-	for _, line := range strings.Split(text, "\n") {
-		if strings.HasPrefix(strings.TrimSpace(line), "#") {
+	// logical accumulates the current line across backslash continuations.
+	logical := ""
+	for i, line := range physical {
+		logical += line
+		if strings.HasPrefix(strings.TrimSpace(logical), "#") {
+			// End the comment here regardless of a trailing backslash.
+			logical = ""
 			continue
 		}
-		lines = append(lines, line)
+		if i+1 < len(physical) && strings.HasSuffix(logical, "\\") {
+			// Remove the continuation marker and append the next physical line.
+			logical = logical[:len(logical)-1]
+			continue
+		}
+		lines = append(lines, logical)
+		logical = ""
 	}
 	return strings.NewReplacer("\"", "", "'", "", "\\", "").Replace(strings.Join(lines, "\n"))
+}
+
+// checkRollbackCallerPin returns an error unless text contains only the
+// definition of rollback_assert_derived and the two exact calls in caller,
+// the source of step_rollback_check.
+func checkRollbackCallerPin(text, caller string) error {
+	// The whole file must contain only the definition and the two calls.
+	normalized := normalizeRollbackCallerText(text)
+	if n := strings.Count(normalized, "rollback_assert_derived"); n != 3 {
+		return fmt.Errorf("rollback_assert_derived occurs %d times in ci.sh, want 3 (definition and two calls)", n)
+	}
+	if !strings.Contains("\n"+normalized+"\n", "\nrollback_assert_derived() {\n") {
+		return fmt.Errorf("definition of rollback_assert_derived not found")
+	}
+	normalizedCaller := normalizeRollbackCallerText(caller)
+	for _, call := range []string{
+		"  rollback_assert_derived \"${label}\" \"$report\" try-lookup-then-commit '[\"Alice\"]' '[\"Alice\"]' || bad=1",
+		"  rollback_assert_derived \"${label} twin\" \"$twin\" try-lookup-then-share '[\"Alice\"]' '[\"Alice\", \"Bob\"]' || bad=1",
+	} {
+		want := normalizeRollbackCallerText(call)
+		found := 0
+		for _, line := range strings.Split(normalizedCaller, "\n") {
+			if line == want {
+				found++
+			}
+		}
+		if found != 1 {
+			return fmt.Errorf("step_rollback_check contains %d copies of %q, want 1", found, call)
+		}
+	}
+	return nil
+}
+
+// TestRollbackCallerPinAfterBackslashComment checks that a full-line comment
+// ending in a backslash does not hide an additional caller on the next line.
+func TestRollbackCallerPinAfterBackslashComment(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("ci.sh requires a Unix shell")
+	}
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash not available")
+	}
+	raw, err := os.ReadFile(filepath.Join("..", "..", "ci.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	caller := ciFunction(t, "step_rollback_check", 0)
+	if err := checkRollbackCallerPin(string(raw), caller); err != nil {
+		t.Fatal(err)
+	}
+
+	// A mention of the function entirely within the comment remains ignored.
+	comment := "\n  # comment mentioning rollback_assert_derived \\\n"
+	if err := checkRollbackCallerPin(string(raw)+comment, caller); err != nil {
+		t.Errorf("comment-only addition rejected: %v", err)
+	}
+
+	// The next line is a separate command, so the additional caller must fail.
+	mutated := string(raw) + comment + "rollback_assert_derived L report.json st '[]' '[]'\n"
+	err = checkRollbackCallerPin(mutated, caller)
+	if err == nil || !strings.Contains(err.Error(), "occurs 4 times") {
+		t.Errorf("caller after a backslash comment: error = %v, want 4 occurrences", err)
+	}
+
+	// Confirm that bash executes the line following such a comment.
+	script := "# comment \\\necho executed\n"
+	out, err := exec.Command("bash", "-c", script).CombinedOutput()
+	if err != nil || string(out) != "executed\n" {
+		t.Errorf("bash output = %q, error = %v, want executed", string(out), err)
+	}
+
+	// Ordinary continuations still join pieces of a name.
+	continued := "rollback_\\\nassert_derived L report.json st '[]' '[]'\n"
+	if got := normalizeRollbackCallerText(continued); got != "rollback_assert_derived L report.json st [] []\n" {
+		t.Errorf("continued name normalized to %q", got)
+	}
 }
 
 // TestRollbackCallersRunBothValidators checks that the only calls to
@@ -99,29 +190,8 @@ func TestRollbackCallersRunBothValidators(t *testing.T) {
 		t.Fatal(err)
 	}
 	caller := ciFunction(t, "step_rollback_check", 0)
-	// The whole file must contain only the definition and the two calls.
-	normalized := normalizeRollbackCallerText(string(raw))
-	if n := strings.Count(normalized, "rollback_assert_derived"); n != 3 {
-		t.Fatalf("rollback_assert_derived occurs %d times in ci.sh, want 3 (definition and two calls)", n)
-	}
-	if !strings.Contains("\n"+normalized+"\n", "\nrollback_assert_derived() {\n") {
-		t.Fatal("definition of rollback_assert_derived not found")
-	}
-	normalizedCaller := normalizeRollbackCallerText(caller)
-	for _, call := range []string{
-		"  rollback_assert_derived \"${label}\" \"$report\" try-lookup-then-commit '[\"Alice\"]' '[\"Alice\"]' || bad=1",
-		"  rollback_assert_derived \"${label} twin\" \"$twin\" try-lookup-then-share '[\"Alice\"]' '[\"Alice\", \"Bob\"]' || bad=1",
-	} {
-		want := normalizeRollbackCallerText(call)
-		found := 0
-		for _, line := range strings.Split(normalizedCaller, "\n") {
-			if line == want {
-				found++
-			}
-		}
-		if found != 1 {
-			t.Fatalf("step_rollback_check contains %d copies of %q, want 1", found, call)
-		}
+	if err := checkRollbackCallerPin(string(raw), caller); err != nil {
+		t.Fatal(err)
 	}
 
 	for _, c := range []struct {
